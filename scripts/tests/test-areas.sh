@@ -52,6 +52,8 @@ test_rust_needed() {
   assert_eq "rust track polish only" false "$(printf 'blender_plus/src/a.py\n.github/workflows/blender-plus.yml\n' | rust_needed)"
   # A script test reads the slice note form, and features.txt is not a note.
   assert_eq "rust note form" true "$(echo claude_log/slices/TEMPLATE.md | rust_needed)"
+  assert_eq "rust embedded presets" true "$(echo blender_plus/presets/presets.json | rust_needed)"
+  assert_eq "rust other blender file" false "$(echo blender_plus/src/stb_plus/cli.py | rust_needed)"
   assert_eq "rust feature list" true "$(echo claude_log/features.txt | rust_needed)"
   # A markdown file inside the code still counts, as does one code file among notes.
   assert_eq "rust crate readme" true "$(echo crates/README.md | rust_needed)"

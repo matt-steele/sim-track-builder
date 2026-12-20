@@ -14,6 +14,7 @@ from stb_plus.build.package_compose import finished_models
 from stb_plus.build.reduce import DROP_ORDER, counts, fits, reduce_to_fit
 from stb_plus.build.reduce_kn5 import (
     LOD_SQUEEZE,
+    MAX_JOIN_RADIUS_M,
     compact_materials,
     drop_group,
     merge_meshes,
@@ -130,6 +131,15 @@ def test_merge_leaves_the_editors_groups_and_splits_at_the_vertex_limit():
     assert len(_drawn(out)) == 4  # editor pair untouched, polish pair too big to join
 
 
+def test_merge_keeps_far_apart_tiles_separate():
+    near = [_node("a", _mesh(0)), _node("b", _mesh(10))]
+    far = [_node("c", _mesh(500)), _node("d", _mesh(510))]
+    kn5 = _kn5({"polish_g": near + far}, (_material("polish_a"),))
+    out = _drawn(merge_meshes(kn5))
+    assert [n.name for n in out] == ["a", "c"]
+    assert all(n.mesh.sphere[3] < MAX_JOIN_RADIUS_M for n in out)
+
+
 def test_merge_descends_into_subgroups():
     inner = _node("inner", children=(_node("a", _mesh(0)), _node("b", _mesh(9))))
     kn5 = _kn5({"polish_g": [inner]}, (_material("polish_a"),))
@@ -182,11 +192,11 @@ def test_a_fitting_export_is_left_alone():
 
 def test_merging_alone_fixes_a_draw_call_overrun_and_lods_are_not_touched():
     models = [_model({"polish_scatter_grass": 40, "polish_road": 1})]
-    out, cuts = reduce_to_fit(models, _preset(calls=5))
+    out, cuts = reduce_to_fit(models, _preset(calls=8))
     assert [c.step for c in cuts] == ["merge meshes"]
     assert cuts[0].before["drawCalls"] == 41
-    assert cuts[0].after["drawCalls"] == 2
-    assert fits(kn5_cost([("t.kn5", out[0].kn5)]), _preset(calls=5).track_budgets)
+    assert cuts[0].after["drawCalls"] == 6
+    assert fits(kn5_cost([("t.kn5", out[0].kn5)]), _preset(calls=8).track_budgets)
 
 
 def test_the_car_reserve_is_taken_from_the_cap():

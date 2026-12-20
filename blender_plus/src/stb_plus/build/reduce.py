@@ -102,7 +102,7 @@ def _gentle_cuts() -> list[tuple[str, str, Callable[[Kn5], Kn5], bool]]:
          compact_materials, False),
         ("merge meshes", "joined neighbouring meshes that share a material and LOD distance",
          merge_meshes, False),
-        ("tighten LODs", f"drew far detail sooner: LOD distances x{LOD_SQUEEZE}",
+        ("tighten LODs", f"LOD distances x{LOD_SQUEEZE} for less stutter (not counted in the budget)",
          tighten_lods, True),
     ]  # fmt: skip
 

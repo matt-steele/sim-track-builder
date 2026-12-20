@@ -21,6 +21,9 @@ from stb_plus.presets.config import OWN_GROUP_PREFIX
 
 LOD_SQUEEZE = 0.7
 """Factor `tighten_lods` puts on every LOD distance (0.7 draws 30% sooner out of sight)."""
+MAX_JOIN_RADIUS_M = 60.0
+"""Largest bounding radius a joined mesh may have, metres. A bigger one would be drawn
+from far beyond its LOD distance and never culled, which costs more than it saves."""
 DISTANCE_DECIMALS = 3
 """Decimals a LOD distance is rounded to when meshes are compared (millimetres)."""
 
@@ -120,17 +123,31 @@ def _joined(meshes: list[Mesh]) -> Mesh:
     return replace(first, vertices=vertices, indices=indices, sphere=sphere, lod_out=lod_out)
 
 
+def _grown(box: tuple[np.ndarray, np.ndarray] | None, mesh: Mesh) -> tuple[np.ndarray, np.ndarray]:
+    """`box` (low, high corners; None for empty) grown to hold `mesh`'s bounding sphere."""
+    centre, radius = np.asarray(mesh.sphere[:3]), mesh.sphere[3]
+    low, high = centre - radius, centre + radius
+    return (low, high) if box is None else (np.minimum(box[0], low), np.maximum(box[1], high))
+
+
 def _batches(nodes: list[Node]) -> list[list[Node]]:
-    """`nodes` in order, split so no batch passes the vertices one mesh can address."""
+    """`nodes` in order, split so no batch passes the vertices one mesh can address or
+    spreads wider than `MAX_JOIN_RADIUS_M` (far-apart tiles stay separate meshes)."""
     batches: list[list[Node]] = []
     size = 0
+    box: tuple[np.ndarray, np.ndarray] | None = None
     for node in nodes:
-        count = len(node.mesh.vertices) if node.mesh else 0
-        if not batches or size + count > MAX_MESH_VERTICES:
+        mesh = node.mesh
+        if mesh is None:
+            continue
+        grown = _grown(box, mesh)
+        wide = float(np.linalg.norm(grown[1] - grown[0])) / 2 > MAX_JOIN_RADIUS_M
+        if not batches or size + len(mesh.vertices) > MAX_MESH_VERTICES or wide:
             batches.append([])
-            size = 0
+            size, grown = 0, _grown(None, mesh)
         batches[-1].append(node)
-        size += count
+        size += len(mesh.vertices)
+        box = grown
     return batches
 
 
