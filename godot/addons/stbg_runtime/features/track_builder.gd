@@ -29,7 +29,7 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	var drawn := InstanceFeature.add_all(manifest, folder, chunks, errors, terrain, materials)
 	var grass := GrassFeature.add(manifest, folder, root, world_origin, errors)
 	LightingFeature.add(manifest, folder, root, errors)
-	WaterFeature.add(manifest, root)
+	WaterFeature.add(manifest, root, materials)
 	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn, "terrain": ground["samples"], "holes": ground["holes"], "grass": grass["instances"], "grass_tiers": grass["tiers"].size()}
 	return {"root": root, "errors": errors, "stats": stats}
 

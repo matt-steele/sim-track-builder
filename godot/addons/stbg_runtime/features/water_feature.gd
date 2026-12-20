@@ -3,6 +3,7 @@
 extends RefCounted
 
 const WaterAdapter := preload("res://addons/stbg_runtime/adapter/water_adapter.gd")
+const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
 ## Defaults for keys the block leaves out.
 const DEFAULT_SIZE_M := 60000.0
@@ -13,8 +14,9 @@ const PARAM_KEYS := ["normal_strength", "sun_glitter", "depth_fade_m", "wave_hei
 
 
 ## Adds a `Water` node under `root` and returns it, or null when the manifest has no water. The
-## surface is centred on the middle of the chunks' bounds unless the block gives `centre`.
-static func add(manifest: Dictionary, root: Node3D) -> Node3D:
+## surface is centred on the middle of the chunks' bounds unless the block gives `centre`. Ground
+## materials in `materials` (id to material, optional) get the waterline, so the shore turns to sand.
+static func add(manifest: Dictionary, root: Node3D, materials: Dictionary = {}) -> Node3D:
 	var water: Dictionary = manifest.get("lighting", {}).get("water", {})
 	if water.is_empty():
 		return null
@@ -27,7 +29,16 @@ static func add(manifest: Dictionary, root: Node3D) -> Node3D:
 			params[key] = float(water[key])
 	var node := WaterAdapter.make_water_node(float(centre[0]), float(centre[1]), float(water["level_m"]), float(water.get("size_m", DEFAULT_SIZE_M)), Color(shallow[0], shallow[1], shallow[2]), Color(deep[0], deep[1], deep[2]), params)
 	root.add_child(node)
+	apply_waterline(materials, float(water["level_m"]))
 	return node
+
+
+## Gives every ground-shader material in `materials` the waterline `level_m`; others are left alone.
+static func apply_waterline(materials: Dictionary, level_m: float) -> void:
+	for id: Variant in materials:
+		var material: Variant = materials[id]
+		if material is ShaderMaterial and material.shader != null and material.shader.resource_path == TerrainMaterial.SHADER_PATH:
+			TerrainMaterial.set_waterline(material, level_m)
 
 
 ## The middle of the union of the chunk bounds as `[x, z]`, `[0, 0]` without chunks.
