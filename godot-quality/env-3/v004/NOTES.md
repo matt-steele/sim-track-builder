@@ -1,0 +1,5 @@
+# env-3 Forest v004
+Merged current overnight/common into env-3 (conflicts were only the duplicate of my own instance_feature fix; took common's).
+- Forward+ check: I rendered the v002 package with Godot Forward+ on lavapipe (software Vulkan) and the cards draw alpha-cut with leaf silhouettes there, same as Compatibility. So the solid flat-faced blocks the reviewer sees at driver height are not this shader on a correct package. Removed `depth_prepass_alpha` from foliage_card (it can write the full card to depth and defeat the alpha cut). If blocks remain, please commit a screenshot plus the package's `manifest.json` (meshes with role vegetation and the `materials` list) and the Godot console log to v004/review/, so I can tell whether the blocks are editor tree cards (`TREES_`, material "trees") or the pack's cards.
+- Look: ambient 1.0 to lift the crushed navy shade, contrast 1.04, saturation 1.1, groundColour olive 4a5a2c (the minty lawn), `instance_cull_m` 600.
+Still open: road colour (env-1), terrain edge and horizon plane, ground detail.

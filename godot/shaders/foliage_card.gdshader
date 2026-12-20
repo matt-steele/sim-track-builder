@@ -4,7 +4,7 @@
 // uniform, set from the manifest material's `params`, so a preset tunes it with no code change.
 // The defaults give a calm, natural look; set `wind_strength_m` to 0 for still air.
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_disabled, depth_prepass_alpha;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 // The card's colour map (straight RGBA: the alpha cuts the leaf shapes out).
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap, repeat_disable;
