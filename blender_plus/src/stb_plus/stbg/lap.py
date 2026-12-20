@@ -154,4 +154,8 @@ def lighting(document: dict[str, Any]) -> dict[str, Any]:
     water = document.get("look", {}).get("water")
     if water:
         lit["water"] = dict(water)
+    # `look.ground` tunes the ground shader for the whole environment (tint, horizon colour, strata).
+    ground = document.get("look", {}).get("ground")
+    if ground:
+        lit["ground"] = dict(ground)
     return lit

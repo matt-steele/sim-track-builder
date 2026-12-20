@@ -821,7 +821,19 @@
               "minItems": 3,
               "maxItems": 3
             },
-            "ground_tint": {
+            "sky_cloud_cover": {
+              "type": "number"
+            },
+            "sun_disc_deg": {
+              "type": "number"
+            }
+          }
+        },
+        "ground": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tint": {
               "type": "array",
               "items": {
                 "type": "number"
@@ -829,10 +841,37 @@
               "minItems": 3,
               "maxItems": 3
             },
-            "sky_cloud_cover": {
+            "horizon_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "rock_colour_a": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "rock_colour_b": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "horizon_strength": {
               "type": "number"
             },
-            "sun_disc_deg": {
+            "macro_strength": {
+              "type": "number"
+            },
+            "strata_strength": {
               "type": "number"
             }
           }

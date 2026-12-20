@@ -43,7 +43,7 @@ static func make(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
 		var target := UNIFORM_ROUGHNESS if key == PARAM_ROUGHNESS else key
 		if not uniforms.has(target):
 			continue
-		material.set_shader_parameter(target, _value(params[key]))
+		material.set_shader_parameter(target, shader_value(params[key]))
 	return material
 
 
@@ -51,17 +51,6 @@ static func make(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
 ## shader draws a sand band along the shore. Call it for each ground material once the water is placed.
 static func set_waterline(material: ShaderMaterial, level_m: float) -> void:
 	material.set_shader_parameter(UNIFORM_WATER_LEVEL, level_m)
-
-
-## Multiplies the ground colour of every ground-shader material in `materials` by `tint`
-## (the preset's `lighting.post.ground_tint`), so a preset recolours terrain without new textures.
-static func apply_tint(materials: Dictionary, tint: Color) -> void:
-	for id: Variant in materials:
-		var material: Variant = materials[id]
-		if material is ShaderMaterial and material.shader != null and material.shader.resource_path == SHADER_PATH:
-			var current: Variant = material.get_shader_parameter(UNIFORM_TINT)
-			var base: Color = current if current is Color else Color.WHITE
-			material.set_shader_parameter(UNIFORM_TINT, base * tint)
 
 
 ## Names of the shader's uniforms.
@@ -73,7 +62,7 @@ static func _uniform_names() -> Dictionary:
 
 
 ## A parameter value as a shader value: a 3 or 4 number array is a colour.
-static func _value(value: Variant) -> Variant:
+static func shader_value(value: Variant) -> Variant:
 	if value is Array and value.size() >= COLOUR_RGB:
 		var alpha: float = value[COLOUR_RGB] if value.size() > COLOUR_RGB else 1.0
 		return Color(value[0], value[1], value[2], alpha)
