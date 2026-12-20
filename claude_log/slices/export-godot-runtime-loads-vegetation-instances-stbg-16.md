@@ -1,8 +1,8 @@
-# Export: Godot runtime loads vegetation instances (STBG-16) (STBG-16)
+# Export: Godot runtime loads vegetation instances (STBG-16)
 
-**Done when:** Rocks, bushes and trees load through Terrain3D's instancer from the .stbg instance buffers (4 LODs max, lower LODs cast shadows), checked in CI; every new function has a unit test (STBG-16)
+**Done when:** Rocks, bushes and trees load from the .stbg instance buffers with up to 4 LODs, lower LODs casting shadows, through Terrain3D's instancer when it offers every call used and as multimesh nodes otherwise; CI checks the multimesh path and the guard that declines an incomplete Terrain3D; every new function has a unit test (STBG-16)
 
-**Status:** merged (this PR, one PR slice)
+**Status:** merged (PR #545)
 
 ## What exists now
 
@@ -13,5 +13,7 @@
 
 ## Follow-ups
 
+- Run the Terrain3D path in CI when the extension is pinned; until then CI proves the fallback and the guard (`terrain3d_instancing_ok`), which declines a Terrain3D missing any method or property used. New assets take the next free id (`get_mesh_count`).
+- The fallback multimesh covers a whole chunk, and visibility range is measured to the node's bounds, so LODs switch per chunk, not per tree (lesson from #526). Split big sets into tiles if that shows.
 - The Terrain3D property and method names (`set_mesh_asset`, `add_transforms`, `lodN_range`, `last_shadow_lod`) are written from its documentation and are not run in CI, since the extension is not pinned yet (see the Terrain3D decision). Check them when the pin lands.
 - Impostors (`impostor` texture) are still unused.

@@ -97,13 +97,51 @@ func test_make_multimesh_node_sets_range_and_shadows() -> void:
 	node.free()
 
 
+## A stand-in with some of Terrain3D's methods and properties.
+class Stub:
+	extends Object
+	var last_lod := 0
+	var last_shadow_lod := 0
+
+	func set_mesh_asset(_id: int, _asset: Object) -> void:
+		pass
+
+	func get_mesh_count() -> int:
+		return 0
+
+	func add_transforms(_id: int, _transforms: Array) -> void:
+		pass
+
+	func set_scene_file(_scene: Object) -> void:
+		pass
+
+
+## A stand-in missing every method the instancer path needs.
+class Bare:
+	extends Object
+
+
+func test_terrain3d_instancing_ok_needs_every_method_and_property() -> void:
+	var good := Stub.new()
+	var bare := Bare.new()
+	check(Adapter.terrain3d_instancing_ok(good, good, good), "complete stub")
+	check(not Adapter.terrain3d_instancing_ok(bare, good, good), "assets lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(good, bare, good), "instancer lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(good, good, bare), "asset lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(null, good, good), "null assets")
+	check(Adapter.has_methods(good, ["add_transforms"]) and not Adapter.has_methods(bare, ["add_transforms"]), "has_methods")
+	check(Adapter.has_properties(good, ["last_lod"]) and not Adapter.has_properties(bare, ["last_lod"]), "has_properties")
+	good.free()
+	bare.free()
+
+
 func test_add_instances_to_terrain3d_declines_without_the_extension() -> void:
 	var meshes: Array[Mesh] = [_quad()]
 	var ends: Array[float] = []
 	var none: Array[Transform3D] = []
 	if Adapter.has_terrain3d():
 		return
-	check(not Adapter.add_instances_to_terrain3d(null, 0, "s", meshes, ends, none), "null terrain")
+	check(not Adapter.add_instances_to_terrain3d(null, "s", meshes, ends, none), "null terrain")
 	var plain := Node3D.new()
-	check(not Adapter.add_instances_to_terrain3d(plain, 0, "s", meshes, ends, none), "no extension")
+	check(not Adapter.add_instances_to_terrain3d(plain, "s", meshes, ends, none), "no extension")
 	plain.free()

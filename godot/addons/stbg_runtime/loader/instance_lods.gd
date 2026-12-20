@@ -7,6 +7,8 @@ extends RefCounted
 const MAX_LODS := 4
 ## Switch distance step in metres used when the manifest gives the set no distances.
 const DEFAULT_STEP_M := 60.0
+## Floats in one instance transform (a 3x4 matrix), as in the instance buffer.
+const FLOATS_PER_TRANSFORM := 12
 
 
 ## The plan for an instance set: `{"mesh_ids": Array[String], "switch_m": Array[float],
@@ -49,7 +51,7 @@ static func range_for(plan_value: Dictionary, index: int) -> Array[float]:
 static func to_transforms(transforms: PackedFloat32Array, count: int, offset: Vector3) -> Array[Transform3D]:
 	var result: Array[Transform3D] = []
 	for index in count:
-		var base := index * 12
+		var base := index * FLOATS_PER_TRANSFORM
 		var basis := Basis(
 			Vector3(transforms[base], transforms[base + 4], transforms[base + 8]),
 			Vector3(transforms[base + 1], transforms[base + 5], transforms[base + 9]),

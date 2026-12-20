@@ -17,16 +17,14 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, er
 	var drawn := 0
 	var files := _mesh_files(manifest)
 	var groups := _group_distances(manifest)
-	var asset_id := 0
 	for entry: Dictionary in manifest["instances"]:
-		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, asset_id, errors):
+		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors):
 			drawn += int(entry["count"])
-			asset_id += 1
 	return drawn
 
 
 ## Draws one instance set; false when its buffer or a mesh failed (reason in `errors`).
-static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, asset_id: int, errors: Array[String]) -> bool:
+static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, errors: Array[String]) -> bool:
 	# The buffer file first: a wrong header or size is an error naming the file.
 	var path := PackagePath.join(folder, entry["file"], errors)
 	if path.is_empty():
@@ -42,7 +40,7 @@ static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: 
 		return false
 	var ends: Array[float] = plan["switch_m"]
 	var transforms := InstanceLods.to_transforms(decoded["transforms"], decoded["count"], chunk.position)
-	if Adapter.add_instances_to_terrain3d(terrain, asset_id, entry["id"], meshes, ends, transforms):
+	if Adapter.add_instances_to_terrain3d(terrain, entry["id"], meshes, ends, transforms):
 		return true
 	_add_nodes(entry, plan, meshes, decoded, chunk)
 	return true
