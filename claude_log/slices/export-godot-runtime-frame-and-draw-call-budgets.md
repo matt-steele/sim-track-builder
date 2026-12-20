@@ -2,7 +2,7 @@
 
 **Done when:** Loading any .stbg fixture with the runtime add-on measures its triangles, draw calls and materials and CI fails when they exceed the quality tier's track budget; a frame monitor checks frame time and renderer draw calls against the same tier, shown in the viewer; every new function has a unit test (STBG-21)
 
-**Status:** merged (PR to be numbered)
+**Status:** merged (PR #549)
 
 ## What exists now
 
