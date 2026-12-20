@@ -4,7 +4,6 @@
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
-const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
