@@ -841,6 +841,34 @@
             }
           }
         },
+        "foliage": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Leaf-card overrides for the trees (optional).",
+          "properties": {
+            "albedo_tint": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Linear RGB multiplier on every tree's colour."
+            },
+            "translucency": {
+              "type": "number"
+            },
+            "tone_variation": {
+              "type": "number"
+            },
+            "hue_variation": {
+              "type": "number"
+            },
+            "lower_crown_shade": {
+              "type": "number"
+            }
+          }
+        },
         "water": {
           "type": "object",
           "additionalProperties": false,
