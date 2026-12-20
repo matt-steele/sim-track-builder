@@ -15,6 +15,7 @@ from dataclasses import replace
 import numpy as np
 
 from stb_plus.budgets import draws
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP
 from stb_plus.core import Kn5, Material, Mesh, Node
 from stb_plus.core.kn5_writer import MAX_MESH_VERTICES
 from stb_plus.presets.config import OWN_GROUP_PREFIX
@@ -180,11 +181,18 @@ def _merged(node: Node) -> Node:
     return replace(node, children=_merge_siblings(kids))
 
 
+def _mergeable_group(top: Node) -> bool:
+    """True for a top-level group whose meshes `merge_meshes` may join.
+
+    Only this project's `polish_*` groups, and not the run-off copies: each copy stands in for
+    one hidden physics mesh and must keep its exact positions and triangles (the run-off check).
+    """
+    return top.name.startswith(OWN_GROUP_PREFIX) and top.name != RUNOFF_GROUP
+
+
 def merge_meshes(kn5: Kn5) -> Kn5:
     """`kn5` with sibling `polish_*` meshes of one material and LOD joined (fewer draw calls)."""
-    children = tuple(
-        _merged(top) if top.name.startswith(OWN_GROUP_PREFIX) else top for top in kn5.root.children
-    )
+    children = tuple(_merged(top) if _mergeable_group(top) else top for top in kn5.root.children)
     return replace(kn5, root=replace(kn5.root, children=children))
 
 
