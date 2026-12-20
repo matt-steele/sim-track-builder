@@ -5,6 +5,7 @@
 extends RefCounted
 
 const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
+const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
@@ -19,6 +20,8 @@ const PARAM_TINT := "tint"
 const PARAM_DETAIL_SCALE := "detail_scale"
 const PARAM_DETAIL_MAGIC := "detail_magic"
 const PARAM_DETAIL_NORMAL_SCALE := "detail_normal_scale"
+## Manifest param for the brightest colour a detail-shader surface may show.
+const PARAM_ALBEDO_CEILING := "albedo_ceiling"
 ## The detail shader, and the roughness used when a material gives none.
 const DETAIL_SHADER_PATH := "res://addons/stbg_runtime/adapter/detail.gdshader"
 const DETAIL_DEFAULT_ROUGHNESS := 0.9
@@ -76,6 +79,9 @@ static func load_texture(path: String, errors: Array[String]) -> Texture2D:
 ## A material for a manifest material's intent: its `class`, texture `maps` (slot to
 ## loaded texture) and numeric `params`. The add-on owns the shading, never the package.
 static func make_material(material_class: String, maps: Dictionary, params: Dictionary) -> Material:
+	# Materials that carry a ground tile size use the terrain shader (strata, de-tiling, haze).
+	if TerrainMaterial.handles(params):
+		return TerrainMaterial.make(maps, params)
 	# A material with a detail map and a detail tiling gets the detail shader.
 	if maps.has(SLOT_DETAIL_ALBEDO) and params.has(PARAM_DETAIL_SCALE):
 		return make_detail_material(maps, params)
@@ -126,6 +132,9 @@ static func make_detail_material(maps: Dictionary, params: Dictionary) -> Shader
 	material.set_shader_parameter("detail_magic", float(params.get(PARAM_DETAIL_MAGIC, 1.0)))
 	material.set_shader_parameter("detail_normal_scale", float(params.get(PARAM_DETAIL_NORMAL_SCALE, 1.0)))
 	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
+	# A manifest may override the shader's default ceiling.
+	if params.has(PARAM_ALBEDO_CEILING):
+		material.set_shader_parameter("albedo_ceiling", float(params[PARAM_ALBEDO_CEILING]))
 	return material
 
 
