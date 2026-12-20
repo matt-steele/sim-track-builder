@@ -85,6 +85,9 @@ pub struct PostLook {
     /// Angular diameter of the sun disc in the sky shader, degrees.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_disc_deg: Option<f64>,
+    /// How much distance fog tints the sky, 0 to 1 (the runtime default when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fog_sky_affect: Option<f64>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -132,6 +135,7 @@ impl Default for PostLook {
             sun_color: None,
             sky_cloud_cover: None,
             sun_disc_deg: None,
+            fog_sky_affect: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,
@@ -200,6 +204,34 @@ pub struct Water {
     pub wet_colour: Option<[f64; 3]>,
 }
 
+/// Ground-shader overrides for the whole environment: the tint and horizon colour that make
+/// sand read yellower or redder, and how strongly rock strata and the macro tone show.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ground {
+    /// Linear RGB multiplied into the ground texture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tint: Option<[f64; 3]>,
+    /// Linear RGB the far ground fades to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub horizon_colour: Option<[f64; 3]>,
+    /// How much of the horizon colour shows at the far end, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub horizon_strength: Option<f64>,
+    /// Linear RGB of the lighter rock strata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rock_colour_a: Option<[f64; 3]>,
+    /// Linear RGB of the darker rock strata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rock_colour_b: Option<[f64; 3]>,
+    /// Strength of the large-scale tone variation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub macro_strength: Option<f64>,
+    /// How strongly rock strata tint slopes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strata_strength: Option<f64>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -216,6 +248,14 @@ mod tests {
         assert_eq!(post.tonemap, Tonemap::Agx);
         assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
         assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn ground_block_is_all_optional_and_strict() {
+        let ground: Ground = serde_json::from_str(r#"{"tint":[1.0,0.9,0.7]}"#).unwrap();
+        assert_eq!(ground.tint, Some([1.0, 0.9, 0.7]));
+        assert!(ground.horizon_colour.is_none());
+        assert!(serde_json::from_str::<Ground>(r#"{"sparkle":1}"#).is_err());
     }
 
     #[test]
