@@ -18,20 +18,26 @@ import numpy as np
 
 from stb_plus.scatter.nearest_points import nearest
 from stb_plus.scatter.place import Site, rule_weight
-from stb_plus.scatter.rules import ScatterRule, ScatterSettings
+from stb_plus.scatter.rules import MODEL_SHAPE, ScatterRule, ScatterSettings
 
 GRASS_SHAPE = "grass"
-"""The rule shape whose rules feed the maps."""
+"""The procedural rule shape whose rules feed the maps."""
+GRASS_TEXTURE = "grass"
+"""The texture role that marks a rule as grass whatever its shape (a pack's grass clump models)."""
 CELL_M = 2.0
 """Side of a map cell, metres, unless the area would need too many cells."""
 MAX_CELLS = 1 << 20
 """Most cells a map may have (a 1024 x 1024 grid); the cell grows to fit."""
-DRY_RGB = (150, 140, 80)
-"""Tint where grass is poorest (weight near 0): straw."""
-LUSH_RGB = (70, 120, 45)
+DRY_RGB = (112, 116, 62)
+"""Tint where grass is poorest (weight near 0): a dry olive, close to the ground's colour so the
+blades blend into it rather than stand out as straw."""
+LUSH_RGB = (78, 118, 48)
 """Tint where grass is best (weight at the rule's peak): green."""
 FULL = 255
 """Largest 8-bit sample."""
+KEEPOUT_STEPS = (-0.5, 0.0, 0.5)
+"""Where a cell is probed for keep-out surfaces, as shares of its side from its centre: its
+corners, edge middles and centre, so no blade grown anywhere in the cell stands on the road."""
 
 
 @dataclass(frozen=True)
@@ -90,8 +96,18 @@ def grid_for(edges: np.ndarray, reach_m: float) -> MapGrid:
 
 
 def grass_rules(settings: ScatterSettings) -> list[ScatterRule]:
-    """The rules that grow grass, in rule order."""
-    return [rule for rule in settings.rules if rule.shape == GRASS_SHAPE]
+    """The rules that grow grass, in rule order.
+
+    A rule grows grass when it uses the procedural grass shape, or when it places pack
+    models drawn with the grass texture: a regional pack's grass is clump models, and the
+    runtime should grow blades where those clumps grow.
+    """
+    return [
+        rule
+        for rule in settings.rules
+        if rule.shape == GRASS_SHAPE
+        or (rule.shape == MODEL_SHAPE and rule.texture == GRASS_TEXTURE)
+    ]
 
 
 def build_grass_maps(
@@ -112,6 +128,7 @@ def build_grass_maps(
     grid = grid or grid_for(site.edges, max(rule.edge_m[1] for rule in rules))
     centres = grid.centres()
     distance, nearest_edge = nearest(centres, site.edges)
+    clear = clear_of_keepout(site, centres, grid.cell_m)
     # Step 2: each rule's thickness, height and tint per cell, summed by thickness.
     thickest = max(rule.density_per_ha for rule in rules)
     tallest = max(sum(rule.scale) / 2.0 for rule in rules)
@@ -120,7 +137,7 @@ def build_grass_maps(
     tint = np.zeros((len(centres), 3))
     for rule in rules:
         weight = rule_weight(rule, site, centres[:, 0], centres[:, 1])
-        share = weight * _window(rule, site, distance, nearest_edge)
+        share = weight * _window(rule, site, distance, nearest_edge) * clear
         part = share * rule.density_per_ha / thickest * density_scale
         thick += part
         tall += part * (sum(rule.scale) / 2.0 / tallest)
@@ -137,6 +154,20 @@ def build_grass_maps(
         height.astype(np.float32).reshape(shape),
         np.clip(np.rint(colour), 0, FULL).astype(np.uint8).reshape(*shape, 3),
     )
+
+
+def clear_of_keepout(site: Site, centres: np.ndarray, cell_m: float) -> np.ndarray:
+    """1 for each cell of side `cell_m` around `centres` with no keep-out surface in it, else 0.
+
+    The runtime grows blades anywhere in a cell, so one road, kerb or run-off sample in the
+    cell clears it; the placed clumps still reach the road edge.
+    """
+    clear = np.ones(len(centres))
+    for dx in KEEPOUT_STEPS:
+        for dz in KEEPOUT_STEPS:
+            hit = site.keepout.probe(centres[:, 0] + dx * cell_m, centres[:, 1] + dz * cell_m).hit
+            clear[hit] = 0.0
+    return clear
 
 
 def _window(

@@ -19,7 +19,7 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, er
 	# Cell size and far cull distance come from the optional `lighting.post` block.
 	var post: Dictionary = manifest.get("lighting", {}).get("post", {})
 	var cell_m := float(post.get("instance_cell_m", InstanceCells.DEFAULT_CELL_M))
-	var cull_m := float(post.get("instance_cull_m", 0.0))
+	var cull_m := far_cull(float(post.get("instance_cull_m", 0.0)))
 	var files := _mesh_files(manifest)
 	var names := _mesh_material_names(manifest)
 	var groups := _group_distances(manifest)
@@ -27,6 +27,17 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, er
 		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors, cell_m, cull_m, names, materials):
 			drawn += int(entry["count"])
 	return drawn
+
+
+## Nearest distance at which instances may stop drawing: at a driver's eye height trees closer
+## than this were seen popping out (they fade, and haze covers them, beyond it).
+const MIN_CULL_M := 600.0
+
+
+## The far cull distance to use for a package's `instance_cull_m`: 0 (never) stays 0, anything
+## else is held at least MIN_CULL_M.
+static func far_cull(cull_m: float) -> float:
+	return 0.0 if cull_m <= 0.0 else maxf(cull_m, MIN_CULL_M)
 
 
 ## Draws one instance set; false when its buffer or a mesh failed (reason in `errors`).

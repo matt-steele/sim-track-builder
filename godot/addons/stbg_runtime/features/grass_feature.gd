@@ -1,6 +1,6 @@
-## Draws the manifest's grass in three distance tiers (near blades, mid clumps, far patches)
+## Draws the manifest's grass in two distance tiers (near and mid blade patches)
 ## from the `vegetation.grass` maps, standing on the terrain's height map (STBG-FR-12, STBG-15).
-## One multimesh per tier, switched by visibility range. Features layer.
+## Multimeshes per tier and tile, switched by visibility range. Features layer.
 extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
@@ -10,8 +10,10 @@ const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
 ## Name of the node holding the tiers.
 const GRASS_NODE_NAME := "Grass"
-## Blades in one mesh of each tier: a single blade, a clump, a crossed patch.
-const BLADES_PER_MESH := {GrassTiers.TIER_NEAR: 1, GrassTiers.TIER_MID: 3, GrassTiers.TIER_FAR: 2}
+## Blades in one patch mesh of each tier, and the patch's width in metres before the tier's
+## scale: the near patch is fine and full, the mid one (drawn wider) needs fewer blades.
+const BLADES_PER_MESH := {GrassTiers.TIER_NEAR: 40, GrassTiers.TIER_MID: 20}
+const PATCH_SPREAD_M := 1.0
 
 
 ## Adds the grass under `root` and returns `{"tiers": {tier name: instance count}, "instances": int}`.
@@ -54,7 +56,7 @@ static func _add_tiers(node: Node3D, maps: Dictionary, terrain: Dictionary, orig
 		# A tier nothing grows in is reported as empty and draws nothing.
 		if planned["count"] == 0:
 			continue
-		var mesh := GrassAdapter.make_grass_mesh(BLADES_PER_MESH[name])
+		var mesh := GrassAdapter.make_grass_mesh(BLADES_PER_MESH[name], PATCH_SPREAD_M)
 		# One node per tile: a node's visibility range is measured to its own bounds.
 		for key: Vector2i in planned["tiles"]:
 			var buffer: PackedFloat32Array = planned["tiles"][key]

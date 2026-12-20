@@ -37,6 +37,15 @@ pub enum SsaoQuality {
     High,
 }
 
+/// Which sky the runtime draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)] // The names are the documentation; FORMAT.md lists them.
+pub enum SkyModel {
+    Atmosphere,
+    Gradient,
+}
+
 /// The tone mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +103,21 @@ pub struct PostLook {
     /// How much distance fog tints the sky, 0 to 1 (the runtime default when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fog_sky_affect: Option<f64>,
+    /// Which sky to draw: `atmosphere` (the default) or `gradient`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky_model: Option<SkyModel>,
+    /// Haze of the atmosphere sky.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turbidity: Option<f64>,
+    /// Multiplier on the atmosphere sun's strength.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_strength: Option<f64>,
+    /// Viewer altitude for the atmosphere, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub altitude_m: Option<f64>,
+    /// Meteorological visibility of the haze, kilometres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility_km: Option<f64>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -144,6 +168,11 @@ impl Default for PostLook {
             ambient_color: None,
             ambient_sky_contribution: None,
             fog_sky_affect: None,
+            sky_model: None,
+            turbidity: None,
+            sun_strength: None,
+            altitude_m: None,
+            visibility_km: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,
@@ -245,42 +274,4 @@ pub struct Ground {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_empty_block_is_the_default_look() {
-        let post: PostLook = serde_json::from_str("{}").unwrap();
-        assert_eq!(post, PostLook::default());
-    }
-
-    #[test]
-    fn a_partial_block_keeps_the_other_defaults() {
-        let post: PostLook =
-            serde_json::from_str(r#"{"tonemap":"agx","ssao_intensity":2.0}"#).unwrap();
-        assert_eq!(post.tonemap, Tonemap::Agx);
-        assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
-        assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
-    }
-
-    #[test]
-    fn ground_block_is_all_optional_and_strict() {
-        let ground: Ground = serde_json::from_str(r#"{"tint":[1.0,0.9,0.7]}"#).unwrap();
-        assert_eq!(ground.tint, Some([1.0, 0.9, 0.7]));
-        assert!(ground.horizon_colour.is_none());
-        assert!(serde_json::from_str::<Ground>(r#"{"sparkle":1}"#).is_err());
-    }
-
-    #[test]
-    fn water_needs_only_a_level() {
-        let water: Water = serde_json::from_str(r#"{"level_m":1.5}"#).unwrap();
-        assert!((water.level_m - 1.5).abs() < f64::EPSILON);
-        assert!(water.size_m.is_none() && water.centre.is_none());
-        assert!(serde_json::from_str::<Water>(r#"{"depth":2}"#).is_err());
-    }
-
-    #[test]
-    fn a_misspelt_key_is_refused() {
-        assert!(serde_json::from_str::<PostLook>(r#"{"ssao":1}"#).is_err());
-    }
-}
+mod tests;

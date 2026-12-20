@@ -5,6 +5,7 @@ extends RefCounted
 
 const EngineAdapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const PostLook := preload("res://addons/stbg_runtime/adapter/post_look.gd")
+const AtmosphereLook := preload("res://addons/stbg_runtime/features/atmosphere_look.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 const SunPosition := preload("res://addons/stbg_runtime/loader/sun_position.gd")
 
@@ -14,6 +15,9 @@ const RIG_NAME := "Lighting"
 const META_LATITUDE := "latitude_deg"
 ## Meta key on the rig holding the sun's full-strength energy, so a later time change keeps it.
 const META_SUN_ENERGY := "sun_energy"
+## Meta key on the rig holding the post block when the physically based sky lights it, so a later
+## time change recolours the sun through the air.
+const META_ATMOSPHERE := "atmosphere_post"
 ## Sun elevations (degrees) between which its light fades from none to full.
 const FADE_START_DEG := -2.0
 const FADE_END_DEG := 8.0
@@ -56,6 +60,11 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, errors: Arra
 	var post: Dictionary = look.get("post", {})
 	rig.set_meta(META_SUN_ENERGY, PostLook.sun_energy(post))
 	PostLook.apply(environment, sun, post)
+	# The physically based sky replaces the gradient sky, its ambient light, haze and shadows.
+	if AtmosphereLook.wanted(post):
+		AtmosphereLook.apply_environment(environment, post)
+		AtmosphereLook.apply_shadows(sun, post)
+		rig.set_meta(META_ATMOSPHERE, post)
 	root.add_child(rig)
 	set_time_of_day(rig, float(look["start_time_h"]))
 	if look["gi_mode"] == "voxelgi":
@@ -74,6 +83,10 @@ static func set_time_of_day(rig: Node3D, hour: float) -> void:
 	# Light travels away from the sun; avoid a degenerate up vector when it is overhead.
 	var up := Vector3.BACK if absf(to_sun.y) > OVERHEAD_DOT else Vector3.UP
 	sun.basis = Basis.looking_at(-to_sun, up)
+	# Under the scattering sky the air itself sets the sun's colour and strength.
+	if rig.has_meta(META_ATMOSPHERE):
+		AtmosphereLook.apply_sun_light(sun, position["elevation_deg"], rig.get_meta(META_ATMOSPHERE))
+		return
 	var fade := smoothstep(FADE_START_DEG, FADE_END_DEG, position["elevation_deg"])
 	sun.light_energy = float(rig.get_meta(META_SUN_ENERGY, SUN_ENERGY)) * fade
 	sun.visible = fade > 0.0

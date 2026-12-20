@@ -6,6 +6,7 @@ const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
 const ViewerCamera := preload("res://addons/stbg_viewer/viewer_camera.gd")
 const ViewerInput := preload("res://addons/stbg_viewer/viewer_input.gd")
 const FrameMonitor := preload("res://addons/stbg_runtime/features/frame_monitor.gd")
+const RenderQuality := preload("res://addons/stbg_runtime/adapter/render_quality.gd")
 
 ## Texts shown to the user.
 const TITLE := "Sim Track Builder .stbg viewer"
@@ -43,6 +44,7 @@ var _loading: ColorRect
 func _ready() -> void:
 	# Build the scene in code: keys, camera, interface, then open a folder given on the command line.
 	get_window().title = TITLE
+	RenderQuality.apply(get_viewport())
 	ViewerInput.register()
 	_camera = ViewerCamera.new()
 	_camera.current = true
@@ -166,7 +168,7 @@ func _add_fallback_light(root: Node) -> void:
 ## Covers the scene, runs the camera warm-up turn, then uncovers it. Runs on its own (not awaited).
 func _warm_up_behind_cover() -> void:
 	_loading.visible = true
-	await _camera.warm_up()
+	await _camera.warm_up(bounds_of(_track) if _track != null else AABB())
 	_loading.visible = false
 
 

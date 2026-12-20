@@ -20,7 +20,7 @@ from stb_plus.scatter import (
     place,
     stbp_bytes,
 )
-from stb_plus.scatter.grass_maps import grid_for
+from stb_plus.scatter.grass_maps import DRY_RGB, LUSH_RGB, clear_of_keepout, grid_for
 from stb_plus.scatter.handoff import file_stem, grass_files, instance_entry
 from stb_plus.scatter.layer import TRANSFORM_FLOATS
 
@@ -77,6 +77,19 @@ def test_grass_rules_are_the_grass_shaped_ones():
     assert [r.kind for r in grass_rules(settings(rock, rule()))] == ["grass"]
 
 
+def test_clear_of_keepout_clears_cells_touching_the_road():
+    centres = np.array([[-50.0, 0.0], [-50.0, 6.0], [-50.0, 30.0]])
+    # The road spans z -5..5: a 4 m cell centred 6 m out reaches 4 m, so it touches it.
+    assert clear_of_keepout(site(), centres, 4.0).tolist() == [0.0, 0.0, 1.0]
+    assert clear_of_keepout(site(), centres, 1.0).tolist() == [0.0, 1.0, 1.0]
+
+
+def test_grass_rules_include_grass_textured_models():
+    clumps = rule(kind="clump", shape="model", texture="grass", models=("grass_a",))
+    shrub = rule(kind="shrub", shape="model", texture="shrub", models=("shrub_a",))
+    assert [r.kind for r in grass_rules(settings(clumps, shrub))] == ["clump"]
+
+
 def test_grid_covers_the_edges_and_grows_its_cell_when_too_big():
     edges = np.array([[0.0, 0.0], [100.0, 40.0]])
     grid = grid_for(edges, 10.0)
@@ -106,7 +119,12 @@ def test_grass_maps_are_thick_inside_the_distance_band_and_bare_outside():
     density = maps.density.ravel()
     assert density.max() == pytest.approx(1.0)
     assert np.all(density[middle & (distance < 1.9)] == 0.0)
-    assert np.all(density[middle & (distance > 2.1) & (distance < 59.9)] == 1.0)
+    clear = clear_of_keepout(site(), centres, maps.grid.cell_m) > 0
+    band = middle & (distance > 2.1) & (distance < 59.9)
+    assert np.all(density[band & clear] == 1.0)
+    # Cells touching the road or the run-off grow no blades, though in the band.
+    assert np.any(band & ~clear)
+    assert np.all(density[~clear] == 0.0)
     assert np.all(density[middle & (distance > 60.1)] == 0.0)
     assert maps.height.max() == pytest.approx(1.0)
     assert maps.colour.shape == (maps.grid.rows, maps.grid.columns, 3)
@@ -123,8 +141,10 @@ def test_grass_maps_follow_land_cover_density_and_the_presets_share():
     assert left.max() == pytest.approx(0.25)
     assert right.max() == pytest.approx(1.0)
     # Lush where the class is best, dry where it is poor.
-    assert maps.colour[..., 0][maps.density == 1.0].max() == 70
-    assert maps.colour[..., 0][maps.density == 0.25].min() == 130
+    assert maps.colour[..., 0][maps.density == 1.0].max() == LUSH_RGB[0]
+    # A quarter as good: three quarters of the way to the dry tint.
+    poor = round(DRY_RGB[0] * 0.75 + LUSH_RGB[0] * 0.25)
+    assert maps.colour[..., 0][maps.density == 0.25].min() == poor
     half = build_grass_maps(settings(rule()), site(), 0.5)
     assert half.density.max() == pytest.approx(0.5)
 

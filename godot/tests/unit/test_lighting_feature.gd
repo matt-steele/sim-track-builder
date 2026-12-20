@@ -24,7 +24,7 @@ func _rig(changes: Dictionary) -> Dictionary:
 
 
 func test_add_builds_sun_and_environment_from_the_manifest() -> void:
-	var built := _rig({"exposure_ev": 1.0, "fog": {"density": 0.01, "color": [0.5, 0.6, 0.7]}})
+	var built := _rig({"exposure_ev": 1.0, "fog": {"density": 0.01, "color": [0.5, 0.6, 0.7]}, "post": {"sky_model": "gradient"}})
 	var environment: Environment = built["rig"].get_node("Environment").environment
 	check(built["errors"].is_empty(), "no errors")
 	check(built["root"].has_node("Lighting/Sun"), "sun")
@@ -37,7 +37,7 @@ func test_add_builds_sun_and_environment_from_the_manifest() -> void:
 
 
 func test_no_fog_when_density_is_zero_and_gi_none_disables_sdfgi() -> void:
-	var built := _rig({"gi_mode": "none"})
+	var built := _rig({"gi_mode": "none", "post": {"sky_model": "gradient"}})
 	var environment: Environment = built["rig"].get_node("Environment").environment
 	check(not environment.fog_enabled, "fog off")
 	check(not environment.sdfgi_enabled, "no sdfgi")
@@ -53,7 +53,7 @@ func test_voxelgi_mode_adds_a_box_over_the_chunks() -> void:
 
 
 func test_missing_hdri_is_reported_and_the_procedural_sky_is_used() -> void:
-	var built := _rig({"sky": {"kind": "hdri", "hdri": "sky/none.exr"}})
+	var built := _rig({"sky": {"kind": "hdri", "hdri": "sky/none.exr"}, "post": {"sky_model": "gradient"}})
 	var environment: Environment = built["rig"].get_node("Environment").environment
 	check(built["errors"].size() == 1, "one error %s" % [built["errors"]])
 	check(environment.sky.sky_material is ProceduralSkyMaterial, "fallback sky")
@@ -61,7 +61,7 @@ func test_missing_hdri_is_reported_and_the_procedural_sky_is_used() -> void:
 
 
 func test_an_hdri_path_leaving_the_package_is_refused() -> void:
-	var built := _rig({"sky": {"kind": "hdri", "hdri": "../outside.exr"}})
+	var built := _rig({"sky": {"kind": "hdri", "hdri": "../outside.exr"}, "post": {"sky_model": "gradient"}})
 	var environment: Environment = built["rig"].get_node("Environment").environment
 	check(built["errors"].size() == 1 and ".." in built["errors"][0], "one path error %s" % [built["errors"]])
 	check(environment.sky.sky_material is ProceduralSkyMaterial, "procedural fallback")
@@ -69,7 +69,7 @@ func test_an_hdri_path_leaving_the_package_is_refused() -> void:
 
 
 func test_set_time_of_day_points_the_sun_and_fades_it_at_night() -> void:
-	var built := _rig({"start_time_h": 12.0})
+	var built := _rig({"start_time_h": 12.0, "post": {"sky_model": "gradient"}})
 	var sun: DirectionalLight3D = built["rig"].get_node("Sun")
 	# Noon: the light travels downwards (the rig is unrotated, so the local basis is the world's).
 	check(sun.visible and is_equal_approx(sun.light_energy, Feature.SUN_ENERGY), "full light at noon")
@@ -90,9 +90,23 @@ func test_an_overhead_sun_does_not_break_the_basis() -> void:
 
 
 func test_a_post_block_sets_the_tone_mapper_and_sun_energy() -> void:
-	var built := _rig({"post": {"tonemap": "agx", "sun_energy": 2.0, "glow_intensity": 0.5}})
+	var built := _rig({"post": {"sky_model": "gradient", "tonemap": "agx", "sun_energy": 2.0, "glow_intensity": 0.5}})
 	var environment: Environment = built["rig"].get_node("Environment").environment
 	check(environment.tonemap_mode == Environment.TONE_MAPPER_AGX and environment.glow_enabled, "post applied")
 	Feature.set_time_of_day(built["rig"], 12.0)
 	check(is_equal_approx(built["rig"].get_node("Sun").light_energy, 2.0), "sun energy from the block")
+	built["root"].free()
+
+
+func test_the_default_sky_scatters_and_the_air_colours_the_sun() -> void:
+	var built := _rig({"start_time_h": 12.0, "post": {}})
+	var environment: Environment = built["rig"].get_node("Environment").environment
+	var sun: DirectionalLight3D = built["rig"].get_node("Sun")
+	check(environment.sky.sky_material is ShaderMaterial, "scattering sky")
+	check(sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "far shadows")
+	var noon := sun.light_energy
+	Feature.set_time_of_day(built["rig"], 17.5)
+	check(sun.light_energy < noon and sun.light_color.b < sun.light_color.r, "evening sun dimmer and warmer")
+	Feature.set_time_of_day(built["rig"], 0.0)
+	check(not sun.visible, "no sun at midnight")
 	built["root"].free()

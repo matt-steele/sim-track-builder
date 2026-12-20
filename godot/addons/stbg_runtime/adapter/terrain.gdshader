@@ -30,6 +30,10 @@ uniform float horizon_end_m = 1200.0;
 uniform vec4 horizon_colour : source_color = vec4(0.78, 0.66, 0.52, 1.0);
 uniform float horizon_strength = 0.5;
 uniform float roughness_value = 0.92;
+// Dielectric reflectance of the ground. Ground cover scatters light inside its leaves and soil
+// crumbs, so it reflects little at the surface; a higher value turned the ground pale and
+// yellow at a grazing view toward a low sun.
+uniform float specular_value : hint_range(0.0, 1.0) = 0.12;
 // Waterline sand band: ground within `shore_band_m` above `water_level_m` blends to wet sand and
 // below it to darker wet ground. The level defaults far below any ground, which turns it off.
 uniform float water_level_m = -100000.0;
@@ -124,5 +128,5 @@ void fragment() {
 	col = mix(col, horizon_colour.rgb, smoothstep(horizon_start_m, horizon_end_m, dist) * horizon_strength);
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
-	SPECULAR = 0.25;
+	SPECULAR = specular_value;
 }

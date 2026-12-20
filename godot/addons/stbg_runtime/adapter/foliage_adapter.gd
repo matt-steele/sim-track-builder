@@ -8,6 +8,7 @@ const FOLIAGE_SHADER_PATH := "res://addons/stbg_runtime/adapter/foliage_card.gds
 const FOLIAGE_PARAM_KEYS: Array[String] = [
 	"alpha_cutoff", "wind_strength_m", "wind_speed", "wind_wavelength_m", "wind_reference_height_m",
 	"tone_variation", "hue_variation", "lower_crown_shade", "shade_height_m", "translucency", "roughness",
+	"normal_up_bias", "leaf_gain", "leaf_greening",
 ]
 ## The shader's colour-map uniform.
 const ALBEDO_UNIFORM := "albedo_map"

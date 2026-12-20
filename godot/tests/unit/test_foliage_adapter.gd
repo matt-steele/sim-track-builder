@@ -18,3 +18,10 @@ func test_make_foliage_material_applies_params_and_ignores_unknown_keys() -> voi
 	check(is_equal_approx(material.get_shader_parameter("wind_strength_m"), 0.3), "wind set")
 	check(is_equal_approx(material.get_shader_parameter("translucency"), 0.6), "translucency set")
 	check(material.get_shader_parameter("bogus") == null, "unknown key ignored")
+
+
+func test_make_foliage_material_takes_the_lighting_and_colour_keys() -> void:
+	var material: ShaderMaterial = Adapter.make_foliage_material(null, {"normal_up_bias": 0.3, "leaf_gain": 1.4, "leaf_greening": 0.5})
+	check(is_equal_approx(material.get_shader_parameter("normal_up_bias"), 0.3), "up bias")
+	check(is_equal_approx(material.get_shader_parameter("leaf_gain"), 1.4), "gain")
+	check(is_equal_approx(material.get_shader_parameter("leaf_greening"), 0.5), "greening")

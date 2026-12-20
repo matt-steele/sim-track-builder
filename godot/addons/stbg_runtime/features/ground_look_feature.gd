@@ -4,6 +4,7 @@
 extends RefCounted
 
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
+const AtmosphereLook := preload("res://addons/stbg_runtime/features/atmosphere_look.gd")
 
 
 ## The ground shader's horizon fade is on by default: far ground ends in the sky's horizon colour
@@ -24,6 +25,10 @@ static func with_horizon_defaults(manifest: Dictionary) -> Dictionary:
 		ground[KEY_HORIZON_COLOUR] = colour
 	if not ground.has(KEY_HORIZON_STRENGTH):
 		ground[KEY_HORIZON_STRENGTH] = HORIZON_STRENGTH_DEFAULT
+	# Under the scattering sky the fog's aerial perspective hazes far ground with the sky's own
+	# colour, so the shader's painted horizon fade would haze it twice.
+	if AtmosphereLook.wanted(lighting.get("post", {})):
+		ground[KEY_HORIZON_STRENGTH] = 0.0
 	return ground
 
 

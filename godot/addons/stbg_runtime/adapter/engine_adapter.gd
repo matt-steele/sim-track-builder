@@ -78,6 +78,9 @@ static func load_texture(path: String, errors: Array[String]) -> Texture2D:
 	if image == null or image.is_empty():
 		errors.append("%s: image could not be loaded" % path)
 		return null
+	# Every sampler filters with mipmaps; without them distant texels alias into shimmering noise.
+	if not image.has_mipmaps() and not image.is_compressed():
+		image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
 
@@ -134,6 +137,8 @@ static func make_decal_material(maps: Dictionary, params: Dictionary) -> Standar
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	material.render_priority = DECAL_RENDER_PRIORITY
+	# Clamp at the quad's edges: a repeating texture blends the far edge in and draws an outline.
+	material.texture_repeat = false
 	# Step 2: the textures and roughness.
 	if maps.has(SLOT_ALBEDO):
 		material.albedo_texture = maps[SLOT_ALBEDO]
@@ -161,6 +166,10 @@ static func make_detail_material(maps: Dictionary, params: Dictionary, alpha_is_
 	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
 	# The road keeps its painted lines in the base colour's alpha.
 	material.set_shader_parameter("alpha_is_paint", 1.0 if alpha_is_paint else 0.0)
+	# A tint (RGB, linear) multiplies the base colour, so a preset can subdue a ground material.
+	var tint: Array = params.get(PARAM_TINT, [])
+	if tint.size() >= 3:
+		material.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2]))
 	# A manifest may override the shader's default ceiling.
 	if params.has(PARAM_ALBEDO_CEILING):
 		material.set_shader_parameter("albedo_ceiling", float(params[PARAM_ALBEDO_CEILING]))
@@ -365,6 +374,10 @@ const PROP_LOD_RANGE_FORMAT := "lod%d_range"
 const LOD_NODE_FORMAT := "%s_LOD%d"
 
 
+## Share of a visibility distance over which an instance level fades in or out.
+const VISIBILITY_FADE_FRACTION := 0.15
+
+
 ## A multimesh node drawing `mesh` once per transform, visible from `begin` to `end` metres
 ## (`end` 0 means no limit) and casting shadows when `cast_shadows` is true.
 static func make_multimesh_node(node_name: String, mesh: Mesh, count: int, transforms: PackedFloat32Array, begin: float, end: float, cast_shadows: bool) -> MultiMeshInstance3D:
@@ -373,6 +386,11 @@ static func make_multimesh_node(node_name: String, mesh: Mesh, count: int, trans
 	node.multimesh = make_multimesh(mesh, count, transforms)
 	node.visibility_range_begin = begin
 	node.visibility_range_end = end
+	# Every switch fades (dithered) over a margin, so nothing pops in or out at a hard line.
+	node.visibility_range_begin_margin = begin * VISIBILITY_FADE_FRACTION
+	node.visibility_range_end_margin = end * VISIBILITY_FADE_FRACTION
+	if begin > 0.0 or end > 0.0:
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
