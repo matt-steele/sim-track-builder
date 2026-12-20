@@ -12,6 +12,7 @@ const CLASSES: Array[String] = ["terrain", "dirt", "sand", "rock"]
 ## Shader uniform that takes the albedo map and the one that takes the tint colour.
 const UNIFORM_ALBEDO := "albedo_tex"
 const UNIFORM_TINT := "tint"
+const UNIFORM_WATER_LEVEL := "water_level_m"
 ## The manifest parameter that carries the tint, and the one that maps to the roughness uniform.
 const PARAM_TINT := "tint"
 const PARAM_ROUGHNESS := "roughness"
@@ -44,6 +45,12 @@ static func make(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
 			continue
 		material.set_shader_parameter(target, _value(params[key]))
 	return material
+
+
+## Sets the waterline of `material` (a result of [method make]) to `level_m` world height, so the
+## shader draws a sand band along the shore. Call it for each ground material once the water is placed.
+static func set_waterline(material: ShaderMaterial, level_m: float) -> void:
+	material.set_shader_parameter(UNIFORM_WATER_LEVEL, level_m)
 
 
 ## Names of the shader's uniforms.

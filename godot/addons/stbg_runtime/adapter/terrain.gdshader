@@ -30,6 +30,12 @@ uniform float horizon_end_m = 2500.0;
 uniform vec4 horizon_colour : source_color = vec4(0.78, 0.66, 0.52, 1.0);
 uniform float horizon_strength = 0.5;
 uniform float roughness_value = 0.92;
+// Waterline sand band: ground within `shore_band_m` above `water_level_m` blends to wet sand and
+// below it to darker wet ground. The level defaults far below any ground, which turns it off.
+uniform float water_level_m = -100000.0;
+uniform float shore_band_m = 1.6;
+uniform vec4 shore_colour : source_color = vec4(0.78, 0.7, 0.52, 1.0);
+uniform vec4 wet_colour : source_color = vec4(0.32, 0.27, 0.2, 1.0);
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -81,6 +87,11 @@ void fragment() {
 	float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
 	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
 	vec3 col = mix(ground, rock_col, rock);
+	// Waterline: sand just above the water, wet dark ground at and below it.
+	float above = world_pos.y - water_level_m;
+	float shore = 1.0 - smoothstep(0.0, shore_band_m, above);
+	col = mix(col, shore_colour.rgb, shore * step(-0.0001, above) * 0.85);
+	col = mix(col, wet_colour.rgb, 1.0 - smoothstep(-0.4, 0.0, above));
 	// Fade toward the haze colour at the horizon so far ground meets the sky without a seam.
 	col = mix(col, horizon_colour.rgb, smoothstep(horizon_start_m, horizon_end_m, dist) * horizon_strength);
 	ALBEDO = col;
