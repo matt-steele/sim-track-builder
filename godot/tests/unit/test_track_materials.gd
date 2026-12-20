@@ -35,11 +35,11 @@ func test_track_shaders_give_texture_pixels() -> void:
 	check(TrackShaders.kerb_part() == "kerb", "kerb part name")
 	var kerb: Dictionary = TrackShaders.part_shading(TrackShaders.kerb_part())
 	check(kerb["textures"].values().has("kerb.dds"), "kerb texture")
-	# Walls (T-022): each kind has its own part, material and picture; armco is cut out.
+	# Walls (T-022): each kind has its own part, material and picture; the catch fence is cut out.
 	var concrete: Dictionary = TrackShaders.part_shading("wall_concrete")
-	var armco: Dictionary = TrackShaders.part_shading("wall_armco")
+	var fence: Dictionary = TrackShaders.part_shading("wall_catchfence")
 	check(concrete["textures"].values().has("wall_concrete.dds"), "wall texture")
-	check(concrete["shader"] != armco["shader"], "armco draws with a cut-out shader")
+	check(concrete["shader"] != fence["shader"], "the fence draws with a cut-out shader")
 	check(TrackShaders.texture_rgba("wall_armco.dds", TEST_SIDE)["width"] == TEST_SIDE, "wall pixels")
 
 
