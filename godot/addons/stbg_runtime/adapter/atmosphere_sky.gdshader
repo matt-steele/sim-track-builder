@@ -43,6 +43,12 @@ uniform float sun_aureole_gain = 0.005;
 uniform vec3 sun_glare_tint : source_color = vec3(1.0, 0.66, 0.3);
 // The tint of the hot core round the disc: a yellow white, so the blown-out middle reads warm.
 uniform vec3 sun_core_tint : source_color = vec3(1.0, 0.86, 0.62);
+// A low sun's light crosses so much air that its glow is cut short; a high sun's is not. The
+// glow's widths grow from 1x at `sun_bloom_low_deg` of elevation to `sun_bloom_high_scale` at
+// `sun_bloom_high_deg` and above.
+uniform float sun_bloom_low_deg = 5.0;
+uniform float sun_bloom_high_deg = 15.0;
+uniform float sun_bloom_high_scale = 2.0;
 // Clouds: cover 0 to 1, scale of the pattern, and their brightness relative to the sunlight.
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.3;
 uniform float cloud_scale = 1.6;
@@ -184,8 +190,10 @@ void sky() {
 		float angle = degrees(acos(clamp(dot(dir, sun), -1.0, 1.0)));
 		float r = clamp(angle / (sun_disc_deg * 0.5), 0.0, 1.0);
 		float disc = (1.0 - smoothstep(0.6, 1.0, r)) * (0.6 + 0.4 * sqrt(max(1.0 - r * r, 0.0)));
-		float core = sun_core_gain * exp(-pow(angle / sun_core_deg, 2.0));
-		float glare = sun_glare_gain * exp(-pow(angle / sun_glare_deg, 2.0));
+		// The glow (core and glare) widens with the sun's height: less air in the way, a bigger glow.
+		float bloom = mix(1.0, sun_bloom_high_scale, smoothstep(sin(radians(sun_bloom_low_deg)), sin(radians(sun_bloom_high_deg)), sun.y));
+		float core = sun_core_gain * exp(-pow(angle / (sun_core_deg * bloom), 2.0));
+		float glare = sun_glare_gain * exp(-pow(angle / (sun_glare_deg * bloom), 2.0));
 		float haze = sun_halo_gain * exp(-angle / sun_halo_deg) + sun_aureole_gain * exp(-angle / sun_aureole_deg);
 		// The disc is never brighter than the core round it, so the bloom hides it entirely (it
 		// reads as one blown-out glow, as through a camera, not as a hard white ball).
