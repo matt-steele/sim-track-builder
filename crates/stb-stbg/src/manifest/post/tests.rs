@@ -10,9 +10,10 @@ fn an_empty_block_is_the_default_look() {
 
 #[test]
 fn the_atmosphere_keys_are_optional_and_the_sky_model_is_checked() {
-    let post: PostLook =
-        serde_json::from_str(r#"{"sky_model":"gradient","turbidity":2.5,"visibility_km":20}"#)
-            .unwrap();
+    let post: PostLook = serde_json::from_str(
+        r#"{"sky_model":"gradient","turbidity":2.5,"visibility_km":20,"sun_bloom":0.4}"#,
+    )
+    .unwrap();
     assert_eq!(post.sky_model, Some(SkyModel::Gradient));
     assert_eq!(post.turbidity, Some(2.5));
     assert!(post.sun_strength.is_none() && post.altitude_m.is_none());

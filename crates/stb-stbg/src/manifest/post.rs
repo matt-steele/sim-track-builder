@@ -112,6 +112,12 @@ pub struct PostLook {
     /// Multiplier on the atmosphere sun's strength.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_strength: Option<f64>,
+    /// Strength of the additive bloom around the sun's brightest light; 0 turns it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_bloom: Option<f64>,
+    /// How bright the light must be before the sun bloom takes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_bloom_threshold: Option<f64>,
     /// Viewer altitude for the atmosphere, metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub altitude_m: Option<f64>,
@@ -170,6 +176,8 @@ impl Default for PostLook {
             fog_sky_affect: None,
             sky_model: None,
             turbidity: None,
+            sun_bloom: None,
+            sun_bloom_threshold: None,
             sun_strength: None,
             altitude_m: None,
             visibility_km: None,

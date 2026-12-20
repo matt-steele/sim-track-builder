@@ -809,6 +809,16 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "description": "Meteorological visibility of the haze, kilometres."
+            },
+            "sun_bloom": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Strength of the additive bloom around the sun's brightest light; 0 turns it off."
+            },
+            "sun_bloom_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "description": "How bright the light must be before the sun bloom takes it."
             }
           }
         },
