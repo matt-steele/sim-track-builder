@@ -11,7 +11,7 @@ import pytest
 from stb_plus.core import Material, Texture, encode_dds, read_png
 from stb_plus.stbg import glb
 from stb_plus.stbg.glb import MeshArrays
-from stb_plus.stbg.materials import MaterialTable, material_class, material_intent, material_params
+from stb_plus.stbg.materials import DEFAULT_DETAIL_SCALE, MaterialTable, material_class, material_intent, material_params
 from stb_plus.stbg.names import safe_name, unique
 from stb_plus.stbg.textures import TextureFiles, texture_png
 from stb_plus.stbg.tiles import bisect_long_edges, split_mesh
@@ -266,3 +266,15 @@ def test_material_params_carry_multilayer_detail_numbers() -> None:
         "detail_magic": 1.2,
         "detail_normal_scale": 256.0,
     }
+
+
+def test_a_detail_map_without_multr_gets_the_default_tiling_and_no_detail_normal() -> None:
+    """The polished road has a detail map but no multR: it is tiled in world space by default."""
+    material = Material(
+        "polish_road", "ksPerPixelMultiMap", 0, False, 0, {},
+        {"txDiffuse": "d.dds", "txDetail": "det.dds", "txNormalDetail": "dn.dds"},
+    )  # fmt: skip
+    textures = {name: _texture(name, width=64, height=64) for name in ("d.dds", "det.dds", "dn.dds")}
+    intent = material_intent(material, textures, TextureFiles(), "polish_road")
+    assert intent["params"]["detail_scale"] == DEFAULT_DETAIL_SCALE
+    assert "detail_albedo" in intent["maps"] and "detail_normal" not in intent["maps"]

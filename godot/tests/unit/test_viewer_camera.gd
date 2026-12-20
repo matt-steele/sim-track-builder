@@ -114,3 +114,17 @@ func test_place_at_driver_keeps_heading_for_zero_forward() -> void:
 	var camera: Camera3D = add(ViewerCamera.new())
 	camera.place_at_driver(Vector3.ZERO, Vector3.ZERO)
 	check_near(camera.yaw, 0.0, "heading unchanged")
+
+
+func test_warm_up_headings_are_evenly_spaced_round_the_start() -> void:
+	var headings := ViewerCamera.warm_up_headings(1.0, 4)
+	check(headings.size() == 4 and is_equal_approx(headings[0], 1.0), "starts at the heading")
+	check(is_equal_approx(headings[1] - headings[0], TAU / 4.0), "even steps")
+
+
+func test_warm_up_outside_the_tree_does_nothing() -> void:
+	var camera := ViewerCamera.new()
+	camera.yaw = 0.5
+	camera.warm_up()
+	check(is_equal_approx(camera.yaw, 0.5), "heading untouched")
+	camera.free()

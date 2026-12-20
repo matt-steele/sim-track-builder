@@ -111,6 +111,8 @@ func open_package(folder: String) -> bool:
 			_camera.frame(bounds_of(_track))
 		else:
 			_camera.place_at_driver(start["position"], start["forward"])
+		# Look round once before the user does, so the first frames they see are not the hitch.
+		_camera.warm_up()
 	return result["ok"]
 
 

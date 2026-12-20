@@ -79,3 +79,13 @@ func test_add_reports_missing_and_mismatched_maps() -> void:
 	check(not errors.is_empty(), "size mismatch named")
 	root.free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_add_with_a_grass_block_missing_its_maps_does_nothing_quietly() -> void:
+	var manifest := _manifest()
+	manifest["vegetation"]["grass"].erase("density_map")
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	check(Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)["instances"] == 0, "no instances")
+	check(errors.is_empty() and root.get_child_count() == 0, "no errors, nothing added")
+	root.free()
