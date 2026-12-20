@@ -273,32 +273,5 @@ pub struct Ground {
     pub shader_classes: Option<Vec<String>>,
 }
 
-/// Leaf-card shader overrides for the whole environment: lifts or recolours every tree with data.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Foliage {
-    /// Linear RGB multiplied into every leaf card's colour (white leaves it as authored).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub albedo_tint: Option<[f64; 3]>,
-    /// Light that shines through leaves when the sun is behind them, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub translucency: Option<f64>,
-    /// Brightness spread between trees, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tone_variation: Option<f64>,
-    /// How far a tree's colour may lean toward yellow-green or blue-green, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hue_variation: Option<f64>,
-    /// How much darker the lower crown is than the top, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lower_crown_shade: Option<f64>,
-    /// Brightness multiplier on the leaf colour.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub leaf_gain: Option<f64>,
-    /// How far the leaf colour is pushed towards green, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub leaf_greening: Option<f64>,
-}
-
 #[cfg(test)]
 mod tests;

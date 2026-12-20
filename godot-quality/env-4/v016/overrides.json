@@ -1,0 +1,76 @@
+{
+ "groundMaterial": "lawn",
+ "groundColour": "4c8a2c",
+ "sky": {
+  "haze": 0.6,
+  "cloudCover": 0.55,
+  "timeH": 15.0
+ },
+ "terrainRelief": {
+  "featureM": 300.0,
+  "heightM": 40.0,
+  "roughness": 0.45,
+  "seed": 77
+ },
+ "terrainCurves": [
+  {
+   "id": "c1",
+   "points": [
+    {
+     "x": -500,
+     "z": -230,
+     "heightM": -18
+    },
+    {
+     "x": -150,
+     "z": -220,
+     "heightM": -18
+    },
+    {
+     "x": 300,
+     "z": -240,
+     "heightM": -18
+    },
+    {
+     "x": 800,
+     "z": -210,
+     "heightM": -18
+    },
+    {
+     "x": 1100,
+     "z": -160,
+     "heightM": -18
+    }
+   ],
+   "topWidthM": 120.0,
+   "falloffM": 150.0
+  },
+  {
+   "id": "c2",
+   "points": [
+    {
+     "x": -300,
+     "z": 700,
+     "heightM": -16
+    },
+    {
+     "x": -330,
+     "z": 400,
+     "heightM": -16
+    },
+    {
+     "x": -340,
+     "z": 100,
+     "heightM": -16
+    },
+    {
+     "x": -150,
+     "z": -220,
+     "heightM": -16
+    }
+   ],
+   "topWidthM": 60.0,
+   "falloffM": 150.0
+  }
+ ]
+}

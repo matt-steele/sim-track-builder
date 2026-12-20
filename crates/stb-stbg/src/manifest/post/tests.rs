@@ -47,16 +47,3 @@ fn water_needs_only_a_level() {
 fn a_misspelt_key_is_refused() {
     assert!(serde_json::from_str::<PostLook>(r#"{"ssao":1}"#).is_err());
 }
-
-#[test]
-fn foliage_block_is_all_optional_and_strict() {
-    let foliage: Foliage = serde_json::from_str(r#"{"albedo_tint":[2.0,2.5,1.5]}"#).unwrap();
-    assert_eq!(foliage.albedo_tint, Some([2.0, 2.5, 1.5]));
-    assert!(foliage.translucency.is_none());
-    let leafy: Foliage = serde_json::from_str(r#"{"leaf_gain":1.5,"leaf_greening":0.5}"#).unwrap();
-    assert_eq!(
-        (leafy.leaf_gain, leafy.leaf_greening),
-        (Some(1.5), Some(0.5))
-    );
-    assert!(serde_json::from_str::<Foliage>(r#"{"sparkle":1}"#).is_err());
-}
