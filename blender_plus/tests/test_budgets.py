@@ -65,16 +65,19 @@ def test_package_cost_counts_only_what_draws(demo):
 
 def test_package_cost_measures_kn5_size_and_road_textures(demo):
     _, package = demo
-    cost = package_cost(package)
-    assert cost.kn5_bytes == sum(len(write_kn5(m.kn5)) for m in package.models) > 0
+    cost = package_cost(package, 1234)
+    assert cost.kn5_bytes == 1234
     wear = [t for m in package.models for t in m.kn5.textures if t.name in ROAD_WEAR_TEXTURES]
     assert cost.road_texture_bytes == sum(len(t.data) for t in wear)
 
 
-def test_kn5_cost_can_skip_the_size(demo):
+def test_kn5_cost_measures_the_size_on_request(demo):
     _, package = demo
-    cost = kn5_cost(((m.file, m.kn5) for m in package.models), measure_size=False)
-    assert cost.kn5_bytes == 0
+    models = [(m.file, m.kn5) for m in package.models]
+    assert kn5_cost(models).kn5_bytes == 0
+    assert kn5_cost(models, measure_size=True).kn5_bytes == sum(
+        len(write_kn5(kn5)) for _, kn5 in models
+    )
 
 
 def test_road_texture_names_hold_the_macro_normal():
@@ -96,7 +99,7 @@ def test_package_cost_of_a_package_with_nothing_drawn(demo):
 
 def test_every_budget_over_is_named(demo):
     _, package = demo
-    cost = package_cost(package)
+    cost = package_cost(package, 1024 * 1024)
     tight = Preset("low", {}, Budgets(0, 0, 0, 0, 0, 0, 0))
     problems = budget_problems(cost, tight)
     assert len(problems) == 6
@@ -173,3 +176,5 @@ def test_export_within_budget_reports_the_cost(demo, tmp_path):
     assert report.passed, report.problems
     assert report.budget["passed"] is True
     assert report.budget["preset"] == default_preset().name
+    # The kn5 row is the bytes written, not a second serialisation.
+    assert report.budget["rows"]["kn5Bytes"]["used"] == sum(report.budget["kn5Bytes"].values()) > 0

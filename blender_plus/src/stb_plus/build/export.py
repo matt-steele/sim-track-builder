@@ -163,7 +163,7 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
     )
     problems += build_problems(plan, composed.meshes)
     problems += terrain_problems(after, plan.terrain is not None)
-    cost = package_cost(after)
+    cost = package_cost(after, sum(len(data) for data in written.values()))
     problems += budget_problems(cost, preset)
     budget = budget_report(cost, preset) | size_report(
         written, composed.trimmed, composed.reductions

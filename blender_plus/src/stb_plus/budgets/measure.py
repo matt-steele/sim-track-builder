@@ -10,7 +10,7 @@ cost nothing to draw, so they are left out of every count but materials.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from stb_plus.core import Kn5, Node, TrackPackage, write_kn5
 
@@ -50,16 +50,21 @@ def draws(node: Node) -> bool:
     return mesh is not None and node.active and mesh.visible and mesh.renderable
 
 
-def package_cost(package: TrackPackage) -> PackageCost:
-    """The draw cost of `package`, summed over every model it lists."""
-    return kn5_cost((model.file, model.kn5) for model in package.models)
+def package_cost(package: TrackPackage, kn5_bytes: int = 0) -> PackageCost:
+    """The draw cost of `package`, summed over every model it lists.
+
+    `kn5_bytes` is the written size of its kn5 files, which the caller already holds
+    (writing 100 to 200 MB of models again just to count them would be waste).
+    """
+    cost = kn5_cost((model.file, model.kn5) for model in package.models)
+    return replace(cost, kn5_bytes=kn5_bytes)
 
 
-def kn5_cost(models: Iterable[tuple[str, Kn5]], measure_size: bool = True) -> PackageCost:
+def kn5_cost(models: Iterable[tuple[str, Kn5]], measure_size: bool = False) -> PackageCost:
     """The draw cost of (file, kn5) pairs, summed as `package_cost` does over a package.
 
-    `measure_size` writes each kn5 to count its bytes; a loop that only needs the counts
-    a cut can lower (the reducer) passes False and leaves `kn5_bytes` 0.
+    `measure_size` writes each kn5 to count its bytes (slow); by default `kn5_bytes` is 0 and
+    the caller fills it from bytes it has already written.
     """
     models = list(models)
     # Step 1: the meshes that draw, with their model file for naming.
