@@ -38,7 +38,8 @@ func add(entry: Dictionary, offset: Vector3, instances: Array[MeshInstance3D], c
 			var source := instance.mesh.surface_get_material(surface)
 			var wanted: String = entry["materials"].get(source.resource_name if source else "", "")
 			var target := _target(bucket["surfaces"], wanted, materials)
-			_append(target, arrays, shift)
+			# The instance keeps its own transform inside the imported scene, as `_place` does.
+			_append(target, arrays, shift, instance.transform)
 
 
 ## Builds one `MeshInstance3D` per bucket under its anchor chunk; returns how many.
@@ -76,19 +77,44 @@ func _target(surfaces: Dictionary, wanted: String, materials: Dictionary) -> Dic
 	return surfaces[wanted]
 
 
-## Appends one surface's `source` arrays, moved by `shift`, to `target`.
-func _append(target: Dictionary, source: Array, shift: Vector3) -> void:
+## Appends one surface's `source` arrays to `target`: each vertex moved by `xform` (the
+## instance's own transform) then by `shift`, each normal turned by the same transform. A
+## mirroring transform flips the triangle winding so faces keep facing outwards. A surface
+## without an index array is a plain triangle list, so it gets the indices 0 to n - 1.
+func _append(target: Dictionary, source: Array, shift: Vector3, xform: Transform3D) -> void:
 	var arrays: Array = target["arrays"]
 	var base: int = arrays[Mesh.ARRAY_VERTEX].size()
 	var vertices: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
 	for vertex in vertices:
-		arrays[Mesh.ARRAY_VERTEX].append(vertex + shift)
+		arrays[Mesh.ARRAY_VERTEX].append(xform * vertex + shift)
+	# Normals use the inverse transpose so a non-uniform scale does not skew them.
 	var normals = source[Mesh.ARRAY_NORMAL]
-	arrays[Mesh.ARRAY_NORMAL].append_array(normals if normals != null else _up(vertices.size()))
+	if normals == null:
+		arrays[Mesh.ARRAY_NORMAL].append_array(_up(vertices.size()))
+	else:
+		var normal_basis := xform.basis.inverse().transposed()
+		for normal: Vector3 in normals:
+			arrays[Mesh.ARRAY_NORMAL].append((normal_basis * normal).normalized())
 	var uvs = source[Mesh.ARRAY_TEX_UV]
 	arrays[Mesh.ARRAY_TEX_UV].append_array(uvs if uvs != null else _blank_uvs(vertices.size()))
-	for index: int in source[Mesh.ARRAY_INDEX]:
-		arrays[Mesh.ARRAY_INDEX].append(index + base)
+	var indices: PackedInt32Array = source[Mesh.ARRAY_INDEX] if source[Mesh.ARRAY_INDEX] != null else _sequence(vertices.size())
+	var mirrored := xform.basis.determinant() < 0.0
+	for corner in range(0, indices.size() - 2, 3):
+		# Step 1: copy one triangle, rebased onto the merged vertex list.
+		var triangle := [indices[corner] + base, indices[corner + 1] + base, indices[corner + 2] + base]
+		# Step 2: a mirroring transform reverses the winding.
+		if mirrored:
+			triangle.reverse()
+		arrays[Mesh.ARRAY_INDEX].append_array(PackedInt32Array(triangle))
+
+
+## The indices 0 to `count` - 1, for a surface drawn as a plain triangle list.
+func _sequence(count: int) -> PackedInt32Array:
+	var indices := PackedInt32Array()
+	indices.resize(count)
+	for i in range(count):
+		indices[i] = i
+	return indices
 
 
 ## `count` up-pointing normals, for a mesh that has none.

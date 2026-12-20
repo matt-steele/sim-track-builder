@@ -1,4 +1,4 @@
-## Decodes the two binary files a .stbg holds: instance buffers (`STBI`, docs/stbg/0.2.0
+## Decodes the two binary files a .stbg holds: instance buffers (`STBI`, docs/stbg/0.3.0
 ## FORMAT.md "Instance buffers") and the road surface grid (`STBR`, "Road surface").
 ## Little-endian, read without conversion (STBG-FR-12). Loader layer: engine-free.
 extends RefCounted

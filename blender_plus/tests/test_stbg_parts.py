@@ -11,7 +11,14 @@ import pytest
 from stb_plus.core import Material, Texture, encode_dds, read_png
 from stb_plus.stbg import glb
 from stb_plus.stbg.glb import MeshArrays
-from stb_plus.stbg.materials import DEFAULT_DETAIL_SCALE, MaterialTable, material_class, material_intent, material_params
+from stb_plus.stbg.materials import (
+    DEFAULT_DETAIL_SCALE,
+    MaterialTable,
+    is_placeholder,
+    material_class,
+    material_intent,
+    material_params,
+)
 from stb_plus.stbg.names import safe_name, unique
 from stb_plus.stbg.textures import TextureFiles, texture_png
 from stb_plus.stbg.tiles import bisect_long_edges, split_mesh
@@ -239,8 +246,6 @@ def test_bisect_long_edges_keeps_small_meshes_and_normalises_new_normals() -> No
 
 def test_is_placeholder_tells_a_tiny_helper_from_a_picture() -> None:
     """A 4x4 flat normal or mask is a placeholder; a real picture and a broken DDS are not."""
-    from stb_plus.stbg.materials import is_placeholder
-
     assert is_placeholder(_texture(width=4, height=4))
     assert not is_placeholder(_texture(width=64, height=64))
     assert not is_placeholder(Texture(1, "broken.dds", b"nope"))
@@ -274,7 +279,16 @@ def test_a_detail_map_without_multr_gets_the_default_tiling_and_no_detail_normal
         "polish_road", "ksPerPixelMultiMap", 0, False, 0, {},
         {"txDiffuse": "d.dds", "txDetail": "det.dds", "txNormalDetail": "dn.dds"},
     )  # fmt: skip
-    textures = {name: _texture(name, width=64, height=64) for name in ("d.dds", "det.dds", "dn.dds")}
-    intent = material_intent(material, textures, TextureFiles(), "polish_road")
+    # Different sizes, so the three pictures do not share one deduplicated file.
+    textures = {
+        "d.dds": _texture("d.dds", width=64, height=64),
+        "det.dds": _texture("det.dds", width=32, height=32),
+        "dn.dds": _texture("dn.dds", width=16, height=16),
+    }
+    files = TextureFiles()
+    intent = material_intent(material, textures, files, "polish_road")
     assert intent["params"]["detail_scale"] == DEFAULT_DETAIL_SCALE
-    assert "detail_albedo" in intent["maps"] and "detail_normal" not in intent["maps"]
+    assert "detail_albedo" in intent["maps"]
+    assert "detail_normal" not in intent["maps"]
+    # The dropped detail normal map is never written: only the two kept pictures are.
+    assert sorted(files.files) == ["textures/d.png", "textures/det.png"]

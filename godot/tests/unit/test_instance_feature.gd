@@ -9,7 +9,7 @@ const SCRATCH := "user://stbg_instances_test"
 
 ## The richer fixture on disk and a chunk node map.
 func _setup() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest := Builder.with_instances(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	Builder.write_package(manifest, SCRATCH)
 	return {"manifest": manifest, "chunks": {"x0_z0": Node3D.new()}}
@@ -76,6 +76,7 @@ func test_far_cull_distance_ends_the_last_level() -> void:
 	Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors)
 	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
 	check(is_equal_approx(lower.visibility_range_end, Feature.MIN_CULL_M), "a near cull is held back to the minimum")
+	setup["chunks"]["x0_z0"].free()
 
 
 func test_apply_materials_puts_the_named_material_on_each_surface() -> void:
