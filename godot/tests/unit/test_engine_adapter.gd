@@ -145,3 +145,13 @@ func test_add_instances_to_terrain3d_declines_without_the_extension() -> void:
 	var plain := Node3D.new()
 	check(not Adapter.add_instances_to_terrain3d(plain, "s", meshes, ends, none), "no extension")
 	plain.free()
+
+
+func test_make_material_draws_alpha_cut_cards_with_the_foliage_shader() -> void:
+	var texture := PlaceholderTexture2D.new()
+	for material_class in ["foliage", "generic"]:
+		var params := {"alpha_cutoff": 0.5} if material_class == "generic" else {}
+		var material := Adapter.make_material(material_class, {"albedo": texture}, params)
+		check(material is ShaderMaterial, "%s card uses the foliage shader" % material_class)
+	check(Adapter.make_material("generic", {"albedo": texture}, {}) is StandardMaterial3D, "plain material stays standard")
+	check(Adapter.make_material("foliage", {}, {}) is StandardMaterial3D, "no colour map stays standard")
