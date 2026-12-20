@@ -1,6 +1,6 @@
 {
   "name": "tier2_scatter_temperate",
-  "description": "Tier 2 temperate and coastal scatter for green tracks (Aurelia): scanned lichen and moss-covered boulders and rocks (decimated, colour and normals baked) and Blender-rendered alpha cards of scanned green shrubs, meadow grass and pine, fir and broadleaf trees for the editor's tree bands, all from Poly Haven (CC0). Rebuilt from the `build` recipe by scripts/assets/build_scatter_pack.sh.",
+  "description": "Tier 2 temperate and coastal scatter for green tracks (Aurelia): scanned lichen and moss-covered boulders and rocks (decimated, colour and normals baked) and Blender-rendered alpha cards of scanned green shrubs, meadow grass and broadleaf trees for the editor's tree bands, all from Poly Haven (CC0). Rebuilt from the `build` recipe by scripts/assets/build_scatter_pack.sh.",
   "licence": "CC0-1.0",
   "licenceFile": "LICENSE.txt",
   "region": {
@@ -137,17 +137,18 @@
       "file": "scatter_tree_diff.dds",
       "format": "BC3",
       "tileM": 1.0,
-      "sha256": "e6fcdb6e3a497e23c6f0f69217dcd7a7f3aecc126c8953173fad2e6d065da167",
+      "sha256": "e16cd86b356972588fa47efae96e2e88a624e1dd733774bd51b62558521eea0c",
       "source": {
-        "asset": "fir_tree_01, island_tree_01, pine_tree_01",
+        "asset": "island_tree_01, island_tree_02, island_tree_03, tree_small_02",
         "author": "Rico Cilliers, Rob Tuytel",
-        "page": "https://polyhaven.com/a/fir_tree_01",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+        "page": "https://polyhaven.com/a/island_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
         "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
         "scans": [
-          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
           "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
-          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_02/island_tree_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_03/island_tree_03_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf"
         ]
       }
     },
@@ -156,17 +157,18 @@
       "file": "scatter_tree_nm.dds",
       "format": "BC1",
       "tileM": 1.0,
-      "sha256": "cbe9ee3c93ac69999430516d53e765fa4b833e37fa83a016ef2c1af5856563c2",
+      "sha256": "906b92b0503dc75d16b4e00d2045f45134086929de216886d99e678804d69792",
       "source": {
-        "asset": "fir_tree_01, island_tree_01, pine_tree_01",
+        "asset": "island_tree_01, island_tree_02, island_tree_03, tree_small_02",
         "author": "Rico Cilliers, Rob Tuytel",
-        "page": "https://polyhaven.com/a/fir_tree_01",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+        "page": "https://polyhaven.com/a/island_tree_01",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
         "built": "baked or rendered from these scans by scripts/assets/build_scatter_pack.sh",
         "scans": [
-          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
           "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
-          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_02/island_tree_02_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_03/island_tree_03_1k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf"
         ]
       }
     },
@@ -453,37 +455,37 @@
     {
       "name": "tree_a",
       "file": "tree_a.obj",
-      "sha256": "7e9dd92304a955917dc88833d6a2f0cf28007690e54e8cf14c8c9545f309ee06",
+      "sha256": "b35e1ba1220056f033a060fd5e95819e6667b021aae193a67a6e174ade065f84",
       "source": {
-        "asset": "pine_tree_01",
+        "asset": "island_tree_02",
         "author": "Rico Cilliers, Rob Tuytel",
-        "page": "https://polyhaven.com/a/pine_tree_01",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf",
-        "md5": "9bc0153071011411957a74e473d24858"
+        "page": "https://polyhaven.com/a/island_tree_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_02/island_tree_02_1k.gltf",
+        "md5": "825057164e987894cbfc6c462977fa71"
       }
     },
     {
       "name": "tree_b",
       "file": "tree_b.obj",
-      "sha256": "30fdb198d63dde8a26619240f165daa3f726e76c4067eda7df2be17df4fde8f2",
+      "sha256": "19c9025b007342f2d3431937264566730666f8f329f3564d0b68ba43ab7d7dd1",
       "source": {
-        "asset": "pine_tree_01",
+        "asset": "island_tree_03",
         "author": "Rico Cilliers, Rob Tuytel",
-        "page": "https://polyhaven.com/a/pine_tree_01",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf",
-        "md5": "9bc0153071011411957a74e473d24858"
+        "page": "https://polyhaven.com/a/island_tree_03",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_03/island_tree_03_1k.gltf",
+        "md5": "d8cdd620bf86e2a3e5fa8acb07c0b253"
       }
     },
     {
       "name": "tree_c",
       "file": "tree_c.obj",
-      "sha256": "5ebd277444dfd2455c3c3766d0712eedc3dab48112338ce13e0a4062afc33f20",
+      "sha256": "9bc13cedc5935a4fd0372869fed9bde20c2bf433f2c32bc201f8edb265c9b9f9",
       "source": {
-        "asset": "fir_tree_01",
-        "author": "Rico Cilliers, Rob Tuytel",
-        "page": "https://polyhaven.com/a/fir_tree_01",
-        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
-        "md5": "0a184431efdba9e4bf76900d8d56504d"
+        "asset": "tree_small_02",
+        "author": "Rico Cilliers",
+        "page": "https://polyhaven.com/a/tree_small_02",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf",
+        "md5": "63f42b19687332f7b3a5c8b531734d8e"
       }
     },
     {
@@ -1069,40 +1071,38 @@
         "models": [
           {
             "name": "tree_a",
-            "asset": "pine_tree_01",
+            "asset": "island_tree_02",
             "parts": [
               {
-                "object": "pine_tree_01_a_LOD0",
+                "object": "island_tree_02_LOD0",
                 "offset": [
                   0.0,
                   0.0
                 ],
                 "turnDeg": 0.0
               }
-            ],
-            "gain": 1.25
+            ]
           },
           {
             "name": "tree_b",
-            "asset": "pine_tree_01",
+            "asset": "island_tree_03",
             "parts": [
               {
-                "object": "pine_tree_01_c_LOD0",
+                "object": "island_tree_03_LOD0",
                 "offset": [
                   0.0,
                   0.0
                 ],
                 "turnDeg": 0.0
               }
-            ],
-            "gain": 1.25
+            ]
           },
           {
             "name": "tree_c",
-            "asset": "fir_tree_01",
+            "asset": "tree_small_02",
             "parts": [
               {
-                "object": "fir_tree_01_b_LOD0",
+                "object": "tree_small_02_LOD0",
                 "offset": [
                   0.0,
                   0.0
@@ -1352,8 +1352,8 @@
         ],
         "maxSlopeDeg": 30.0,
         "scale": [
-          0.8,
-          1.2
+          1.9,
+          2.7
         ],
         "radiusM": 0.0,
         "sinkM": 0.1,

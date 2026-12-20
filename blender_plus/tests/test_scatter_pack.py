@@ -115,9 +115,9 @@ def test_the_temperate_pack_replaces_the_editor_trees_with_scanned_band_trees():
     assert pack.style.licence == "CC0-1.0"
     for rule in pack.settings.rules:
         assert len(pack.shapes(rule)) == rule.variants
-    # Pines and a fir tower over the broadleaf: cards keep each scan's own height.
+    # Broadleaf scans of different sizes: cards keep each scan's own height, so they differ.
     heights = [s.positions[:, 1].max() for s in pack.shapes(pack.settings.rules[-1])]
-    assert max(heights) > 12.0
+    assert max(heights) > 1.5 * min(heights)
     assert min(heights) > 3.0
 
 

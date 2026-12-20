@@ -39,6 +39,17 @@ func test_apply_environment_sets_sky_ambient_and_haze() -> void:
 	check_near(environment.fog_density, AtmosphereLook.fog_density({}), "fog density", 1e-7)
 
 
+func test_apply_bloom_glows_only_the_brightest_light() -> void:
+	var environment := Environment.new()
+	AtmosphereLook.apply_bloom(environment, {})
+	check(environment.glow_enabled and environment.glow_blend_mode == Environment.GLOW_BLEND_MODE_ADDITIVE, "additive glow")
+	check_near(environment.glow_hdr_threshold, AtmosphereLook.DEFAULT_BLOOM_THRESHOLD, "threshold")
+	check_near(environment.get_glow_level(4), AtmosphereLook.BLOOM_LEVELS[4], "wide level")
+	AtmosphereLook.apply_bloom(environment, {"sun_bloom": 0.0, "sun_bloom_threshold": 5.0})
+	check(not environment.glow_enabled, "off at zero")
+	check_near(environment.glow_hdr_threshold, 5.0, "threshold from post")
+
+
 func test_apply_sun_light_follows_elevation() -> void:
 	var sun := DirectionalLight3D.new()
 	AtmosphereLook.apply_sun_light(sun, 40.0, {})

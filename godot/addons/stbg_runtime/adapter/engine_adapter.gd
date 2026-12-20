@@ -166,6 +166,10 @@ static func make_detail_material(maps: Dictionary, params: Dictionary, alpha_is_
 	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
 	# The road keeps its painted lines in the base colour's alpha.
 	material.set_shader_parameter("alpha_is_paint", 1.0 if alpha_is_paint else 0.0)
+	# A tint (RGB, linear) multiplies the base colour, so a preset can subdue a ground material.
+	var tint: Array = params.get(PARAM_TINT, [])
+	if tint.size() >= 3:
+		material.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2]))
 	# A manifest may override the shader's default ceiling.
 	if params.has(PARAM_ALBEDO_CEILING):
 		material.set_shader_parameter("albedo_ceiling", float(params[PARAM_ALBEDO_CEILING]))
