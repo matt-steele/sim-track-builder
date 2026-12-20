@@ -123,3 +123,17 @@ fn a_saved_two_column_lane_with_wide_boxes_opens_with_narrower_ones() {
     spec.migrate_box_size();
     assert_eq!(spec.markings.box_width_m, *BOX_WIDTH_RANGE_M.end());
 }
+
+#[test]
+fn a_one_column_lane_keeps_boxes_as_wide_as_its_lane() {
+    let mut spec = PitLaneSpec::beside("e1", 300.0, crate::pit::Side::Left);
+    // A lane no wider than its box plus the gap: only a second column would narrow it.
+    let wide = *BOX_WIDTH_RANGE_M.end();
+    spec.elements[0].spec.set_width_m(wide);
+    spec.markings.box_width_m = wide;
+    spec.migrate_box_size();
+    assert_eq!(spec.markings.box_width_m, wide);
+    spec.boxes.columns = 2;
+    spec.migrate_box_size();
+    assert!(spec.markings.box_width_m < wide);
+}

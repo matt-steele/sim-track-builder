@@ -142,9 +142,12 @@ impl PitLaneSpec {
         m.box_length_m = length.min(longest);
         // A saved lane with columns whose boxes would touch across the lane gets narrower
         // boxes rather than being refused, so it still opens (never below the narrowest box).
-        let across = self.column_pitch_m() - MIN_BOX_GAP_M;
-        let widest = across.max(*BOX_WIDTH_RANGE_M.start());
-        self.markings.box_width_m = self.markings.box_width_m.min(widest);
+        // One column is never refused, so its boxes keep their width.
+        if self.boxes.effective_columns() > DEFAULT_COLUMNS {
+            let across = self.column_pitch_m() - MIN_BOX_GAP_M;
+            let widest = across.max(*BOX_WIDTH_RANGE_M.start());
+            self.markings.box_width_m = self.markings.box_width_m.min(widest);
+        }
     }
 }
 
