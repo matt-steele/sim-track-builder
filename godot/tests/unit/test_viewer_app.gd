@@ -71,3 +71,15 @@ func test_start_pose_prefers_the_racing_line_then_spawns() -> void:
 func test_start_pose_ignores_a_malformed_start() -> void:
 	var bad := {"position": [1.0], "forward": [0.0, 0.0, -1.0]}
 	check(ViewerApp.start_pose({"racing_line": {"samples": [bad]}}).is_empty(), "short vector")
+
+
+func test_turn_off_sdfgi_clears_it_in_every_environment() -> void:
+	var root := Node3D.new()
+	var holder := WorldEnvironment.new()
+	holder.environment = Environment.new()
+	holder.environment.sdfgi_enabled = true
+	root.add_child(holder)
+	root.add_child(WorldEnvironment.new())
+	ViewerApp.turn_off_sdfgi(root)
+	check(not holder.environment.sdfgi_enabled, "sdfgi off")
+	root.free()
