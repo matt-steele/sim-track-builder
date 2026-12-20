@@ -1,5 +1,6 @@
 //! A new pit lane with sensible defaults, laid beside one main-track element.
 
+use super::box_layout::DEFAULT_COLUMNS;
 use super::bridge::Bridge;
 use super::markings::PitMarkings;
 use super::spec::{
@@ -120,7 +121,7 @@ impl PitLaneSpec {
                 first_m: DEFAULT_FIRST_BOX_M,
                 spacing_m: DEFAULT_BOX_SPACING_M,
                 side,
-                columns: 1,
+                columns: DEFAULT_COLUMNS,
             },
             limiter: Limiter {
                 speed_kmh: DEFAULT_SPEED_KMH,

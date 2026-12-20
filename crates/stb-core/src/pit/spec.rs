@@ -187,7 +187,7 @@ pub struct PitBoxes {
 
 /// A saved lane with no `columns` holds one line of boxes.
 fn one_column() -> usize {
-    1
+    super::box_layout::DEFAULT_COLUMNS
 }
 
 /// True for a single line of boxes, which a save leaves out so old files stay identical.
@@ -196,7 +196,7 @@ fn one_column() -> usize {
     reason = "serde's skip_serializing_if passes a reference"
 )]
 fn is_one_column(columns: &usize) -> bool {
-    *columns == 1
+    *columns == super::box_layout::DEFAULT_COLUMNS
 }
 
 impl PitBoxes {

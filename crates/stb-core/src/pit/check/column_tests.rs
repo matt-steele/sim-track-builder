@@ -1,6 +1,7 @@
 //! Unit tests for the box column check (T-281).
 use super::*;
-use crate::pit::Side;
+use crate::pit::box_layout::MIN_BOX_GAP_M;
+use crate::pit::{BOX_WIDTH_RANGE_M, Side};
 
 /// A valid pit lane beside `e1`.
 fn lane() -> PitLaneSpec {
@@ -31,4 +32,20 @@ fn columns_must_be_from_one_to_the_most_a_lane_holds() {
         spec.boxes.columns = bad;
         assert_eq!(what(spec.check(&ids())), "the number of pit box columns");
     }
+}
+
+#[test]
+fn two_columns_refuse_boxes_too_wide_for_the_room_across_the_lane() {
+    let mut spec = lane();
+    spec.boxes.columns = 2;
+    spec.markings.box_width_m = *BOX_WIDTH_RANGE_M.end();
+    let err = spec.check(&ids()).unwrap_err();
+    assert!(matches!(err, PitError::BoxesTooWide { .. }));
+    assert!(err.to_string().contains("narrower"));
+    // The same wide box is fine in one column, and a narrow one fits in two.
+    spec.boxes.columns = 1;
+    assert!(spec.check(&ids()).is_ok());
+    spec.boxes.columns = 2;
+    spec.markings.box_width_m = spec.column_pitch_m() - MIN_BOX_GAP_M;
+    assert!(spec.check(&ids()).is_ok());
 }

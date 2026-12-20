@@ -99,3 +99,27 @@ fn rows_used_rounds_up_to_whole_rows() {
     assert_eq!(rows_used(0, 2), 0);
     assert_eq!(rows_used(3, 0), 3);
 }
+
+#[test]
+fn the_column_pitch_is_the_closest_two_columns_and_a_whole_lane_for_one() {
+    assert!((column_pitch_share(1) - 2.0).abs() < 1e-12);
+    let gap = (COLUMN_SHARES[0] - COLUMN_SHARES[1]).abs();
+    assert!((column_pitch_share(2) - gap).abs() < 1e-12);
+    // More columns than the table holds read as all of them.
+    assert!((column_pitch_share(9) - gap).abs() < 1e-12);
+    assert_eq!(DEFAULT_COLUMNS, 1);
+}
+
+#[test]
+fn a_saved_two_column_lane_with_wide_boxes_opens_with_narrower_ones() {
+    let mut spec = PitLaneSpec::beside("e1", 300.0, crate::pit::Side::Left);
+    spec.boxes.columns = 2;
+    spec.markings.box_width_m = *BOX_WIDTH_RANGE_M.end();
+    spec.migrate_box_size();
+    assert!(spec.markings.box_width_m + MIN_BOX_GAP_M <= spec.column_pitch_m() + 1e-9);
+    // A single column keeps its width.
+    spec.boxes.columns = 1;
+    spec.markings.box_width_m = *BOX_WIDTH_RANGE_M.end();
+    spec.migrate_box_size();
+    assert_eq!(spec.markings.box_width_m, *BOX_WIDTH_RANGE_M.end());
+}

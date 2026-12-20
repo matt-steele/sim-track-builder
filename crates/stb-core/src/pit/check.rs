@@ -6,13 +6,10 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::ops::RangeInclusive;
 
-use super::box_layout::{ACTIVE_COLUMNS, MIN_BOX_GAP_M};
+use super::box_layout::MIN_BOX_GAP_M;
 use super::bridge::{
     ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, PARAPET_HEIGHT_RANGE_M, PIER_SPACING_RANGE_M,
     PIER_WIDTH_RANGE_M,
-};
-use super::markings::{
-    BOX_LENGTH_RANGE_M, BOX_WIDTH_RANGE_M, LINE_WIDTH_RANGE_M, MARKING_LANE_RANGE_M, PitMarkings,
 };
 use super::spec::{Merge, PitLaneSpec, TrackPoint};
 use crate::layout::{MAX_WIDTH_M, MIN_WIDTH_M};
@@ -79,6 +76,13 @@ pub enum PitError {
         /// Length of a box, metres.
         length_m: f64,
     },
+    /// With several columns, a box is too wide for the room one column has across the lane.
+    BoxesTooWide {
+        /// Width of a box, metres.
+        width_m: f64,
+        /// Room between neighbouring column centre lines at the narrowest body width, metres.
+        pitch_m: f64,
+    },
     /// The body has no elements.
     NoBody,
     /// The body has more than [`MAX_PIT_ELEMENTS`].
@@ -112,6 +116,11 @@ impl fmt::Display for PitError {
                 "the pit boxes would overlap: a {length_m} m box needs at least {} m between fronts (row spacing), not {spacing_m} m",
                 length_m + MIN_BOX_GAP_M
             ),
+            Self::BoxesTooWide { width_m, pitch_m } => write!(
+                f,
+                "the pit boxes would overlap across the lane: a {width_m} m box needs at least {} m between columns, and the lane gives {pitch_m} m; make the boxes narrower or the lane wider",
+                width_m + MIN_BOX_GAP_M
+            ),
             Self::NoBody => write!(f, "a pit lane needs at least one element"),
             Self::TooManyElements => {
                 write!(f, "a pit lane can have at most {MAX_PIT_ELEMENTS} elements")
@@ -131,7 +140,11 @@ impl fmt::Display for PitError {
 impl std::error::Error for PitError {}
 
 /// Checks that `value` is in `range`; NaN never is.
-fn in_range(what: &'static str, value: f64, range: &RangeInclusive<f64>) -> Result<(), PitError> {
+pub(super) fn in_range(
+    what: &'static str,
+    value: f64,
+    range: &RangeInclusive<f64>,
+) -> Result<(), PitError> {
     if range.contains(&value) {
         Ok(())
     } else {
@@ -223,27 +236,6 @@ fn check_merge(merge: &Merge, main_ids: &[String]) -> Result<(), PitError> {
     Ok(())
 }
 
-/// Checks the painted markings' sizes.
-fn check_markings(m: &PitMarkings) -> Result<(), PitError> {
-    in_range(
-        "the marking line width",
-        m.line_width_m,
-        &LINE_WIDTH_RANGE_M,
-    )?;
-    in_range(
-        "the hot pit lane width",
-        m.hot_lane_m,
-        &MARKING_LANE_RANGE_M,
-    )?;
-    in_range(
-        "the secondary lane width",
-        m.secondary_lane_m,
-        &MARKING_LANE_RANGE_M,
-    )?;
-    in_range("the pit box length", m.box_length_m, &BOX_LENGTH_RANGE_M)?;
-    in_range("the pit box width", m.box_width_m, &BOX_WIDTH_RANGE_M)
-}
-
 impl PitLaneSpec {
     /// Checks the pit lane against the main track's element ids.
     ///
@@ -272,18 +264,13 @@ impl PitLaneSpec {
         )?;
         check_merge(&self.entry, main_ids)?;
         check_merge(&self.exit, main_ids)?;
-        check_markings(&self.markings)?;
+        self.markings.check()?;
         self.check_boxes_and_limiter()
     }
 
     /// Checks the pit boxes and the speed limit zone.
     fn check_boxes_and_limiter(&self) -> Result<(), PitError> {
         let count = self.boxes.count as f64;
-        in_range(
-            "the number of pit box columns",
-            self.boxes.columns as f64,
-            &(1.0..=ACTIVE_COLUMNS as f64),
-        )?;
         in_range(
             "the number of pit boxes",
             count,
@@ -307,6 +294,7 @@ impl PitLaneSpec {
                 length_m,
             });
         }
+        self.check_columns_fit()?;
         in_range(
             "the pit speed limit",
             self.limiter.speed_kmh,

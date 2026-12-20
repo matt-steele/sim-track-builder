@@ -34,8 +34,8 @@ mod tunnel;
 pub use assemble::build_pit;
 pub use blend::{BLEND_STEP_M, blend_curve, locate_on_blend, min_radius_m, pushed};
 pub use box_layout::{
-    ACTIVE_COLUMNS, COLUMN_SHARES, MAX_COLUMNS, MIN_BOX_GAP_M, box_corners, boxes_in_rows,
-    column_of, column_share, row_of, rows_used,
+    ACTIVE_COLUMNS, COLUMN_SHARES, DEFAULT_COLUMNS, MAX_COLUMNS, MIN_BOX_GAP_M, box_corners,
+    boxes_in_rows, column_of, column_pitch_share, column_share, row_of, rows_used,
 };
 pub use bridge::{
     ABUTMENT_RANGE_M, Bridge, DECK_THICKNESS_RANGE_M, DEFAULT_ABUTMENT_M, DEFAULT_DECK_THICKNESS_M,

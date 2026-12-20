@@ -86,3 +86,29 @@ impl PitMarkings {
 
 #[cfg(test)]
 mod tests;
+
+use super::check::{PitError, in_range};
+
+impl PitMarkings {
+    /// Checks the painted markings' sizes.
+    pub(super) fn check(&self) -> Result<(), PitError> {
+        let m = self;
+        in_range(
+            "the marking line width",
+            m.line_width_m,
+            &LINE_WIDTH_RANGE_M,
+        )?;
+        in_range(
+            "the hot pit lane width",
+            m.hot_lane_m,
+            &MARKING_LANE_RANGE_M,
+        )?;
+        in_range(
+            "the secondary lane width",
+            m.secondary_lane_m,
+            &MARKING_LANE_RANGE_M,
+        )?;
+        in_range("the pit box length", m.box_length_m, &BOX_LENGTH_RANGE_M)?;
+        in_range("the pit box width", m.box_width_m, &BOX_WIDTH_RANGE_M)
+    }
+}

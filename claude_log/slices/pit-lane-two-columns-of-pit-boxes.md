@@ -2,7 +2,7 @@
 
 **Done when:** a pit lane can have two columns numbered by row, P1 can sit in the left or right column, and the export passes stb-validate with AC_PIT_n in that order
 
-**Status:** merged (PR pending): T-281 is slice 2 of 3 of the pit box layout pitch; T-282 stagger follows
+**Status:** merged (PR #536): T-281 is slice 2 of 3 of the pit box layout pitch; T-282 stagger follows
 
 ## What exists now
 
@@ -14,4 +14,6 @@
 
 ## Follow-ups
 
+- Two columns need box width + 1 m <= the narrowest body width / 2 (`PitError::BoxesTooWide`, `column_pitch_m`); a saved lane that breaks it opens with narrower boxes (`migrate_box_size`), never dropped.
+- The second column takes the non-garage half of the lane by Matt's rule (centre line halfway to each edge, so both sit at 0.5 of the half width); the AI pit line (`ai/pit_lane.ai`) and the hot lane line still run on the lane centre and the garage side, so cars drive between the columns. Whether the AI should drive to its own column is open for T-282.
 - T-282 stagger. The hot lane and secondary lane lines still run on the garage side only.
