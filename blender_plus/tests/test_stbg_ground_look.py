@@ -9,13 +9,14 @@ from stb_plus.stbg import ground_look as gl
 def test_parse_look_defaults_and_values() -> None:
     assert not gl.parse_look({}).active
     look = gl.parse_look({"groundLook": {"seed": 5, "patchAmount": 0.2, "mottleM": 6}})
-    assert look.seed == 5 and look.patch_amount == 0.2 and look.mottle_m == 6.0 and look.active
+    assert (look.seed, look.patch_amount, look.mottle_m) == (5, 0.2, 6.0)
+    assert look.active
 
 
 def test_parse_look_refuses_bad_numbers() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="negative"):
         gl.parse_look({"groundLook": {"patchAmount": -0.1}})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="above zero"):
         gl.parse_look({"groundLook": {"patchM": 0}})
 
 
@@ -23,14 +24,16 @@ def test_lattice_value_is_repeatable_and_in_range() -> None:
     ix = np.arange(20)
     a = gl.lattice_value(ix, ix, 1)
     assert np.array_equal(a, gl.lattice_value(ix, ix, 1))
-    assert a.min() >= 0.0 and a.max() <= 1.0
+    assert a.min() >= 0.0
+    assert a.max() <= 1.0
     assert not np.array_equal(a, gl.lattice_value(ix, ix, 2))
 
 
 def test_value_noise_is_smooth_and_in_range() -> None:
     x = np.linspace(0, 5, 200)
     n = gl.value_noise(x, np.zeros_like(x), 1)
-    assert n.min() >= 0.0 and n.max() <= 1.0
+    assert n.min() >= 0.0
+    assert n.max() <= 1.0
     assert np.abs(np.diff(n)).max() < 0.1
 
 

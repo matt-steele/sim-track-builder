@@ -15,6 +15,7 @@ from stb_plus.stbg import ground, road_grid, terrain
 from stb_plus.stbg.constants import ROAD_GRID_FILE, TERRAIN_HEIGHT_FILE
 from stb_plus.stbg.exr import compress_line, exr_bytes
 from stb_plus.stbg.ground import Geometry, LayeredProbe, stacked
+from stb_plus.stbg.ground_look import GroundLook
 
 UP = np.array([0.0, 1.0, 0.0])
 
@@ -313,8 +314,6 @@ def test_road_parts_none_without_road_and_refuses_too_many_surfaces_or_cells(
 
 def test_colour_map_look_varies_only_the_grass_and_is_repeatable() -> None:
     """A look patches the lawn samples, leaves the road flat and gives the same map twice."""
-    from stb_plus.stbg.ground_look import GroundLook
-
     base = np.zeros((40, 40), dtype=np.uint8)
     base[:, :5] = 1
     look = GroundLook(seed=3, patch_amount=0.3, mottle_amount=0.2)
