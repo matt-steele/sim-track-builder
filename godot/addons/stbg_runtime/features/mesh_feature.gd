@@ -3,6 +3,7 @@
 ## Features layer: decides what to build; the adapter does the engine calls.
 extends RefCounted
 
+const Merger := preload("res://addons/stbg_runtime/features/mesh_merger.gd")
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
@@ -15,6 +16,7 @@ const COLLISION_SUFFIX := "_collision"
 static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, materials: Dictionary, errors: Array[String]) -> Dictionary:
 	var counts := {"meshes": 0, "bodies": 0}
 	var groups := _lod_groups(manifest)
+	var merger := Merger.new()
 	for entry: Dictionary in manifest["meshes"]:
 		var path := PackagePath.join(folder, entry["file"], errors)
 		var scene := Adapter.load_glb(path, errors) if not path.is_empty() else null
@@ -24,10 +26,15 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, ma
 		var chunk: Node3D = chunks[entry["chunk"]]
 		# Collision first: placing the visuals moves the mesh instances out of the scene.
 		counts["bodies"] += _add_collision(entry, scene, chunk)
-		if entry["render"]:
+		if Merger.is_mergeable(entry):
+			# Far static meshes share draw calls: their geometry is merged, not placed.
+			merger.add(entry, _offset(entry), _mesh_instances(scene), chunk, materials)
+			counts["meshes"] += 1
+		elif entry["render"]:
 			_place(entry, scene, materials, groups, chunk)
 			counts["meshes"] += 1
 		scene.free()
+	merger.flush()
 	return counts
 
 

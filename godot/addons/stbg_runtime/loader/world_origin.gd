@@ -1,4 +1,4 @@
-## The movable world origin (docs/stbg/0.2.0 FORMAT.md "World positions and chunks").
+## The movable world origin (docs/stbg/0.3.0 FORMAT.md "World positions and chunks").
 ## GDScript numbers are 64-bit, so world positions are subtracted from the origin here, in
 ## f64, and only the small difference is turned into a float32 `Vector3` for the engine.
 ## Loader layer: engine-free (uses only the math `Vector3`).

@@ -238,6 +238,14 @@ impl Document {
             if kind != StructureKind::Custom {
                 s.asset = None;
             }
+            // A library model only suits its own kind.
+            if s.model
+                .as_deref()
+                .and_then(crate::scenery::library::model)
+                .is_some_and(|m| m.kind != kind)
+            {
+                s.model = None;
+            }
             // The face follows the kind: a sign keeps its words, others have none.
             s.face = match (kind.has_face(), s.face.take()) {
                 (true, Some(face)) => Some(face),

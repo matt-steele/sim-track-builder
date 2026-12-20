@@ -307,7 +307,8 @@ def test_lighting_takes_exposure_and_post_from_the_look_settings() -> None:
     assert lit["post"] == {"tonemap": "agx"}
     # Without look settings there is no post block and no exposure change.
     plain = lap.lighting({})
-    assert plain["exposure_ev"] == 0.0 and "post" not in plain
+    assert plain["exposure_ev"] == 0.0
+    assert "post" not in plain
 
 
 def test_lighting_passes_water_from_the_look_settings() -> None:

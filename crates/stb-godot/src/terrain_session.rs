@@ -88,6 +88,8 @@ pub struct TerrainSession {
     trees: Vec<stb_core::scenery::Tree>,
     /// The simple structures placed anywhere (T-047), drawn as concrete boxes.
     structures: Vec<stb_core::scenery::Structure>,
+    /// Which variant of a library model the preview draws (T-252).
+    structure_lod: stb_core::scenery::library::Lod,
     /// The meshes custom items draw (T-276), drawn in the shape the export has them.
     assets: Vec<stb_core::scenery::custom::CustomAsset>,
     /// The pit lane's road (T-132), as the export builds it.
@@ -122,6 +124,7 @@ impl Default for TerrainSession {
             walls: Vec::new(),
             trees: Vec::new(),
             structures: Vec::new(),
+            structure_lod: stb_core::scenery::library::Lod::High,
             assets: Vec::new(),
             pit: None,
             edge_lines: stb_core::editor::EDGE_LINES_DEFAULT,

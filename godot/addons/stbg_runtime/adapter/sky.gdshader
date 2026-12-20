@@ -12,6 +12,13 @@ uniform vec3 cloud_light_colour : source_color = vec3(1.0, 0.98, 0.95);
 uniform vec3 cloud_shade_colour : source_color = vec3(0.55, 0.62, 0.72);
 uniform float sun_disc_deg = 1.6;
 uniform float sun_glow = 0.35;
+// Soft edge of the disc, as a fraction of its angular radius, and the disc's peak brightness.
+// Kept low so tonemapping and bloom do not smear a hard HDR dot into an oval at ultrawide.
+uniform float sun_edge_softness = 0.6;
+uniform float sun_disc_energy = 6.0;
+// Width (degrees) and falloff power of the wide halo round the disc.
+uniform float sun_halo_deg = 12.0;
+uniform float sun_halo_power = 2.5;
 
 // Hash without sin(), which loses precision on some GPUs and left cloud edges blocky.
 float hash(vec2 p) {
@@ -49,9 +56,12 @@ void sky() {
 	// Sun disc and glow, from the first directional light (the sun).
 	vec3 sun_dir = LIGHT0_DIRECTION;
 	float cos_angle = dot(dir, sun_dir);
-	float disc_cos = cos(radians(sun_disc_deg * 0.5));
-	float disc = smoothstep(disc_cos - 0.00003, disc_cos + 0.00003, cos_angle);
-	float glow = pow(max(cos_angle, 0.0), 64.0) * sun_glow;
+	// Work in angle, so the disc and halo are round on the sphere at any aspect ratio or FOV.
+	float angle = degrees(acos(clamp(cos_angle, -1.0, 1.0)));
+	float radius = sun_disc_deg * 0.5;
+	float disc = 1.0 - smoothstep(radius * (1.0 - sun_edge_softness), radius, angle);
+	float halo = pow(1.0 - smoothstep(0.0, sun_halo_deg, angle), sun_halo_power);
+	float glow = halo * sun_glow;
 	vec3 sun_col = LIGHT0_COLOR * min(LIGHT0_ENERGY, 1.0);
 	// Clouds on a plane above the viewer, fading out toward the horizon.
 	if (up > 0.02 && !AT_CUBEMAP_PASS) {
@@ -65,6 +75,6 @@ void sky() {
 		col = mix(col, cloud, cover * fade);
 		disc *= 1.0 - cover * fade;
 	}
-	col += sun_col * glow + sun_col * disc * 20.0;
+	col += sun_col * glow + sun_col * disc * sun_disc_energy;
 	COLOR = col;
 }
