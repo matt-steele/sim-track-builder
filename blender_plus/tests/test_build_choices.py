@@ -21,11 +21,11 @@ from stb_plus.build import (
     export_track,
     planned,
     prepare,
-    preset_for,
     terrain_options,
     without_stages,
 )
 from stb_plus.build import choices as choices_module
+from stb_plus.build.choices import preset_for
 from stb_plus.cli_choices import add_choice_arguments, choice_arguments, choices_from
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource

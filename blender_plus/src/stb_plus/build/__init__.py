@@ -25,7 +25,6 @@ from stb_plus.build.choices import (
     choice_lists,
     chosen_document,
     planned,
-    preset_for,
     terrain_options,
     without_stages,
 )
@@ -212,7 +211,6 @@ __all__ = [
     "polished_models",
     "prepare",
     "prepare_terrain",
-    "preset_for",
     "props_look",
     "props_objects",
     "racing_line_frames",

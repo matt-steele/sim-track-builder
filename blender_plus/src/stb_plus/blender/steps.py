@@ -57,7 +57,6 @@ from stb_plus.build import (
     check_choices,
     compose_package,
     planned,
-    preset_for,
     racing_line_frames,
     racing_loads,
     remove_earlier_export,
@@ -69,6 +68,7 @@ from stb_plus.build import (
     terrain_report,
     write_package,
 )
+from stb_plus.build.choices import preset_for
 from stb_plus.core import load_package, open_source
 from stb_plus.ingest import read_artefact
 from stb_plus.overrides import apply_overrides, overridden_nodes
