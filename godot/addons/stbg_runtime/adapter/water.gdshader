@@ -26,6 +26,8 @@ vec3 wave(vec2 p, vec2 dir, float length_m, float amp, float t) {
 
 // Sum of three waves: x is the height, yz the slope along world x and z.
 vec3 waves(vec2 p, float t, float detail) {
+	// Warp the lookup position with slow, off-axis swells so the wave crests do not line up into a visible repeating grid.
+	p += wave_length_m * 0.35 * vec2(sin(p.y / (wave_length_m * 7.3) + 1.3), sin(p.x / (wave_length_m * 5.1)));
 	vec3 d = wave(p, normalize(vec2(0.2, -1.0)), wave_length_m * 0.11, wave_height_m * 0.12 * detail, t);
 	vec3 e = wave(p, normalize(vec2(-0.9, -0.3)), wave_length_m * 0.06, wave_height_m * 0.07 * detail, t);
 	vec3 a = wave(p, normalize(vec2(1.0, 0.3)), wave_length_m, wave_height_m, t);

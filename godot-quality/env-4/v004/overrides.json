@@ -1,0 +1,8 @@
+{
+ "groundMaterial": "lawn",
+ "groundColour": "2d5a22",
+ "sky": {
+  "haze": 0.6,
+  "cloudCover": 0.55
+ }
+}

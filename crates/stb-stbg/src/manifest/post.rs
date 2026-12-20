@@ -79,6 +79,12 @@ pub struct PostLook {
     /// Sun light colour, linear RGB.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_color: Option<[f64; 3]>,
+    /// Cloud cover of the runtime sky shader, 0 clear to 1 overcast (the shader's own when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky_cloud_cover: Option<f64>,
+    /// Angular diameter of the sun disc in the sky shader, degrees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_disc_deg: Option<f64>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -124,6 +130,8 @@ impl Default for PostLook {
             sky_horizon_color: None,
             ground_horizon_color: None,
             sun_color: None,
+            sky_cloud_cover: None,
+            sun_disc_deg: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,
@@ -181,6 +189,15 @@ pub struct Water {
     /// Width of the shore foam, metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub foam_width_m: Option<f64>,
+    /// Height of the sand band above the water on the ground shader, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shore_band_m: Option<f64>,
+    /// Linear RGB of the dry sand beside the water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shore_colour: Option<[f64; 3]>,
+    /// Linear RGB of the wet ground at the water's edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wet_colour: Option<[f64; 3]>,
 }
 
 #[cfg(test)]
