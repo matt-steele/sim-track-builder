@@ -42,6 +42,8 @@ BLEND_MODE_ALPHA = 1
 """A kn5 material's blend mode for alpha blending."""
 DEFAULT_ALPHA_REF = 0.5
 """Cut-out threshold when an alpha-tested material has no `ksAlphaRef`."""
+DATA_SAMPLERS = frozenset({"txMask", "txNormal", "txNormalDetail", "txMaps", "txMapsDetail"})
+"""Samplers holding data (weights, normals, maps), not colour: loaded as Non-Color."""
 POSITION, UV = slice(0, 3), slice(6, 8)
 """Columns of a kn5 vertex: position and texture coordinates."""
 
@@ -82,6 +84,11 @@ class PreviewMesh:
     material: int
 
 
+def is_colour_sampler(sampler: str) -> bool:
+    """True when `sampler` holds colour (sRGB); False for mask, normal and data textures."""
+    return sampler not in DATA_SAMPLERS
+
+
 def preview_material(material: Material) -> PreviewMaterial:
     """How the preview draws `material` (see the module notes)."""
     # Step 1: how its alpha is used.
@@ -89,7 +96,8 @@ def preview_material(material: Material) -> PreviewMaterial:
     alpha = BLEND if material.blend_mode == BLEND_MODE_ALPHA else OPAQUE
     if material.alpha_tested:
         alpha = CLIP
-    ref = props.get("ksAlphaRef", DEFAULT_ALPHA_REF) or DEFAULT_ALPHA_REF
+    # why: an explicit ksAlphaRef of 0 means "keep everything", so only a missing one defaults.
+    ref = props.get("ksAlphaRef", DEFAULT_ALPHA_REF)
     base = PreviewMaterial(
         material.name, PLAIN, samplers.get("txDiffuse"), alpha=alpha, alpha_ref=ref
     )

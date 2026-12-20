@@ -11,6 +11,7 @@ from stb_plus.visual import (
     MULTILAYER,
     OPAQUE,
     PLAIN,
+    is_colour_sampler,
     preview_material,
     preview_meshes,
 )
@@ -84,10 +85,8 @@ def test_plain_shaders_draw_their_diffuse_with_their_alpha():
     assert preview_material(material()).alpha == OPAQUE
     cut = preview_material(material("ksPerPixelAT", tested=True, props={"ksAlphaRef": 0.15}))
     assert (cut.alpha, cut.alpha_ref) == (CLIP, pytest.approx(0.15))
-    assert (
-        preview_material(material(tested=True, props={"ksAlphaRef": 0.0})).alpha_ref
-        == DEFAULT_ALPHA_REF
-    )
+    assert preview_material(material(tested=True, props={"ksAlphaRef": 0.0})).alpha_ref == 0.0
+    assert preview_material(material(tested=True)).alpha_ref == DEFAULT_ALPHA_REF
     assert preview_material(material("ksPerPixelAlpha", blend=1)).alpha == BLEND
     assert preview_material(material(samplers={})).diffuse is None
 
@@ -112,3 +111,10 @@ def test_the_multilayer_shader_weights_four_details_by_its_mask():
     assert look.layers == (("R.dds", 0.1), ("G.dds", 0.2), ("B.dds", 0.3), ("A.dds", 0.4))
     del samplers["txDetailA"]
     assert preview_material(material("ksMultilayer_fresnel_nm", samplers, props)).kind == PLAIN
+
+
+def test_mask_normal_and_data_samplers_are_not_colour():
+    for sampler in ("txMask", "txNormal", "txMaps"):
+        assert not is_colour_sampler(sampler)
+    for sampler in ("txDiffuse", "txDetail", "txDetailR"):
+        assert is_colour_sampler(sampler)
