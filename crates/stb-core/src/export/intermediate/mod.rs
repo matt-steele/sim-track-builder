@@ -106,6 +106,10 @@ pub fn intermediate(
     if let Some(look) = ground::look(editor) {
         document["look"] = look;
     }
+    // Step 8: the terrain colour-patch settings, likewise only when the track file carries them.
+    if let Some(ground_look) = ground::ground_look(editor) {
+        document[ground::GROUND_LOOK_FIELD] = ground_look;
+    }
     Ok(Intermediate {
         document,
         heights,

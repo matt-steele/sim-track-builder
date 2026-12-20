@@ -24,6 +24,7 @@ from stb_plus.core.naming import ROLE_MARKER
 from stb_plus.presets import Preset
 from stb_plus.scatter import ScatterBuild
 from stb_plus.stbg import lap
+from stb_plus.stbg.ground_look import parse_look
 from stb_plus.stbg.constants import (
     CHUNK_SIZE_M,
     EXTENT_LIMIT_M,
@@ -208,7 +209,7 @@ def _ground(
 ) -> _Ground:
     """The terrain, the scatter drawn on its grid, and the road grid (STBG-10)."""
     ids = [surface["id"] for surface in table]
-    terrain = terrain_parts(parts.geometry, ids)
+    terrain = terrain_parts(parts.geometry, ids, parse_look(document))
     grid = terrain.grid if terrain is not None else None
     scattered = ScatterParts()
     if extras.scatter is not None:

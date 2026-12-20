@@ -30,6 +30,7 @@ from stb_plus.stbg.constants import (
     TERRAIN_MAX_CLASSES,
 )
 from stb_plus.stbg.exr import exr_bytes
+from stb_plus.stbg.ground_look import GroundLook, shade
 from stb_plus.stbg.ground import Geometry, LayeredProbe, stacked
 from stb_plus.visual import encode_png
 
@@ -113,13 +114,27 @@ def material_map(base: np.ndarray) -> np.ndarray:
     return out
 
 
-def colour_map(base: np.ndarray, slots: Sequence[str]) -> np.ndarray:
-    """The RGB8 colour map: each sample takes its class's tint."""
+def colour_map(
+    base: np.ndarray,
+    slots: Sequence[str],
+    look: GroundLook | None = None,
+    cell_m: float = TERRAIN_CELL_M,
+) -> np.ndarray:
+    """The RGB8 colour map: each sample takes its class's tint.
+
+    A `look` with variation patches the grass samples (broad patches and a mottle); none
+    leaves the flat tints.
+    """
     table = np.array([CLASS_TINT.get(name, DEFAULT_TINT) for name in slots], dtype=np.uint8)
-    return np.asarray(table[base])
+    flat = np.asarray(table[base])
+    if look is None or "grass" not in slots:
+        return flat
+    return shade(flat, base == slots.index("grass"), cell_m, look)
 
 
-def terrain_parts(geometry: Geometry, order: Sequence[str]) -> TerrainParts | None:
+def terrain_parts(
+    geometry: Geometry, order: Sequence[str], look: GroundLook | None = None
+) -> TerrainParts | None:
     """The terrain of the collected ground, or None when there is no ground.
 
     `order` is the manifest's surface ids, which number the geometry's groups. Raises
@@ -148,7 +163,7 @@ def terrain_parts(geometry: Geometry, order: Sequence[str]) -> TerrainParts | No
     files = {
         TERRAIN_HEIGHT_FILE: exr_bytes(heights),
         TERRAIN_MATERIAL_FILE: encode_png(material_map(base)),
-        TERRAIN_COLOR_FILE: encode_png(colour_map(base, slots)),
+        TERRAIN_COLOR_FILE: encode_png(colour_map(base, slots, look, grid.cell_m)),
     }
     entry = {
         "origin": [grid.origin[0], grid.origin[1]],

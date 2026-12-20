@@ -309,3 +309,19 @@ def test_road_parts_none_without_road_and_refuses_too_many_surfaces_or_cells(
     monkeypatch.setattr(road_grid, "ROAD_MAX_CELLS", 10)
     with pytest.raises(ValueError, match="cells"):
         road_grid.road_parts(geometry, ["road"], frames, 100.0)
+
+
+def test_colour_map_look_varies_only_the_grass_and_is_repeatable() -> None:
+    """A look patches the lawn samples, leaves the road flat and gives the same map twice."""
+    from stb_plus.stbg.ground_look import GroundLook
+
+    base = np.zeros((40, 40), dtype=np.uint8)
+    base[:, :5] = 1
+    look = GroundLook(seed=3, patch_amount=0.3, mottle_amount=0.2)
+    first = terrain.colour_map(base, ["grass", "asphalt"], look, 4.0)
+    again = terrain.colour_map(base, ["grass", "asphalt"], look, 4.0)
+    assert np.array_equal(first, again)
+    assert len(np.unique(first[:, 10:, 1])) > 5
+    assert np.unique(first[:, :5].reshape(-1, 3), axis=0).shape[0] == 1
+    flat = terrain.colour_map(base, ["grass", "asphalt"])
+    assert len(np.unique(flat[:, 10:, 1])) == 1
