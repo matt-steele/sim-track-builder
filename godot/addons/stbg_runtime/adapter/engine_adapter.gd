@@ -10,6 +10,9 @@ const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_mate
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
+## Materials whose id holds this word are decals, and the order they draw in after the road.
+const DECAL_ID_WORD := "decal"
+const DECAL_RENDER_PRIORITY := 1
 const SLOT_EMISSION := "emission"
 const SLOT_DETAIL_ALBEDO := "detail_albedo"
 const SLOT_DETAIL_NORMAL := "detail_normal"
@@ -118,6 +121,24 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if material_class in CUTOUT_CLASSES:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		material.alpha_scissor_threshold = ALPHA_CUTOFF
+	return material
+
+
+## A decal (tyre marks, stains) laid flat on the road: blended by its alpha, never written to
+## the depth buffer and drawn after the road, so it shows no quad edge. Not a leaf card.
+static func make_decal_material(maps: Dictionary, params: Dictionary) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	# Step 1: blend by alpha and leave the depth buffer to the road underneath.
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.render_priority = DECAL_RENDER_PRIORITY
+	# Step 2: the textures and roughness.
+	if maps.has(SLOT_ALBEDO):
+		material.albedo_texture = maps[SLOT_ALBEDO]
+	if maps.has(SLOT_NORMAL):
+		material.normal_enabled = true
+		material.normal_texture = maps[SLOT_NORMAL]
+	material.roughness = float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS))
 	return material
 
 

@@ -27,6 +27,9 @@ const DEFAULT_SHADOW_DISTANCE_M := 100.0
 const DEFAULT_SSAO_RADIUS_M := 1.0
 const DEFAULT_GLOW_THRESHOLD := 1.0
 const DEFAULT_ADJUSTMENT := 1.0
+## How much the distance fog tints the sky. Godot treats the sky as infinitely far, so at its own
+## default (1.0) any fog paints the whole sky in the fog colour; a little keeps a haze at the horizon.
+const DEFAULT_FOG_SKY_AFFECT := 0.2
 ## Cheap defaults for the costly passes (the reviewer measured SSAO and volumetric fog at full
 ## cost cutting 1% lows from 233 to 85 fps).
 const DEFAULT_FOG_RANGE_M := 80.0
@@ -88,6 +91,7 @@ static func apply_passes(environment: Environment, post: Dictionary) -> void:
 	environment.glow_hdr_threshold = float(value(post, "glow_threshold", DEFAULT_GLOW_THRESHOLD))
 	# Fog passes: sky-tinted distance and froxel volumetric fog.
 	environment.fog_aerial_perspective = float(value(post, "fog_aerial_perspective", 0.0))
+	environment.fog_sky_affect = float(value(post, "fog_sky_affect", DEFAULT_FOG_SKY_AFFECT))
 	var volumetric := float(value(post, "volumetric_fog_density", 0.0))
 	environment.volumetric_fog_enabled = volumetric > 0.0 and forward_plus
 	environment.volumetric_fog_density = volumetric

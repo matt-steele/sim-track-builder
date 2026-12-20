@@ -156,6 +156,11 @@
             "fog_aerial_perspective": {
               "type": "number"
             },
+            "fog_sky_affect": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
             "brightness": {
               "type": "number"
             },
