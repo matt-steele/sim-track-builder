@@ -26,7 +26,7 @@ uniform float detail_desaturate : hint_range(0.0, 1.0) = 0.8;
 // Warm bias on the unpainted road: blue sky ambient on neutral dark asphalt reads purple, so the
 // albedo leans a little warm to land on grey. Also a low specular, so the sky does not reflect
 // as a blue strip along the road edge at a grazing angle.
-uniform vec3 warm_bias = vec3(1.3, 1.0, 0.65);
+uniform vec3 warm_bias = vec3(1.05, 1.0, 0.92);
 uniform float specular_value : hint_range(0.0, 1.0) = 0.08;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
