@@ -7,7 +7,7 @@ import numpy as np
 from stb_plus.core import NODE_DUMMY, NODE_MESH, Kn5, Mesh, Node
 from stb_plus.presets import ALWAYS_DRAWN, Budgets, Preset, lod_out_m, with_lods
 
-BUDGETS = Budgets(1, 1, 1, 1, 1)
+BUDGETS = Budgets(1, 1, 1, 1, 1, 1, 1)
 
 
 def _mesh(radius: float, lod_out: float = 0.0) -> Mesh:

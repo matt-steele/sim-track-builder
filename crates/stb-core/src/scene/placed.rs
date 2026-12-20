@@ -14,7 +14,11 @@ use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Mesh, Node};
 use crate::pit::beam_meshes;
 use crate::scenery::custom::DecorImage;
-use crate::scenery::{Structure, sign_panel, structure_beams, structure_mesh_names};
+use crate::scenery::library::{self, Lod};
+use crate::scenery::{
+    Structure, sign_panel, structure_beams, structure_beams_lod, structure_mesh_names,
+    structure_mesh_names_lod,
+};
 use crate::texture::decode_png;
 
 /// Adds `structures`, standing on `ground`, to `kn5`: one mesh per box under its root,
@@ -52,6 +56,37 @@ pub(super) fn add_placed(
                 let solid_name = format!("{walls:02}{WALL_KEY}{walls}");
                 kn5.root.children.push(Node::mesh(&solid_name, solid));
             }
+            let mut drawn = mesh;
+            // A library model's detailed boxes are drawn only up to its swap distance.
+            if let Some(m) = structure.model.as_deref().and_then(library::model) {
+                drawn.lod_out = swap_m(m);
+            }
+            kn5.root.children.push(Node::mesh(name, drawn));
+        }
+        add_low_lod(kn5, structure, base_m, (material, limit));
+    }
+}
+
+/// The swap distance of `m` as a kn5 LOD value.
+#[allow(clippy::cast_possible_truncation)]
+fn swap_m(m: &library::LibraryModel) -> f32 {
+    m.swap_distance_m as f32
+}
+
+/// For a structure that names a library model, adds its low variant: one box drawn only
+/// past the model's swap distance (kn5 `lod_in`; `lod_out` 0 means no limit).
+fn add_low_lod(kn5: &mut Kn5, s: &Structure, base_m: f64, (material, limit): (i32, usize)) {
+    let Some(model) = s.model.as_deref().and_then(library::model) else {
+        return;
+    };
+    let names = structure_mesh_names_lod(s, Lod::Low);
+    let boxes = structure_beams_lod(s, base_m, Lod::Low);
+    for (name, beam) in names.iter().zip(&boxes) {
+        // One box is far under the vertex limit, so it is always exactly one mesh.
+        let meshes = beam_meshes(beam, material, limit);
+        debug_assert_eq!(meshes.len(), 1, "a low box is one mesh");
+        for mut mesh in meshes {
+            mesh.lod_in = swap_m(model);
             kn5.root.children.push(Node::mesh(name, mesh));
         }
     }

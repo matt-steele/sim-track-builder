@@ -21,7 +21,11 @@ LIMITS = (
     ("materials", "materials"),
     ("textureBytes", "texture_bytes"),
     ("meshVertices", "mesh_vertices"),
+    ("kn5Bytes", "kn5_bytes"),
+    ("roadTextureBytes", "road_texture_bytes"),
 )
+BYTE_LIMITS = frozenset({"textureBytes", "kn5Bytes", "roadTextureBytes"})
+"""The budgets counted in bytes, which a message shows in MiB."""
 """Each budget's report name and the attribute both `PackageCost` and `Budgets` carry."""
 
 
@@ -38,7 +42,7 @@ def budget_problems(cost: PackageCost, preset: Preset) -> list[str]:
             continue
         # Texture bytes read better in MiB; the largest mesh is named so it can be found.
         shown = f"{used:,} over {limit:,}"
-        if name == "textureBytes":
+        if name in BYTE_LIMITS:
             shown = f"{used / MIB:.1f} MiB over {limit / MIB:.0f} MiB"
         where = f" ({cost.largest_mesh})" if name == "meshVertices" else ""
         problems.append(f"budget {name}: {shown}{where} in the {preset.name} preset")

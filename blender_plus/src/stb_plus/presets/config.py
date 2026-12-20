@@ -49,6 +49,8 @@ BUDGET_KEYS = {
     "materials": "materials",
     "textureMiB": "texture_mib",
     "meshVertices": "mesh_vertices",
+    "kn5MiB": "kn5_mib",
+    "roadTextureMiB": "road_texture_mib",
 }
 """Each budget's JSON name and its `Budgets` field."""
 
@@ -71,11 +73,25 @@ class Budgets:
     """Embedded texture data over every kn5, in MiB (DDS sizes are GPU sizes)."""
     mesh_vertices: int
     """Vertices of the largest mesh that draws."""
+    kn5_mib: int
+    """Written size of every kn5 together, in MiB (AC1 reads each whole file at load)."""
+    road_texture_mib: int
+    """The road's wear maps (ambient occlusion, macro normal, maps) over every kn5, in MiB."""
 
     @property
     def texture_bytes(self) -> int:
         """`texture_mib` in bytes."""
         return self.texture_mib * MIB
+
+    @property
+    def kn5_bytes(self) -> int:
+        """`kn5_mib` in bytes."""
+        return self.kn5_mib * MIB
+
+    @property
+    def road_texture_bytes(self) -> int:
+        """`road_texture_mib` in bytes."""
+        return self.road_texture_mib * MIB
 
 
 @dataclass(frozen=True)

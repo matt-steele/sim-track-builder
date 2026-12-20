@@ -10,6 +10,7 @@ use crate::terrain_session::{
 };
 use godot::prelude::*;
 use stb_core::scenery::TreeSpecies;
+use stb_core::scenery::library::Lod;
 
 /// The preview terrain. Feed it the track with `set_track`, draw `tile_mesh(i)`
 /// for each tile and `road_mesh()`, and find the ground under a click with `ground_hit`.
@@ -48,6 +49,14 @@ impl TerrainPreview {
     fn update_track(&mut self, track: Gd<TrackSession>) -> PackedInt32Array {
         self.changed = self.take_road(&track).unwrap_or_default();
         self.changed_tiles()
+    }
+
+    /// Picks which variant of a library model the preview draws: the cheap one seen from
+    /// far away when `far`, the detailed one otherwise (T-252). Redraw the walls after.
+    #[func]
+    fn set_structure_far_detail(&mut self, far: bool) {
+        self.terrain
+            .set_structure_lod(if far { Lod::Low } else { Lod::High });
     }
 
     /// Tiles along X.

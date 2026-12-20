@@ -9,7 +9,11 @@ use crate::editor::{Document, Editor};
 use crate::export::{ExportError, ExportSpec};
 use crate::kn5::{Kn5, NodeKind};
 use crate::scenery::custom::custom_mesh_prefix;
-use crate::scenery::{DecorCategory, DecorOrigin, Structure, StructureKind, structure_mesh_names};
+use crate::scenery::library::{self, Lod};
+use crate::scenery::{
+    DecorCategory, DecorOrigin, Structure, StructureKind, structure_mesh_names,
+    structure_mesh_names_lod,
+};
 
 /// The kerbs, with the lap range the exporter built each over. `spec` holds the built
 /// kerb spans, in the document's order.
@@ -185,6 +189,14 @@ fn describe(s: &Structure, doc: &Document, entry: &mut Value) {
         if let Some(picture) = face.image.as_ref().and_then(|i| doc.image(i)) {
             entry["face"]["image"] = json!({ "id": picture.id, "name": picture.name });
         }
+    }
+    // A library model names itself, where its low variant switches in and that variant's meshes.
+    if let Some(m) = s.model.as_deref().and_then(library::model) {
+        entry["model"] = json!({
+            "id": m.id,
+            "swapDistanceM": m.swap_distance_m,
+            "lowMeshes": structure_mesh_names_lod(s, Lod::Low),
+        });
     }
     // A custom item names the mesh the person loaded; it is drawn as is.
     if let Some(asset) = s.asset.as_ref().and_then(|a| doc.asset(a)) {
