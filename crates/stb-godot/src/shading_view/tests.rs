@@ -63,10 +63,10 @@ fn every_wall_kind_has_a_part_with_its_own_material_and_texture() {
     assert_eq!(wall_part(WallKind::TyreWall), "wall_tyrewall");
     assert_eq!(part_wall("road"), None);
     assert_eq!(part_wall("wall_lava"), None);
-    // Armco is alpha-tested, so it draws with a cut-out shader; concrete does not.
-    let armco = part_shading(&wall_part(WallKind::Armco)).unwrap();
+    // The catch fence is alpha-tested, so it draws with a cut-out shader; concrete does not.
+    let fence = part_shading(&wall_part(WallKind::CatchFence)).unwrap();
     let concrete = part_shading(&wall_part(WallKind::Concrete)).unwrap();
-    assert_ne!(armco.variant, concrete.variant);
+    assert_ne!(fence.variant, concrete.variant);
 }
 
 #[test]
