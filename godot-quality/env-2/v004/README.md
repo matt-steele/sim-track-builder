@@ -1,0 +1,4 @@
+# env-2 Desert v004: terrain shader (code on overnight/env-2)
+Track data = v003. New: `godot/shaders/stbg_terrain.gdshader` + `adapter/terrain_material.gd`; make_material routes classes terrain/dirt/sand/rock to it. Features: triplanar world-space texture with near/far scale (no visible tiling), noise-warped rock strata on slopes (slope 0.22-0.5), macro colour variation, horizon haze fade.
+**Written blind: no Godot in the cloud. Not compiled.** Please report any shader compile errors from the viewer console first, then look: far terrain smear, strata read, tiling. Check if the terrain mesh uses class terrain/dirt/sand (else tell me the class names).
+Known gaps: no normal map (ground relies on albedo + lighting); per-preset params (tile_m, rock colours...) work through manifest material params but the exporter does not emit them yet.
