@@ -13,14 +13,17 @@ uniform vec3 cloud_shade_colour : source_color = vec3(0.55, 0.62, 0.72);
 uniform float sun_disc_deg = 1.6;
 uniform float sun_glow = 0.35;
 
+// Hash without sin(), which loses precision on some GPUs and left cloud edges blocky.
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float value_noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
+	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
@@ -54,9 +57,9 @@ void sky() {
 	if (up > 0.02 && !AT_CUBEMAP_PASS) {
 		vec2 uv = dir.xz / (up + 0.18) * cloud_scale + vec2(TIME * cloud_speed, 0.0);
 		float density = fbm(uv);
-		float cover = smoothstep(1.0 - cloud_cover, 1.0 - cloud_cover + 0.25, density);
+		float cover = smoothstep(1.0 - cloud_cover, 1.0 - cloud_cover + 0.4, density);
 		// Clouds facing the sun are brighter, their far edge shaded.
-		float lit = clamp(0.5 + 0.5 * (fbm(uv + sun_dir.xz * 0.15) - density) * 6.0, 0.0, 1.0);
+		float lit = clamp(0.5 + 0.5 * (fbm(uv + sun_dir.xz * 0.15) - density) * 3.0, 0.0, 1.0);
 		vec3 cloud = mix(cloud_shade_colour, cloud_light_colour, lit);
 		float fade = smoothstep(0.02, 0.2, up);
 		col = mix(col, cloud, cover * fade);
