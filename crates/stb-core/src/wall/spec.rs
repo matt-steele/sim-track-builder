@@ -32,7 +32,7 @@ pub enum WallKind {
     Concrete,
     /// Four staggered rows of tyres, stacked and bolted together.
     TyreWall,
-    /// A steel guard rail on posts.
+    /// Racing-style steel guard rail: stacked ridged rails with no gaps.
     Armco,
     /// A tall wire-mesh fence that catches debris and cars.
     CatchFence,

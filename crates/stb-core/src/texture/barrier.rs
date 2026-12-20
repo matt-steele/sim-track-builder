@@ -85,13 +85,19 @@ pub fn concrete(size: u32) -> Image {
 #[must_use]
 pub fn tyres(size: u32) -> Image {
     pattern(size, |u, v| {
-        // Which row this pixel is nearest, and that row's half-tyre stagger.
+        // Distance, in tyre radii, to the nearest tyre centre: the tyre's own row and
+        // the rows beside it, since a tyre is wider than its row and nests into them.
         let row = (v * TYRE_ROWS).floor();
-        let stagger = if row % 2.0 == 0.0 { 0.0 } else { 0.5 };
-        // Position inside the tyre cell, in repeat units, measured from its centre.
-        let cell_u = ((u * TYRE_COLUMNS - stagger).fract() - 0.5) / TYRE_COLUMNS;
-        let cell_v = ((v * TYRE_ROWS).fract() - 0.5) / TYRE_ROWS;
-        let radius = cell_u.hypot(cell_v) / TYRE_RADIUS;
+        let radius = [-1.0_f32, 0.0, 1.0]
+            .into_iter()
+            .map(|d| {
+                let r = row + d;
+                let stagger = if r.rem_euclid(2.0) == 0.0 { 0.0 } else { 0.5 };
+                let cell_u = ((u * TYRE_COLUMNS - stagger).rem_euclid(1.0) - 0.5) / TYRE_COLUMNS;
+                let cell_v = (v * TYRE_ROWS - r - 0.5) / TYRE_ROWS;
+                cell_u.hypot(cell_v) / TYRE_RADIUS
+            })
+            .fold(f32::MAX, f32::min);
         let grain = fractal(u, v, TYRE_SEED) * 0.3;
         let grey = if (TYRE_HOLE_SHARE..1.0).contains(&radius) {
             // The tread is lightest halfway between hole and rim.

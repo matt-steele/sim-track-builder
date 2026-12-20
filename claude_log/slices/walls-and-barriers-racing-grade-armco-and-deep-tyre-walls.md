@@ -10,4 +10,5 @@ Armco is a stack of ridged steel rails, 0.25 m each (three at the default 0.75 m
 
 ## Follow-ups
 
+- A free-standing tyre wall placed in an older save grows from 0.8 m to 2.1 m thick (centred, so 0.65 m each side), and trees scattered earlier are not cleared again.
 - Still to check: how it looks in Formula Libre and AC (tile seams, tyre scale).
