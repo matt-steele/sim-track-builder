@@ -1,0 +1,3 @@
+# env-4 (Tropical) v016
+Answers the v015 review: trees were near-black brown. New generic key `lighting.foliage` (on this branch; move to common if siblings want it): `albedo_tint` multiplies every leaf card's colour (foliage_card.gdshader uniform), plus translucency, tone/hue variation and lower_crown_shade. Applied by features/foliage_look_feature.gd. v016 look: albedo_tint (2.0, 2.6, 1.2), translucency 0.5, lower_crown_shade 0.2; ground tint (0.95, 1.15, 0.55) for Forward+; shore band 6 m (was 4). Common merged (ground shader de-tiling may also fix the line_40 seam). Not render-checked; unit-tested foliage feature + Rust struct; load check passed.
+Open: palms/ground cover, horizon band, water far-field moire, road tint (env-1).
