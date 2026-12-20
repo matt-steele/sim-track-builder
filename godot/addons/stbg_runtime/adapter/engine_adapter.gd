@@ -4,6 +4,8 @@
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
+const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
+
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
 const SLOT_ALBEDO := "albedo"
 const SLOT_NORMAL := "normal"
@@ -71,6 +73,11 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if maps.has(SLOT_EMISSION):
 		material.emission_enabled = true
 		material.emission_texture = maps[SLOT_EMISSION]
+	# A material with no texture and no tint takes its class's fallback look, not plain white.
+	var has_colour := maps.has(SLOT_ALBEDO) or params.has(PARAM_TINT)
+	if not has_colour and ClassDefaults.colour_for(material_class) != null:
+		material.albedo_color = ClassDefaults.colour_for(material_class)
+		material.roughness = ClassDefaults.roughness_for(material_class, material.roughness)
 	# Numbers and the tint colour.
 	material.roughness = float(params.get(PARAM_ROUGHNESS, material.roughness))
 	material.metallic = float(params.get(PARAM_METALLIC, material.metallic))

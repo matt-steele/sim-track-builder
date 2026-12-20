@@ -11,10 +11,18 @@ func test_make_grass_mesh_has_a_triangle_per_blade() -> void:
 		check(is_equal_approx(mesh.get_aabb().size.y, 1.0), "unit height")
 
 
-func test_make_grass_material_is_tinted_per_instance_and_two_sided() -> void:
-	var material := Adapter.make_grass_material() as StandardMaterial3D
-	check(material.vertex_color_use_as_albedo, "per-instance tint")
-	check(material.cull_mode == BaseMaterial3D.CULL_DISABLED, "two-sided")
+func test_make_grass_material_uses_the_blade_shader_and_defaults_to_still_air() -> void:
+	var material := Adapter.make_grass_material() as ShaderMaterial
+	check(material.shader.resource_path == Adapter.GRASS_SHADER_PATH, "blade shader")
+	check(material.get_shader_parameter("wind_strength_m") == null, "no look keeps the shader default")
+
+
+func test_make_grass_material_applies_the_look_and_ignores_unknown_keys() -> void:
+	var look := {"wind_strength_m": 0.12, "tip_lighten": 0.3, "bogus": 9.0}
+	var material := Adapter.make_grass_material(look) as ShaderMaterial
+	check(is_equal_approx(material.get_shader_parameter("wind_strength_m"), 0.12), "wind set")
+	check(is_equal_approx(material.get_shader_parameter("tip_lighten"), 0.3), "tip set")
+	check(material.get_shader_parameter("bogus") == null, "unknown key ignored")
 
 
 func test_make_grass_node_sets_the_buffer_and_the_distance_range() -> void:

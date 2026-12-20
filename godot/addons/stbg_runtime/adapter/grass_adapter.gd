@@ -30,12 +30,23 @@ static func make_grass_mesh(blades: int) -> ArrayMesh:
 	return mesh
 
 
+## The grass blade shader, whose uniforms a manifest's grass look sets.
+const GRASS_SHADER_PATH := "res://shaders/grass_blade.gdshader"
+## The look keys a manifest may set, which are also the shader's uniform names.
+const GRASS_LOOK_KEYS: Array[String] = [
+	"wind_strength_m", "wind_speed", "wind_wavelength_m", "base_darken", "tip_lighten", "translucency",
+]
+
+
 ## The material of every grass tier: lit from above, seen from both sides, tinted per instance.
-static func make_grass_material() -> Material:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.roughness = 1.0
+## `look` holds optional shader settings (`GRASS_LOOK_KEYS`); a key it lacks keeps the shader's
+## still-air default, and an unknown key is ignored.
+static func make_grass_material(look: Dictionary = {}) -> Material:
+	var material := ShaderMaterial.new()
+	material.shader = load(GRASS_SHADER_PATH)
+	for key in GRASS_LOOK_KEYS:
+		if look.has(key):
+			material.set_shader_parameter(key, float(look[key]))
 	return material
 
 
