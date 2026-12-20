@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from stb_plus.core import MANIFEST, StylePack, load_pack
+from stb_plus.scatter.biome_look import BiomeLook, biome_look_from
 from stb_plus.scatter.decal_rules import DecalSettings, decals_from
 from stb_plus.scatter.looks import ScatterLook, looks_from
 from stb_plus.scatter.models import read_obj
@@ -37,7 +38,8 @@ class ScatterPack:
 
     `replaces_trees` says the editor's tree cards are hidden for the pack's band trees.
     `decals` are the rules for the flat ground dressing round stamped objects; None
-    when the pack has none.
+    when the pack has none. `biome_look` holds the runtime grass and ground defaults every
+    track built with the pack draws with (empty when the pack sets none).
     """
 
     style: StylePack
@@ -45,6 +47,7 @@ class ScatterPack:
     looks: dict[str, ScatterLook] = field(default_factory=dict)
     replaces_trees: bool = False
     decals: DecalSettings | None = None
+    biome_look: BiomeLook = field(default_factory=BiomeLook)
 
     def tile_m(self, texture: str) -> float:
         """Metres per repeat of the texture with role `texture`."""
@@ -79,7 +82,7 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     if absent:
         raise RuleError(f"rules name models the pack lacks: {absent}")
     trees = REGION_KEY in manifest and region_from(manifest).replaces_trees
-    pack = ScatterPack(style, settings, looks, trees, decals)
+    pack = ScatterPack(style, settings, looks, trees, decals, biome_look_from(manifest))
     rules = tuple(_with_radii(rule, pack.shapes(rule)) for rule in settings.rules)
     return replace(pack, settings=replace(settings, rules=rules))
 

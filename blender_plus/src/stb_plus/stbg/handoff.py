@@ -280,6 +280,10 @@ def build_handoff(
     }
     if scattered.vegetation is not None:
         handoff["vegetation"] = scattered.vegetation
+    # The pack's ground defaults under the track's own `look.ground` keys.
+    ground_look = scattered.biome.ground_entry(handoff["lighting"].get("ground"))
+    if ground_look:
+        handoff["lighting"]["ground"] = ground_look
     files = {**parts.textures.files, **parts.blobs, **scattered.files, **ground.files}
     document_out = {**handoff, **ground.entries}
     report = budget_entry(document_out, files, (models, extras.scatter, extras.preset), reduced)

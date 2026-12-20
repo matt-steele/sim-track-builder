@@ -16,6 +16,7 @@ import numpy as np
 from stb_plus.core import Material, Texture
 from stb_plus.scatter import (
     FAR_SUFFIX,
+    BiomeLook,
     InstanceSet,
     MapGrid,
     PlacementLayer,
@@ -47,6 +48,7 @@ class ScatterParts:
     files: dict[str, bytes] = field(default_factory=dict)
     instances: list[dict[str, Any]] = field(default_factory=list)
     vegetation: dict[str, Any] | None = None
+    biome: BiomeLook = field(default_factory=BiomeLook)
 
 
 def scatter_groups(scatter: ScatterBuild | None) -> frozenset[str]:
@@ -182,4 +184,9 @@ def scatter_parts(
     if grid is not None and grass is not None:
         grass = build_grass_maps(scatter.pack.settings, scatter.site, scatter.density_scale, grid)
     parts = handoff_parts(PlacementLayer(tuple(sets), grass), lods)
-    return ScatterParts(meshes, {**parts.files, **blobs}, parts.instances, parts.vegetation)
+    # Step 3: the pack's biome look rides on the grass entry, so a biome's tracks look alike.
+    biome = scatter.pack.biome_look
+    vegetation = parts.vegetation
+    if vegetation is not None and biome.grass:
+        vegetation = {**vegetation, "grass": {**vegetation["grass"], "look": biome.grass_entry()}}
+    return ScatterParts(meshes, {**parts.files, **blobs}, parts.instances, vegetation, biome)
