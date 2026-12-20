@@ -77,8 +77,8 @@ static func load_texture(path: String, errors: Array[String]) -> Texture2D:
 ## A material for a manifest material's intent: its `class`, texture `maps` (slot to
 ## loaded texture) and numeric `params`. The add-on owns the shading, never the package.
 static func make_material(material_class: String, maps: Dictionary, params: Dictionary) -> Material:
-	# Ground classes use the terrain shader (strata, de-tiling, horizon fade).
-	if TerrainMaterial.handles(material_class):
+	# Materials that carry a ground tile size use the terrain shader (strata, de-tiling, haze).
+	if TerrainMaterial.handles(params):
 		return TerrainMaterial.make(maps, params)
 	# A material with a detail map and a detail tiling gets the detail shader.
 	if maps.has(SLOT_DETAIL_ALBEDO) and params.has(PARAM_DETAIL_SCALE):
