@@ -3,7 +3,7 @@
 extends RefCounted
 
 ## The foliage card shader, whose uniforms a manifest material's params may set.
-const FOLIAGE_SHADER_PATH := "res://shaders/foliage_card.gdshader"
+const FOLIAGE_SHADER_PATH := "res://addons/stbg_runtime/adapter/foliage_card.gdshader"
 ## The param keys a manifest material may set, which are also the shader's uniform names.
 const FOLIAGE_PARAM_KEYS: Array[String] = [
 	"alpha_cutoff", "wind_strength_m", "wind_speed", "wind_wavelength_m", "wind_reference_height_m",
