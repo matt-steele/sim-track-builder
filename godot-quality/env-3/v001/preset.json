@@ -1,0 +1,20 @@
+{
+  "environment": "forest",
+  "version": "v001",
+  "track": "hollow_pines.stbtrack",
+  "note": "Look data for the Forest preset. Fields marked saved are stored in the .stbtrack itself; fields marked todo need code that does not exist yet and are the targets of later versions.",
+  "saved": {
+    "groundMaterial": "lawn",
+    "sky": {"hdri": "partlyCloudy", "weather": "scatteredCloud", "timeH": 8.2, "haze": 0.35, "cloudCover": 0.45},
+    "treeMix": {"broadleaf": 0.4, "cypress": 0.03, "pine": 0.5, "shrub": 0.07},
+    "treeDensityPerHa": 420, "treeFromRoadM": 22, "treeDepthM": 90,
+    "terrainRelief": {"featureM": 140, "heightM": 22, "roughness": 0.55, "seed": 77}
+  },
+  "todo": {
+    "grassShader": "wind sway, distance fade, per-blade colour variation, forest-floor tint",
+    "terrain": "Terrain3D splat: moss, leaf litter, dirt paths under canopy",
+    "atmosphere": "volumetric fog and god rays from low morning sun; tuned exposure",
+    "trees": "LOD plan and billboard impostors for 144 fps at 5120x1440"
+  },
+  "budget": {"fps": 144, "resolution": "5120x1440", "gpu": "RTX 5070"}
+}
