@@ -76,6 +76,7 @@ func test_far_cull_distance_ends_the_last_level() -> void:
 	Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors)
 	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
 	check(is_equal_approx(lower.visibility_range_end, 250.0), "last level culled at the distance")
+	setup["chunks"]["x0_z0"].free()
 
 
 func test_apply_materials_puts_the_named_material_on_each_surface() -> void:

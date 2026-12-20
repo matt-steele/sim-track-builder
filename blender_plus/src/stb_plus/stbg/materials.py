@@ -93,7 +93,8 @@ def material_intent(
     `textures` maps a texture name to the kn5's texture. A sampler naming a texture the
     kn5 does not hold raises ValueError (a broken kn5 would otherwise lose a map silently).
     """
-    maps: dict[str, str] = {}
+    # Step 1: find the textures each slot would use, without adding any file yet.
+    chosen: dict[str, Texture] = {}
     for sampler, slot in SAMPLER_SLOTS.items():
         name = material.samplers.get(sampler)
         if name is None:
@@ -102,14 +103,16 @@ def material_intent(
             raise ValueError(f"material {material.name!r} uses missing texture {name!r}")
         if is_placeholder(textures[name]):
             continue
-        maps[slot] = files.add(textures[name])
+        chosen[slot] = textures[name]
     params = material_params(material)
-    # A detail map with no tiling of its own gets the default, so the runtime tiles it in
-    # world space. Its normal map tiles over the mesh UV by a number the kn5 does not carry,
-    # so it is left out rather than stretched along the road.
-    if "detail_albedo" in maps and "detail_scale" not in params:
+    # Step 2: a detail map with no tiling of its own gets the default, so the runtime tiles it
+    # in world space. Its normal map tiles over the mesh UV by a number the kn5 does not
+    # carry, so it is left out (and its file is never added) rather than stretched along the road.
+    if "detail_albedo" in chosen and "detail_scale" not in params:
         params["detail_scale"] = DEFAULT_DETAIL_SCALE
-        maps.pop("detail_normal", None)
+        chosen.pop("detail_normal", None)
+    # Step 3: only now add the kept textures to the folder.
+    maps = {slot: files.add(texture) for slot, texture in chosen.items()}
     return {
         "id": ident,
         "class": material_class(material.name),
