@@ -1,0 +1,2 @@
+# env-3 Forest v011
+Grade pass from v010 review (Desert v013 as reference): exposure -0.2, ambient 1.7, sun 1.3, blue sky (top .22/.46/.9, horizon .74/.8/.86), cloud cover 0.4, sun disc 1.2 deg, saturation 1.12, contrast 1.06, fog colour cool grey-green, look.ground tint (1.05,1.1,0.72). Merged common (horizon fade). Backlit-pine blackness is ambient-driven; foliage translucency is still to do on common. Fly-through 1% low 132 is unexplained (not instance count): profile segments next.
