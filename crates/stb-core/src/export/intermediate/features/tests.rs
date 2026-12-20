@@ -138,3 +138,23 @@ fn a_sign_with_a_picture_names_it_and_keeps_its_one_mesh() {
     assert!(kn5.textures.iter().any(|t| t.name == "sign_i1.dds"));
     assert!(sign.get("asset").is_none());
 }
+
+#[test]
+fn a_library_model_names_itself_its_swap_distance_and_low_meshes() {
+    use crate::editor::{Document, FileMeta};
+    use crate::pit::test_support::{ids, stadium_spec};
+    let doc = Document::from_track(stadium_spec(), ids(), FileMeta::default());
+    let mut s = Structure::new("s1", StructureKind::Grandstand, 0.0, 0.0);
+    let mut plain = serde_json::json!({});
+    describe(&s, &doc, &mut plain);
+    assert!(plain.get("model").is_none());
+    s.model = Some("grandstand".into());
+    let mut entry = serde_json::json!({});
+    describe(&s, &doc, &mut entry);
+    assert_eq!(entry["model"]["id"], "grandstand");
+    assert_eq!(entry["model"]["swapDistanceM"], 250.0);
+    assert_eq!(
+        entry["model"]["lowMeshes"][0],
+        "STRUCT_grandstand_s1_lod1_1"
+    );
+}
