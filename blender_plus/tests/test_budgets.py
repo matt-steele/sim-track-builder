@@ -6,12 +6,18 @@ import numpy as np
 import pytest
 
 from builders import package_files, write_folder
-from stb_plus.budgets import kn5_cost
+from stb_plus.budgets import (
+    budget_problems,
+    budget_report,
+    budget_rows,
+    draws,
+    kn5_cost,
+    package_cost,
+)
 from stb_plus.budgets.measure import ROAD_WEAR_TEXTURES
-from stb_plus.core import Texture, write_kn5
-from stb_plus.budgets import budget_problems, budget_report, budget_rows, draws, package_cost
 from stb_plus.build import export_package, prepare
-from stb_plus.core import NODE_MESH, Mesh, Node, load_package
+from stb_plus.build.road_look import TEXTURE_NAMES
+from stb_plus.core import NODE_MESH, Mesh, Node, Texture, load_package, write_kn5
 from stb_plus.core.source import FolderSource
 from stb_plus.presets import Budgets, Preset, default_preset
 from test_build_kn5_export import _document
@@ -81,8 +87,6 @@ def test_kn5_cost_measures_the_size_on_request(demo):
 
 
 def test_road_texture_names_hold_the_macro_normal():
-    from stb_plus.build.road_look import TEXTURE_NAMES
-
     assert TEXTURE_NAMES["txNormal"] == "polish_road_macro_nm.dds"
     assert {TEXTURE_NAMES[k] for k in ("txDiffuse", "txNormal", "txMaps")} == ROAD_WEAR_TEXTURES
 
@@ -110,7 +114,8 @@ def test_every_budget_over_is_named(demo):
     assert " MiB over 0 MiB in the low preset" in problems[3]
     assert f"({cost.largest_mesh})" in problems[4]
     # The kn5 size and the road's wear maps are named too, in MiB.
-    assert problems[5].startswith("budget kn5Bytes: ") and " MiB over 0 MiB" in problems[5]
+    assert problems[5].startswith("budget kn5Bytes: ")
+    assert " MiB over 0 MiB" in problems[5]
     # The demo has no road wear maps, so that budget (0) is not exceeded.
 
 
@@ -130,7 +135,9 @@ def test_road_wear_maps_over_their_budget_are_named(demo):
 def test_a_cost_exactly_at_budget_passes(demo):
     _, package = demo
     cost = package_cost(package)
-    exact = Budgets(cost.drawn_triangles, cost.draw_calls, cost.materials, 0, cost.mesh_vertices, 10**6, 10**6)
+    exact = Budgets(
+        cost.drawn_triangles, cost.draw_calls, cost.materials, 0, cost.mesh_vertices, 10**6, 10**6
+    )
     preset = Preset("x", {}, exact)
     # texture_mib 0 is under any real texture, so only that one fails.
     assert [p.split(":")[0] for p in budget_problems(cost, preset)] == ["budget textureBytes"]

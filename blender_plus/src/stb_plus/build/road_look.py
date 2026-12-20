@@ -25,8 +25,8 @@ from typing import Any
 import numpy as np
 
 from stb_plus.bake.ac_textures import ac_slots
-from stb_plus.build.markings import Markings
 from stb_plus.budgets.measure import ROAD_AO_TEXTURE, ROAD_MACRO_NORMAL_TEXTURE, ROAD_MAPS_TEXTURE
+from stb_plus.build.markings import Markings
 from stb_plus.build.road import RoadGrid
 from stb_plus.build.road_atlas import ATLAS_PX, RoadAtlas, road_atlas
 from stb_plus.build.wear_loads import Drive, LoadField
