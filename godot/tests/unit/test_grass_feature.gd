@@ -10,7 +10,7 @@ const SCRATCH := "user://stbg_grass_test"
 
 ## The grass fixture's manifest, written to disk.
 func _manifest() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest := Builder.with_grass(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	Builder.write_package(manifest, SCRATCH)
 	return manifest

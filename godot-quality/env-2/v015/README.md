@@ -1,2 +1,0 @@
-# env-2 Desert v015
-v013 + warm ambient (post.ambient_color [0.85,0.55,0.32], 35% sky, ambient 1.0, exposure -0.4), sand tint [1.12,0.96,0.7] with warmer rock strata, and lighting.ground.shader_classes ["terrain","grass"] so the main land and verges use the ground shader (before, only horizon hills did, so the tint never showed). Ground shader reads only the visible tile scale (fps). Not rendered in the cloud.

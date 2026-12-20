@@ -9,7 +9,7 @@ const SCRATCH := "user://stbg_instances_test"
 
 ## The richer fixture on disk and a chunk node map.
 func _setup() -> Dictionary:
-	var path := Builder.docs_root().path_join("0.2.0").path_join(Builder.EXAMPLE_FILE)
+	var path := Builder.docs_root().path_join("0.3.0").path_join(Builder.EXAMPLE_FILE)
 	var manifest := Builder.with_instances(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	Builder.write_package(manifest, SCRATCH)
 	return {"manifest": manifest, "chunks": {"x0_z0": Node3D.new()}}

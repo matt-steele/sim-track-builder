@@ -78,7 +78,8 @@ def material_params(material: Material) -> dict[str, float]:
     if MULT_R in material.properties:
         params["detail_scale"] = round(float(material.properties[MULT_R]), 6)
         params["detail_magic"] = round(float(material.properties.get(MAGIC_MULT, 1.0)), 6)
-        params["detail_normal_scale"] = round(float(material.properties.get(DETAIL_NM_MULT, 1.0)), 6)
+        normal_scale = float(material.properties.get(DETAIL_NM_MULT, 1.0))
+        params["detail_normal_scale"] = round(normal_scale, 6)
     # Far relief hills carry the ground shader's tiling, which is what selects that shader.
     if any(word in material.name.lower() for word in GROUND_NAME_WORDS):
         params.update(GROUND_SHADER_PARAMS)
@@ -93,8 +94,8 @@ def material_intent(
     `textures` maps a texture name to the kn5's texture. A sampler naming a texture the
     kn5 does not hold raises ValueError (a broken kn5 would otherwise lose a map silently).
     """
-    # Step 1: find the textures each slot would use, without adding any file yet.
-    chosen: dict[str, Texture] = {}
+    # Step 1: pick the pictures this material really uses (a tiny helper is no picture).
+    pictures: dict[str, Texture] = {}
     for sampler, slot in SAMPLER_SLOTS.items():
         name = material.samplers.get(sampler)
         if name is None:
@@ -103,16 +104,16 @@ def material_intent(
             raise ValueError(f"material {material.name!r} uses missing texture {name!r}")
         if is_placeholder(textures[name]):
             continue
-        chosen[slot] = textures[name]
+        pictures[slot] = textures[name]
     params = material_params(material)
-    # Step 2: a detail map with no tiling of its own gets the default, so the runtime tiles it
-    # in world space. Its normal map tiles over the mesh UV by a number the kn5 does not
-    # carry, so it is left out (and its file is never added) rather than stretched along the road.
-    if "detail_albedo" in chosen and "detail_scale" not in params:
+    # Step 2: a detail map with no tiling of its own gets the default, so the runtime tiles
+    # it in world space. Its normal map tiles over the mesh UV by a number the kn5 does not
+    # carry, so it is left out rather than stretched along the road, and never written.
+    if "detail_albedo" in pictures and "detail_scale" not in params:
         params["detail_scale"] = DEFAULT_DETAIL_SCALE
-        chosen.pop("detail_normal", None)
-    # Step 3: only now add the kept textures to the folder.
-    maps = {slot: files.add(texture) for slot, texture in chosen.items()}
+        pictures.pop("detail_normal", None)
+    # Step 3: write only the pictures that stay in the material.
+    maps = {slot: files.add(texture) for slot, texture in pictures.items()}
     return {
         "id": ident,
         "class": material_class(material.name),

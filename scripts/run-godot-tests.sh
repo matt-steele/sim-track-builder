@@ -36,7 +36,7 @@ case "$suite" in
     # Opens a fixture package in the .stbg viewer project (STBG-23) on the runtime Godot.
     work=${3:?usage: $0 <godot> viewer <work dir>}
     link_viewer_addons "$here/../viewer" "$project"
-    godot_run_checked "$log" "$godot" --headless --path "$here/../viewer" --quit-after 5 -- "$work/example_0.2.0.stbg"
+    godot_run_checked "$log" "$godot" --headless --path "$here/../viewer" --quit-after 5 -- "$work/example_0.3.0.stbg"
     ;;
   *)
     echo "unknown suite '$suite' (smoke, unit, runtime or viewer)" >&2
