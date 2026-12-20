@@ -75,7 +75,7 @@ func test_far_cull_distance_ends_the_last_level() -> void:
 	var errors: Array[String] = []
 	Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors)
 	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
-	check(is_equal_approx(lower.visibility_range_end, 250.0), "last level culled at the distance")
+	check(is_equal_approx(lower.visibility_range_end, Feature.MIN_CULL_M), "a near cull is held back to the minimum")
 
 
 func test_apply_materials_puts_the_named_material_on_each_surface() -> void:
@@ -97,3 +97,9 @@ func test_casts_shadow_only_for_tall_meshes() -> void:
 	small.size = Vector3(1, Feature.SHADOW_MIN_HEIGHT_M * 0.5, 1)
 	check(Feature.casts_shadow(tall), "a tall mesh casts shadows")
 	check(not Feature.casts_shadow(small), "a small plant does not")
+
+
+func test_far_cull_keeps_never_and_holds_the_minimum() -> void:
+	check(is_equal_approx(Feature.far_cull(0.0), 0.0), "never stays never")
+	check(is_equal_approx(Feature.far_cull(180.0), Feature.MIN_CULL_M), "too near is held back")
+	check(is_equal_approx(Feature.far_cull(900.0), 900.0), "far enough is kept")
