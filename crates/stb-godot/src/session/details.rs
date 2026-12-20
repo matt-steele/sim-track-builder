@@ -5,7 +5,10 @@ use stb_core::details::{
     BOUNDARY_WALL_KEY, DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY, SWITCH_OFF, SWITCH_ON,
 };
 
-use stb_core::performance::{OVERRIDE_FIELDS, PERFORMANCE_PRESET_KEY, PRESET_NAMES};
+use stb_core::performance::reserve::budget_summary;
+use stb_core::performance::{
+    DEFAULT_PRESET, OVERRIDE_FIELDS, PERFORMANCE_PRESET_KEY, PRESET_NAMES, PerformanceOverrides,
+};
 
 use super::{Session, describe_error};
 
@@ -121,6 +124,28 @@ impl Session {
                 value: details.get(f.name).unwrap_or_default(),
             })
             .collect()
+    }
+
+    /// What the track may use of the export's budget now: the preset's cap (or the
+    /// track's override of it) less the cars' reserve, as a sentence for the UI.
+    #[must_use]
+    pub fn performance_budget_summary(&self) -> String {
+        // Step 1: the overrides the track holds, read back through the same checks.
+        let details = self.editor.document().details();
+        let mut overrides = PerformanceOverrides::default();
+        for field in &OVERRIDE_FIELDS {
+            let text = details.get(field.name).unwrap_or_default();
+            // why: a value the editor refused is never saved, so a failure is only an empty box.
+            let _ = overrides.set(field.name, &text);
+        }
+        // Step 2: the picked preset, or the default before one is picked.
+        let preset = self.performance_preset();
+        let name = if preset.is_empty() {
+            DEFAULT_PRESET
+        } else {
+            &preset
+        };
+        budget_summary(name, &overrides).unwrap_or_default()
     }
 
     /// The track id and folder the track's last export used, saved with the track

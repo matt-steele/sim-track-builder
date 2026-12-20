@@ -9,9 +9,10 @@ cost nothing to draw, so they are left out of every count but materials.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from stb_plus.core import Node, TrackPackage
+from stb_plus.core import Kn5, Node, TrackPackage
 
 TRIANGLE_CORNERS = 3
 """Indices per triangle in a kn5 mesh's index list."""
@@ -39,11 +40,17 @@ def draws(node: Node) -> bool:
 
 def package_cost(package: TrackPackage) -> PackageCost:
     """The draw cost of `package`, summed over every model it lists."""
+    return kn5_cost((model.file, model.kn5) for model in package.models)
+
+
+def kn5_cost(models: Iterable[tuple[str, Kn5]]) -> PackageCost:
+    """The draw cost of (file, kn5) pairs, summed as `package_cost` does over a package."""
+    models = list(models)
     # Step 1: the meshes that draw, with their model file for naming.
     drawn = [
-        (f"{model.file}/{node.name}", node)
-        for model in package.models
-        for node, _ in model.kn5.root.walk()
+        (f"{file}/{node.name}", node)
+        for file, kn5 in models
+        for node, _ in kn5.root.walk()
         if draws(node)
     ]
     # Step 2: totals, and the largest mesh by vertex count (first one wins a tie).
@@ -56,8 +63,8 @@ def package_cost(package: TrackPackage) -> PackageCost:
     return PackageCost(
         drawn_triangles=triangles,
         draw_calls=len(drawn),
-        materials=sum(len(model.kn5.materials) for model in package.models),
-        texture_bytes=sum(len(t.data) for model in package.models for t in model.kn5.textures),
+        materials=sum(len(kn5.materials) for _, kn5 in models),
+        texture_bytes=sum(len(t.data) for _, kn5 in models for t in kn5.textures),
         mesh_vertices=largest,
         largest_mesh=largest_name,
     )

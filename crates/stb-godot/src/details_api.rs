@@ -77,6 +77,12 @@ impl TrackSession {
         outcome(self.session.set_performance_preset(&name.to_string()))
     }
 
+    /// What the track may use of the export's budget after the cars' reserve, as a sentence.
+    #[func]
+    fn performance_budget_summary(&self) -> GString {
+        GString::from(&self.session.performance_budget_summary())
+    }
+
     /// The custom performance overrides as `{name, label, hint, min, max, value}`.
     /// Set one with `set_track_detail` using its `name`; empty clears it.
     #[func]

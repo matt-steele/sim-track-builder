@@ -13,6 +13,8 @@ const HEADING_TEXT := "Performance"
 ## What the choice does, shown under the picker.
 const NOTE_TEXT := "Low, Medium and High set how much scenery the polished export keeps and how far it is drawn."
 
+## What the track may use after the cars' reserve; the extension writes the sentence.
+var budget_label := Label.new()
 ## The picker; item metadata holds each preset's name.
 var picker := OptionButton.new()
 ## One text box per override, keyed by its save name.
@@ -31,6 +33,8 @@ func _build() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(note)
 	_build_overrides()
+	budget_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(budget_label)
 	_show_current()
 
 
@@ -65,6 +69,7 @@ func preset_at(index: int) -> String:
 ## Selects the item for the session's preset and fills the override boxes from the
 ## session, without sending anything.
 func _show_current() -> void:
+	budget_label.text = session.performance_budget_summary()
 	for row: Dictionary in session.performance_overrides():
 		var edit: LineEdit = override_edits.get(row["name"])
 		if edit != null:

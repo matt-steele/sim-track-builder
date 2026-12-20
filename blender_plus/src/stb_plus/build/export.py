@@ -23,6 +23,7 @@ from stb_plus.build.kn5_road import ROAD_GROUP
 from stb_plus.build.output_check import output_problems
 from stb_plus.build.package_compose import ComposedPackage, compose_package
 from stb_plus.build.plan import BuildPlan
+from stb_plus.build.reduce import Reduction
 from stb_plus.build.road_look import licence_files, wear_report
 from stb_plus.build.terrain_check import terrain_problems, terrain_report
 from stb_plus.core import PackageSource, TrackPackage, load_package, open_source, write_kn5
@@ -164,7 +165,9 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
     problems += terrain_problems(after, plan.terrain is not None)
     cost = package_cost(after)
     problems += budget_problems(cost, preset)
-    budget = budget_report(cost, preset) | size_report(written, composed.trimmed)
+    budget = budget_report(cost, preset) | size_report(
+        written, composed.trimmed, composed.reductions
+    )
     sizes = (len(after.files), len(plan.road))
     edges = len(plan.edges.meshes) if plan.edges else 0
     report = ExportReport(
@@ -175,11 +178,14 @@ def write_package(composed: ComposedPackage, out_root: Path) -> ExportReport:
     return replace(with_dressing_notes(report, plan), wear=wear_report(look), warnings=warnings)
 
 
-def size_report(written: dict[str, bytes], trimmed: int) -> dict[str, Any]:
-    """Each kn5's size in bytes and the texture bytes the trim saved (T-71), for the report."""
+def size_report(
+    written: dict[str, bytes], trimmed: int, reductions: tuple[Reduction, ...] = ()
+) -> dict[str, Any]:
+    """Each kn5's size, the texture bytes the trim saved (T-71) and the cuts made to fit."""
     return {
         "kn5Bytes": {file: len(data) for file, data in written.items()},
         "trimmedTextureBytes": trimmed,
+        "reduced": [cut.as_dict() for cut in reductions],
     }
 
 

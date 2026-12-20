@@ -166,5 +166,7 @@ pub fn parse_preset(text: &str) -> Option<&'static str> {
         .find(|name| name.eq_ignore_ascii_case(wanted))
 }
 
+pub mod reserve;
+
 #[cfg(test)]
 mod tests;

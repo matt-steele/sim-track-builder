@@ -63,3 +63,15 @@ func test_a_refused_override_is_shown_as_the_session_holds_it() -> void:
 	s.set_track_detail("lodScalePct", "150")
 	panel.refresh()
 	check(panel.override_edits["lodScalePct"].text == "150", "refresh did not show the value")
+
+
+func test_the_budget_line_shows_the_tracks_share_and_follows_edits() -> void:
+	var s := Helpers.stadium()
+	var panel := _panel(s, [])
+	check(panel.budget_label.text.contains("The track may use"), "no budget line: %s" % panel.budget_label.text)
+	var first: String = panel.budget_label.text
+	panel.picker.select(0)
+	panel.picker.item_selected.emit(0)
+	check(panel.budget_label.text != first, "the line did not follow the preset")
+	panel.override_edits["maxDrawCalls"].text_submitted.emit("50")
+	check(panel.budget_label.text.contains("all taken by the cars"), "swallowed cap not flagged")
