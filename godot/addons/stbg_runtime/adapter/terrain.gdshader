@@ -108,6 +108,47 @@ float value_noise(vec2 p) {
 			mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
+// Unit gradient at lattice corner `c`, from its hash.
+vec2 corner_gradient(vec2 c) {
+	float angle = hash21(c) * 6.2831853;
+	return vec2(cos(angle), sin(angle));
+}
+
+// Gradient noise about 0.5 (roughly 0.15 to 0.85). Unlike value noise it has no flat plateaus at the
+// lattice corners, so its contours wander instead of running along the cell grid: thresholded at
+// hill scale, value noise leaves long straight edges that read as diagonals in perspective.
+float gradient_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	// Quintic fade: continuous slope and curvature across cell edges, so no creases show either.
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = dot(corner_gradient(i), f);
+	float b = dot(corner_gradient(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+	float c = dot(corner_gradient(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+	float d = dot(corner_gradient(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+	return 0.5 + mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// Large-scale breakup noise in about [0, 1]: three octaves of gradient noise, each turned by
+// BREAKUP_ROTATION and BREAKUP_LACUNARITY finer, over a domain warp of BREAKUP_WARP cells, so no
+// lattice direction survives in the pattern. Used where a threshold turns noise into an edge.
+const mat2 BREAKUP_ROTATION = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+const float BREAKUP_LACUNARITY = 2.17;
+const float BREAKUP_WARP = 0.6;
+const vec3 BREAKUP_WEIGHTS = vec3(0.6, 0.27, 0.13);
+float breakup_noise(vec2 xz, float cell_m) {
+	vec2 p = xz / cell_m;
+	vec2 warp = vec2(gradient_noise(p * 0.5 + 3.1), gradient_noise(p * 0.5 + 11.7)) - 0.5;
+	p += warp * 2.0 * BREAKUP_WARP;
+	float n = gradient_noise(p) * BREAKUP_WEIGHTS.x;
+	p = BREAKUP_ROTATION * p * BREAKUP_LACUNARITY;
+	n += gradient_noise(p) * BREAKUP_WEIGHTS.y;
+	p = BREAKUP_ROTATION * p * BREAKUP_LACUNARITY;
+	n += gradient_noise(p) * BREAKUP_WEIGHTS.z;
+	// Stretch about the mean so the spread matches the value noise this replaced.
+	return clamp(0.5 + (n - 0.5) * 1.4, 0.0, 1.0);
+}
+
 // Signed noise at cells of `cell_m`, faded to 0 where a cell is under a pixel.
 float grain_octave(vec2 xz, float cell_m) {
 	vec2 p = xz / cell_m;
@@ -248,7 +289,7 @@ void fragment() {
 		ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;
 	}
 	// Large patches of lighter and darker ground break up the whole.
-	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
+	float macro = gradient_noise(world_pos.xz / macro_scale_m) * 0.65 + gradient_noise(BREAKUP_ROTATION * world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 	// Fine grain (turf, gravel) where the material asks for it.
 	if (grain_strength > 0.0) {
@@ -256,8 +297,13 @@ void fragment() {
 	}
 	// Rock strata on steep ground: bands in height, warped by noise so they are not ruler-straight.
 	float slope = 1.0 - n.y;
-	float breakup = value_noise(world_pos.xz / rock_breakup_m) * 0.7 + value_noise(world_pos.xz / (rock_breakup_m * 0.27)) * 0.3;
-	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (breakup - 0.5) * 2.0 * rock_breakup);
+	// The noise moves the edge by at most `rock_breakup`, so ground flatter than that never shows rock
+	// and skips the noise (most open ground: slope is smooth, so neighbouring pixels branch together).
+	float rock = 0.0;
+	if (slope + rock_breakup > rock_slope_start) {
+		float breakup = breakup_noise(world_pos.xz, rock_breakup_m);
+		rock = smoothstep(rock_slope_start, rock_slope_end, slope + (breakup - 0.5) * 2.0 * rock_breakup);
+	}
 	// Strata detail (banding and fine grain) only where rock shows and the ground is near enough to see it;
 	// far rock takes the mean colour, which saves four noise calls per pixel over most of the aerial view.
 	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, 0.5);
