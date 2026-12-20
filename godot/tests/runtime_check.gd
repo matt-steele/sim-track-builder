@@ -53,6 +53,8 @@ static func check_package(folder: String) -> Array[String]:
 	for key: String in want:
 		if loaded["stats"].get(key) != want[key]:
 			problems.append("%s: loaded %s, manifest says %s" % [key, loaded["stats"].get(key), want[key]])
+	# The scene must fit the default tier's triangle, draw call and material budget (STBG-21).
+	problems.append_array(Runtime.budget_problems(loaded))
 	loaded["root"].free()
 	return problems
 
