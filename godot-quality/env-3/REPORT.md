@@ -1,6 +1,6 @@
 # env-3 Forest report (thread 1, v001 to v008)
 ## State
-Track: Hollow Pines Circuit, 3.55 km closed, built by `vNNN/source/build.py` (numpy, scipy). Latest: v009 (data-only perf pass, see v009/NOTES.md; awaiting review of v008/v009). Godot code on env-3 equals overnight/common; all runtime changes go to common (own worktree: `git worktree add /tmp/common_wt overnight/common`).
+Track: Hollow Pines Circuit, 3.55 km closed, built by `vNNN/source/build.py` (numpy, scipy). Latest: v010 (aerial fog fix; see v010/NOTES.md). Godot code on env-3 equals overnight/common; all runtime changes go to common (own worktree: `git worktree add /tmp/common_wt overnight/common`).
 ## What was fixed (shared, on common)
 - White trees: instance sets never received manifest materials (InstanceFeature.apply_materials).
 - foliage_card shader and adapter (wind, tone variation, translucency); moved into addons/stbg_runtime/adapter so the viewer can load it.
