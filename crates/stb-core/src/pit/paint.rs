@@ -3,7 +3,7 @@
 //! export turns them into visual-only meshes and the 3D preview draws the same quads.
 
 use super::box_layout::column_share;
-use super::markings::PitMarkings;
+use super::markings::{LIMIT_LINE_LENGTH_M, PitMarkings};
 use super::shape::{PitPart, PitShape};
 use super::spec::PitLaneSpec;
 use crate::math::{UP, Vec3};
@@ -113,6 +113,22 @@ fn lane_line(
         .collect()
 }
 
+/// The stripe across the whole lane at distance `s`, `length_m` along it: the line that
+/// marks an end of the speed limit zone. Each end of the stripe takes its own frame's
+/// width, so it spans the lane edge to edge.
+fn cross_line(lane: &Centreline, s: f64, length_m: f64) -> PaintQuad {
+    let (back, front) = (
+        lane.sample_at(s - length_m / 2.0),
+        lane.sample_at(s + length_m / 2.0),
+    );
+    [
+        on_surface(&back, back.half_width_left),
+        on_surface(&back, -back.half_width_right),
+        on_surface(&front, -front.half_width_right),
+        on_surface(&front, front.half_width_left),
+    ]
+}
+
 /// The four quads outlining the pit box at distance `s` along the lane: a stripe down each
 /// long side and one across each end, `line_m` wide, the box `length_m` along the lane by
 /// `width_m` across, centred on the car's spot `across_m` left of the lane's centre.
@@ -178,6 +194,12 @@ pub fn pit_paint(spec: &PitLaneSpec, shape: &PitShape, lane: &Centreline) -> Pit
             ));
         }
     }
+    // A white line across the lane at each end of the speed limit zone (T-283). It is
+    // measured along the built lane, so it follows edits and a reversed track.
+    let (from_s, to_s) = shape.limiter;
+    paint
+        .white
+        .extend([from_s, to_s].map(|s| cross_line(lane, s, LIMIT_LINE_LENGTH_M)));
     paint
 }
 

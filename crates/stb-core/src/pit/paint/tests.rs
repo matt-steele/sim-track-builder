@@ -1,5 +1,6 @@
 //! Unit tests for the pit lane's paint geometry.
 use super::*;
+use crate::pit::markings::LIMIT_LINE_LENGTH_M;
 use crate::pit::test_support::{ROAD_WIDTH_M, STRAIGHT_M, ids, stadium};
 use crate::pit::{PIT_LIFT_M, Side, build_pit, pit_lane_scene};
 
@@ -17,6 +18,9 @@ fn paint_of(edit: impl FnOnce(&mut PitLaneSpec)) -> (PitLaneSpec, PitPaint) {
     (spec, scene.paint)
 }
 
+/// The two white lines across the lane at the ends of the speed limit zone.
+const LIMIT_LINES: usize = 2;
+
 /// The plan y (north) of a quad's first corner; the stadium's straight runs along +x.
 fn y_of(quad: &PaintQuad) -> f64 {
     -quad[0].z
@@ -29,7 +33,7 @@ fn a_new_lane_paints_a_yellow_hot_lane_line_and_white_for_the_rest() {
     assert!(paint.yellow.len() > 100);
     assert_eq!(
         paint.white.len(),
-        paint.yellow.len() + 4 * spec.boxes.count.min(paint.white.len())
+        paint.yellow.len() + 4 * spec.boxes.count.min(paint.white.len()) + LIMIT_LINES
     );
     assert!(!paint.is_empty());
     assert_eq!(paint.of(Paint::Yellow).len(), paint.yellow.len());
@@ -77,7 +81,7 @@ fn zero_lane_widths_leave_those_lines_out() {
     // Only the boxes' outlines remain white.
     assert_eq!(
         no_second.white.len(),
-        4 * spec.boxes.count.min(no_second.white.len() / 4)
+        4 * spec.boxes.count.min(no_second.white.len() / 4) + LIMIT_LINES
     );
 }
 
@@ -90,7 +94,7 @@ fn a_line_that_would_leave_the_lane_is_not_painted() {
     assert!(paint.yellow.is_empty());
     assert!(paint.white.iter().all(|q| q.len() == 4));
     // The boxes' outlines are still there: 4 stripes each.
-    assert!(!paint.white.is_empty() && paint.white.len() % 4 == 0);
+    assert!(paint.white.len() > LIMIT_LINES && (paint.white.len() - LIMIT_LINES).is_multiple_of(4));
 }
 
 #[test]
@@ -99,8 +103,8 @@ fn box_outlines_have_four_stripes_round_the_cars_spot() {
         s.markings.hot_lane_m = 0.0;
         s.markings.secondary_lane_m = 0.0;
     });
-    assert_eq!(paint.white.len() % 4, 0);
-    assert!(paint.white.len() / 4 >= 1);
+    assert_eq!((paint.white.len() - LIMIT_LINES) % 4, 0);
+    assert!((paint.white.len() - LIMIT_LINES) / 4 >= 1);
     // The first box's stripes lie within its length and width of its spot, which is on
     // the garage (left) side: 0.5 of the 5 m half width.
     let shape = build_pit(&spec, &ids(), &stadium()).unwrap();
@@ -125,7 +129,28 @@ fn box_outlines_are_left_out_without_a_box_size() {
         s.markings.secondary_lane_m = 0.0;
         s.markings.box_width_m = 0.0;
     });
-    assert!(paint.is_empty());
+    // Only the two speed limit lines remain.
+    assert_eq!(paint.white.len(), LIMIT_LINES);
+}
+
+#[test]
+fn a_white_line_crosses_the_lane_at_each_end_of_the_speed_limit_zone() {
+    let (_, paint) = paint_of(|_| {});
+    let lines = &paint.white[paint.white.len() - LIMIT_LINES..];
+    for line in lines {
+        // It spans the lane edge to edge and is the set length along it.
+        let across = (line[0] - line[1]).length();
+        assert!((across - 10.0).abs() < 0.5, "{across}");
+        let along = (line[1].x - line[2].x).abs();
+        assert!((along - LIMIT_LINE_LENGTH_M).abs() < 0.05, "{along}");
+    }
+    assert!(lines[0][0].x < lines[1][0].x);
+}
+
+#[test]
+fn no_markings_paint_no_speed_limit_lines() {
+    let (_, paint) = paint_of(|s| s.markings.line_width_m = 0.0);
+    assert!(paint.white.is_empty());
 }
 
 #[test]
