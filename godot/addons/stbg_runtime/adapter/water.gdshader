@@ -11,6 +11,8 @@ uniform float wave_length_m = 14.0;
 uniform float wave_speed = 0.8;
 uniform float roughness_value = 0.06;
 uniform float foam_width_m = 0.6;
+uniform float normal_strength = 1.2;
+uniform float sun_glitter = 1.0;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
 // Height of one travelling wave at world position `p`, direction `dir`, and its slope.
@@ -24,25 +26,28 @@ vec3 wave(vec2 p, vec2 dir, float length_m, float amp, float t) {
 
 // Sum of three waves: x is the height, yz the slope along world x and z.
 vec3 waves(vec2 p, float t) {
+	vec3 d = wave(p, normalize(vec2(0.2, -1.0)), wave_length_m * 0.11, wave_height_m * 0.12, t);
+	vec3 e = wave(p, normalize(vec2(-0.9, -0.3)), wave_length_m * 0.06, wave_height_m * 0.07, t);
 	vec3 a = wave(p, normalize(vec2(1.0, 0.3)), wave_length_m, wave_height_m, t);
 	vec3 b = wave(p, normalize(vec2(-0.4, 1.0)), wave_length_m * 0.55, wave_height_m * 0.5, t);
 	vec3 c = wave(p, normalize(vec2(0.7, -0.8)), wave_length_m * 0.23, wave_height_m * 0.25, t);
-	return a + b + c;
+	return a + b + c + d + e;
 }
 
 varying vec3 world_pos;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += waves(world_pos.xz, TIME).x;
+	// The surface stays flat: the waves live in the normals, which cost nothing and do not alias
+	// on the coarse mesh.
 }
 
 void fragment() {
 	// Normal from the wave slopes.
 	vec3 w = waves(world_pos.xz, TIME);
 	// Small waves flatten with distance so far water does not shimmer.
-	w.yz *= 1.0 - smoothstep(60.0, 400.0, length(VERTEX));
-	vec3 n_world = normalize(vec3(-w.y, 1.0, -w.z));
+	w.yz *= 1.0 - smoothstep(40.0, 300.0, length(VERTEX));
+	vec3 n_world = normalize(vec3(-w.y * normal_strength, 1.0, -w.z * normal_strength));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 	// Depth of water below the surface along the view ray.
 	float scene_depth = texture(depth_texture, SCREEN_UV).x;
@@ -56,7 +61,10 @@ void fragment() {
 	float foam = 1.0 - smoothstep(0.0, foam_width_m, water_depth);
 	ALBEDO = mix(tint, vec3(0.9), foam * 0.6);
 	ALPHA = clamp(mix(0.35, 0.97, depth_mix) + foam * 0.4, 0.0, 1.0);
-	ROUGHNESS = mix(roughness_value, 0.6, foam);
+	// Crests catch a little foam; the sun glitters on the small waves.
+	float crest = smoothstep(wave_height_m * 1.3, wave_height_m * 1.9, w.x);
+	ALBEDO = mix(ALBEDO, vec3(0.95), crest * 0.3);
+	ROUGHNESS = mix(roughness_value, 0.6, max(foam, crest * 0.5)) / max(sun_glitter, 0.1);
 	METALLIC = 0.0;
-	SPECULAR = 0.6;
+	SPECULAR = 0.4;
 }

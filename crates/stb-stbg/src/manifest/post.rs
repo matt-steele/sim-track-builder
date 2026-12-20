@@ -156,6 +156,12 @@ pub struct Water {
     /// Wave travel speed multiplier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wave_speed: Option<f64>,
+    /// Wave normal strength multiplier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub normal_strength: Option<f64>,
+    /// Sun glitter multiplier (higher is sharper highlights).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_glitter: Option<f64>,
     /// Width of the shore foam, metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub foam_width_m: Option<f64>,
