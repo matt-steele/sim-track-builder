@@ -653,6 +653,63 @@
             "sdfgi",
             "voxelgi"
           ]
+        },
+        "post": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tonemap": {
+              "enum": [
+                "linear",
+                "reinhard",
+                "filmic",
+                "aces",
+                "agx"
+              ]
+            },
+            "tonemap_white": {
+              "type": "number"
+            },
+            "sun_energy": {
+              "type": "number"
+            },
+            "ambient_energy": {
+              "type": "number"
+            },
+            "shadow_distance_m": {
+              "type": "number"
+            },
+            "ssao_intensity": {
+              "type": "number"
+            },
+            "ssao_radius_m": {
+              "type": "number"
+            },
+            "glow_intensity": {
+              "type": "number"
+            },
+            "glow_threshold": {
+              "type": "number"
+            },
+            "ssr": {
+              "type": "boolean"
+            },
+            "volumetric_fog_density": {
+              "type": "number"
+            },
+            "fog_aerial_perspective": {
+              "type": "number"
+            },
+            "brightness": {
+              "type": "number"
+            },
+            "contrast": {
+              "type": "number"
+            },
+            "saturation": {
+              "type": "number"
+            }
+          }
         }
       },
       "required": [
