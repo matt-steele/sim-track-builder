@@ -33,6 +33,7 @@ func test_apply_passes_sets_glow_and_fog_and_skips_unsupported_passes() -> void:
 	check(environment.glow_enabled and is_equal_approx(environment.glow_intensity, 0.8), "glow")
 	check(is_equal_approx(environment.glow_hdr_threshold, 1.4), "glow threshold")
 	check(is_equal_approx(environment.fog_aerial_perspective, 0.5), "aerial perspective")
+	check(is_equal_approx(environment.fog_sky_affect, PostLook.DEFAULT_FOG_SKY_AFFECT), "fog leaves most of the sky alone")
 	check(is_equal_approx(environment.ambient_light_energy, 0.7), "ambient")
 	# SSAO, SSR and volumetric fog follow the renderer.
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
@@ -74,21 +75,35 @@ func test_apply_server_quality_accepts_every_quality_name() -> void:
 	check(true, "no error from the rendering server")
 
 
-func test_apply_colours_sets_the_procedural_sky_and_sun_colours() -> void:
+func test_apply_colours_switches_to_the_sky_shader_and_sets_sun_colour() -> void:
 	var environment := Environment.new()
 	environment.sky = Sky.new()
 	environment.sky.sky_material = ProceduralSkyMaterial.new()
 	var sun := DirectionalLight3D.new()
-	PostLook.apply_colours(environment, sun, {"sky_top_color": [0.1, 0.5, 0.9], "sun_color": [1.0, 0.8, 0.6], "ground_horizon_color": [0.2, 0.4, 0.5]})
-	var sky: ProceduralSkyMaterial = environment.sky.sky_material
-	check(sky.sky_top_color.is_equal_approx(Color(0.1, 0.5, 0.9)), "sky top")
-	check(sky.ground_bottom_color.is_equal_approx(Color(0.2, 0.4, 0.5)), "ground colours")
+	PostLook.apply_colours(environment, sun, {"sky_top_color": [0.1, 0.5, 0.9], "sun_color": [1.0, 0.8, 0.6], "ground_horizon_color": [0.2, 0.4, 0.5], "sky_cloud_cover": 0.7})
+	var sky: ShaderMaterial = environment.sky.sky_material
+	check(sky.get_shader_parameter("sky_top_colour").is_equal_approx(Color(0.1, 0.5, 0.9)), "sky top")
+	check(sky.get_shader_parameter("ground_colour").is_equal_approx(Color(0.2, 0.4, 0.5)), "ground colour")
+	check(is_equal_approx(sky.get_shader_parameter("cloud_cover"), 0.7), "cloud cover")
 	check(sun.light_color.is_equal_approx(Color(1.0, 0.8, 0.6)), "sun colour")
-	# Without keys nothing changes, and a panorama sky is left alone.
-	var before := sky.sky_horizon_color
-	PostLook.apply_colours(environment, sun, {})
-	check(sky.sky_horizon_color == before, "unset keys keep the colours")
-	environment.sky.sky_material = PanoramaSkyMaterial.new()
-	PostLook.apply_colours(environment, sun, {"sky_top_color": [1, 0, 0]})
-	check(environment.sky.sky_material is PanoramaSkyMaterial, "panorama untouched")
 	sun.free()
+
+
+func test_apply_colours_without_sky_keys_leaves_any_sky_alone() -> void:
+	var environment := Environment.new()
+	environment.sky = Sky.new()
+	environment.sky.sky_material = PanoramaSkyMaterial.new()
+	var sun := DirectionalLight3D.new()
+	PostLook.apply_colours(environment, sun, {})
+	check(environment.sky.sky_material is PanoramaSkyMaterial, "panorama untouched")
+	PostLook.apply_colours(environment, sun, {"sky_top_color": [1, 0, 0]})
+	check(environment.sky.sky_material is ShaderMaterial, "a sky colour replaces the panorama")
+	sun.free()
+
+
+func test_make_sky_material_seeds_from_a_procedural_sky() -> void:
+	var previous := ProceduralSkyMaterial.new()
+	previous.sky_horizon_color = Color(0.3, 0.4, 0.5)
+	var material := PostLook.make_sky_material(previous, {"sun_disc_deg": 2.0})
+	check(material.get_shader_parameter("sky_horizon_colour").is_equal_approx(Color(0.3, 0.4, 0.5)), "seeded")
+	check(is_equal_approx(material.get_shader_parameter("sun_disc_deg"), 2.0), "disc size")
