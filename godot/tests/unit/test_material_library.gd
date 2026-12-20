@@ -52,3 +52,15 @@ func test_build_gives_a_decal_id_the_blended_decal_material() -> void:
 	check(built["road_decal"] is StandardMaterial3D, "decal is a standard material")
 	check(built["road_decal"].transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "blended")
 	Builder.remove_tree(SCRATCH)
+
+
+func test_ground_shader_classes_get_a_tile_size_unless_they_have_one() -> void:
+	var entry := {"class": "terrain", "params": {"roughness": 1.0}}
+	var params: Dictionary = Library._with_ground_shader(entry, ["terrain"])
+	check(params.has("tile_m") and is_equal_approx(params["tile_m"], Library.GROUND_TILE_M), "tile size added")
+	check(not entry["params"].has("tile_m"), "the manifest entry is untouched")
+	check(not Library._with_ground_shader(entry, ["grass"]).has("tile_m"), "other classes are left alone")
+	var own := {"class": "terrain", "params": {"tile_m": 3.0}}
+	check(is_equal_approx(Library._with_ground_shader(own, ["terrain"])["tile_m"], 3.0), "an own tile size stays")
+	var card := {"class": "terrain", "params": {"alpha_cutoff": 0.5}}
+	check(not Library._with_ground_shader(card, ["terrain"]).has("tile_m"), "cut-out cards keep their material")
