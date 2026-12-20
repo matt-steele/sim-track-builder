@@ -10,8 +10,6 @@ use serde::{Deserialize, Serialize};
 use super::nudge::{NO_NUDGES, Nudge, Nudges, all_none};
 use super::sizes::{
     DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_SLOT_LENGTH_M, DEFAULT_SLOT_WIDTH_M,
-    MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_SLOT_LENGTH_M, MAX_SLOT_WIDTH_M, MIN_BOX_LENGTH_M,
-    MIN_BOX_WIDTH_M, MIN_SLOT_LENGTH_M, MIN_SLOT_WIDTH_M,
 };
 use crate::pit::Side;
 
@@ -198,7 +196,12 @@ impl Default for GridShape {
 }
 
 /// `value` when it is a number from `min` to `max`, else the error naming `field`.
-fn in_range(field: &'static str, value: f64, min: f64, max: f64) -> Result<(), GridError> {
+pub(super) fn in_range(
+    field: &'static str,
+    value: f64,
+    min: f64,
+    max: f64,
+) -> Result<(), GridError> {
     // NaN fails the range test too.
     if (min..=max).contains(&value) {
         Ok(())
@@ -242,31 +245,7 @@ impl GridShape {
             MIN_PIT_FIRST_M,
             MAX_PIT_FIRST_M,
         )?;
-        in_range(
-            "slotLengthM",
-            self.slot_length_m,
-            MIN_SLOT_LENGTH_M,
-            MAX_SLOT_LENGTH_M,
-        )?;
-        in_range(
-            "slotWidthM",
-            self.slot_width_m,
-            MIN_SLOT_WIDTH_M,
-            MAX_SLOT_WIDTH_M,
-        )?;
-        in_range(
-            "boxLengthM",
-            self.box_length_m,
-            MIN_BOX_LENGTH_M,
-            MAX_BOX_LENGTH_M,
-        )?;
-        in_range(
-            "boxWidthM",
-            self.box_width_m,
-            MIN_BOX_WIDTH_M,
-            MAX_BOX_WIDTH_M,
-        )?;
-        self.check_overlaps()?;
+        self.check_sizes()?;
         self.slot_nudges
             .iter()
             .chain(&self.box_nudges)

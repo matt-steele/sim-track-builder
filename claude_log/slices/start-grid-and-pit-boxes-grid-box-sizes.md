@@ -2,7 +2,7 @@
 
 **Done when:** Grid slot length and width (and the beside-road pit box size) are saved, editable on the Grid card and drawn from the saved sizes; a row spacing shorter than the slot length or a column gap narrower than the slot width is refused with a sentence; a default grid exports and draws unchanged (T-281)
 
-**Status:** merged (PR to follow)
+**Status:** merged (PR #538)
 
 ## What exists now
 

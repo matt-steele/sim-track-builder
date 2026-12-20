@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::grid::{MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_SLOT_LENGTH_M, MAX_SLOT_WIDTH_M};
 
 #[test]
 fn the_default_design_checks_and_matches_the_old_grid() {

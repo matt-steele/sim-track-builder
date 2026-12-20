@@ -45,6 +45,12 @@ pub(super) fn take_grid(extras: &mut Map<String, Value>) -> GridDesign {
     let read = extras
         .get(GRID_FIELD)
         .and_then(|v| serde_json::from_value::<GridDesign>(v.clone()).ok())
+        // A save from before box sizes existed may have spacings tighter than the
+        // default sizes: shrink the sizes to fit rather than drop the design (T-281).
+        .map(|mut design| {
+            design.shape = design.shape.fitted_to_spacings();
+            design
+        })
         .filter(|design| design.check().is_ok());
     match read {
         Some(design) => {

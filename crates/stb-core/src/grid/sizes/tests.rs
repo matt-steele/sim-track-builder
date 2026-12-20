@@ -1,6 +1,7 @@
 //! Tests for the box sizes and their overlap checks.
 
 use super::*;
+use crate::grid::{MIN_COLUMN_GAP_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M};
 
 #[test]
 fn the_defaults_do_not_overlap() {
@@ -51,4 +52,28 @@ fn boxes_exactly_as_long_as_their_spacing_fit() {
         ..GridShape::default()
     };
     assert_eq!(shape.check_overlaps(), Ok(()));
+}
+
+#[test]
+fn the_smallest_spacings_hold_the_smallest_sizes() {
+    // Pins the limits: a fitted size is never below its own minimum.
+    const { assert!(MIN_SLOT_LENGTH_M <= MIN_ROW_GAP_M) };
+    const { assert!(MIN_SLOT_WIDTH_M <= MIN_COLUMN_GAP_M) };
+    const { assert!(MIN_BOX_LENGTH_M <= MIN_PIT_SPACING_M) };
+}
+
+#[test]
+fn fitting_shrinks_only_the_sizes_that_overlap() {
+    let tight = GridShape {
+        row_gap_m: MIN_ROW_GAP_M,
+        column_gap_m: MIN_COLUMN_GAP_M,
+        pit_spacing_m: MIN_PIT_SPACING_M,
+        ..GridShape::default()
+    }
+    .fitted_to_spacings();
+    assert_eq!(tight.check(), Ok(()));
+    assert_eq!(tight.box_length_m, MIN_PIT_SPACING_M);
+    assert_eq!(tight.slot_width_m, MIN_COLUMN_GAP_M);
+    let roomy = GridShape::default();
+    assert_eq!(roomy.fitted_to_spacings(), roomy);
 }
