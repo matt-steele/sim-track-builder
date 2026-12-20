@@ -27,7 +27,8 @@ def add_choice_arguments(parser: argparse.ArgumentParser) -> None:
     )  # fmt: skip
     parser.add_argument(
         "--preset", choices=lists.presets,
-        help=f"LOD distances and budgets (default: {lists.default_preset})",
+        help="LOD distances and budgets (default: the track's saved preset, else "
+        f"{lists.default_preset})",
     )  # fmt: skip
     parser.add_argument(
         "--skip", action="append", default=[], metavar="STAGE",

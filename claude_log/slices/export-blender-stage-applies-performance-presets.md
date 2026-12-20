@@ -2,7 +2,7 @@
 
 **Done when:** The Blender stage reads performancePreset from the packet's save and applies it, and the editor offers custom overrides with a fixed full-grid car reserve per preset
 
-**Status:** in review (one PR)
+**Status:** merged (PR #537)
 
 ## What exists now
 

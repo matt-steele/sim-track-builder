@@ -107,4 +107,22 @@ def resolve_preset(presets: PresetSet, document: dict[str, Any], chosen: str | N
     saved = details if isinstance(details, dict) else {}
     name = chosen or saved.get(PRESET_KEY) or None
     # Step 2: the named preset with the track's overrides on it.
-    return with_overrides(presets.get(name), parse_overrides(saved.get(OVERRIDES_KEY)))
+    preset = presets.get(name)
+    overrides = parse_overrides(saved.get(OVERRIDES_KEY))
+    _check_reserve(preset, overrides)
+    return with_overrides(preset, overrides)
+
+
+def _check_reserve(preset: Preset, overrides: Overrides) -> None:
+    """Raises PresetError for a cap that the preset's car reserve would swallow whole."""
+    reserve = preset.car_reserve
+    for label, cap, held in (
+        ("maxTriangles", overrides.max_triangles, reserve.drawn_triangles),
+        ("maxDrawCalls", overrides.max_draw_calls, reserve.draw_calls),
+        ("maxMaterials", overrides.max_materials, reserve.materials),
+    ):
+        if cap is not None and cap <= held:
+            raise PresetError(
+                f"{OVERRIDES_KEY}: {label} {cap:,} leaves nothing for the track: the "
+                f"{preset.name} preset holds back {held:,} for the cars of a full grid"
+            )

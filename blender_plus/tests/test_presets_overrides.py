@@ -93,3 +93,21 @@ def test_the_override_names_are_the_editors():
         "scatterDensityPct",
         "lodScalePct",
     }
+
+
+@pytest.mark.parametrize(
+    ("name", "reserve"),
+    [("maxTriangles", 400_000), ("maxDrawCalls", 200), ("maxMaterials", 16)],
+)
+def test_a_cap_at_or_below_the_car_reserve_is_refused_naming_it(name, reserve):
+    for cap in (reserve, reserve - 1):
+        doc = document(**{OVERRIDES_KEY: {name: cap}})
+        with pytest.raises(PresetError, match=f"holds back {reserve:,}"):
+            resolve_preset(load_presets(), doc, "high")
+    # One above the reserve leaves the track a budget of 1.
+    ok = resolve_preset(load_presets(), document(**{OVERRIDES_KEY: {name: reserve + 1}}), "high")
+    assert 1 in (
+        ok.track_budgets.drawn_triangles,
+        ok.track_budgets.draw_calls,
+        ok.track_budgets.materials,
+    )
