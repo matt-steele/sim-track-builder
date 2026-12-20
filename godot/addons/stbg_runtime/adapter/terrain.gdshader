@@ -25,8 +25,8 @@ uniform vec4 rock_colour_b : source_color = vec4(0.72, 0.52, 0.36, 1.0);
 uniform float macro_scale_m = 140.0;
 uniform float macro_strength = 0.25;
 // Horizon fade: distance range and colour it blends toward, and how much at most.
-uniform float horizon_start_m = 600.0;
-uniform float horizon_end_m = 2500.0;
+uniform float horizon_start_m = 200.0;
+uniform float horizon_end_m = 1200.0;
 uniform vec4 horizon_colour : source_color = vec4(0.78, 0.66, 0.52, 1.0);
 uniform float horizon_strength = 0.5;
 uniform float roughness_value = 0.92;
@@ -58,6 +58,9 @@ float value_noise(vec2 p) {
 // Domain warp strength (in tiles) and the rotation per scale that break up a visible tiling grid.
 const float WARP_TILES = 0.35;
 const float WARP_SCALE = 0.37;
+// Repeat breaker: noise period in near tiles (not a whole number) and its brightness swing.
+const float REPEAT_BREAK_TILES = 2.3;
+const float REPEAT_BREAK_STRENGTH = 0.3;
 
 // Triplanar sample of the ground texture at a tile size, blended by the normal. The texture
 // coordinates are rotated by `angle` and warped by low-frequency noise so no grid shows from altitude.
@@ -88,6 +91,8 @@ void fragment() {
 	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0) : vec3(0.0);
 	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9) : vec3(0.0);
 	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
+	// Brightness drift at a scale unrelated to the tile, so the near tile's repeat does not read as stamps.
+	ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;
 	// Large patches of lighter and darker ground break up the whole.
 	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
