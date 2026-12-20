@@ -33,7 +33,7 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 	var origin: Vector3 = world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
 	var node := Node3D.new()
 	node.name = GRASS_NODE_NAME
-	var tiers := _add_tiers(node, maps, terrain, origin, vegetation["grass"].get("look", {}))
+	var tiers := _add_tiers(node, maps, terrain, origin)
 	root.add_child(node)
 	var total := 0
 	for count: int in tiers.values():
@@ -42,9 +42,9 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 
 
 ## Builds one node per tier under `node`; returns tier name to instance count.
-static func _add_tiers(node: Node3D, maps: Dictionary, terrain: Dictionary, origin: Vector3, look: Dictionary) -> Dictionary:
+static func _add_tiers(node: Node3D, maps: Dictionary, terrain: Dictionary, origin: Vector3) -> Dictionary:
 	var counts := {}
-	var material := GrassAdapter.make_grass_material(look)
+	var material := GrassAdapter.make_grass_material()
 	var width := int(terrain["size"][0])
 	var rows := int(terrain["size"][1])
 	for tier in GrassTiers.TIERS:
