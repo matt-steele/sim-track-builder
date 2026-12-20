@@ -64,12 +64,16 @@ const float REPEAT_BREAK_STRENGTH = 0.3;
 
 // Triplanar sample of the ground texture at a tile size, blended by the normal. The texture
 // coordinates are rotated by `angle` and warped by low-frequency noise so no grid shows from altitude.
-vec3 triplanar(vec3 p, vec3 n, float size_m, float angle) {
+vec3 triplanar(vec3 p, vec3 n, float size_m, float angle, float warp_tiles) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z + 0.0001);
 	mat2 rot = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
-	vec2 warp = vec2(value_noise(p.xz * WARP_SCALE / size_m), value_noise(p.xz * WARP_SCALE / size_m + 17.3)) - 0.5;
-	vec2 off = warp * WARP_TILES * 2.0;
+	// The warp noise is skipped when a scale asks for none (the far scale, where it is invisible).
+	vec2 off = vec2(0.0);
+	if (warp_tiles > 0.0) {
+		vec2 warp = vec2(value_noise(p.xz * WARP_SCALE / size_m), value_noise(p.xz * WARP_SCALE / size_m + 17.3)) - 0.5;
+		off = warp * warp_tiles * 2.0;
+	}
 	vec3 x = texture(albedo_tex, rot * (p.zy / size_m) + off).rgb;
 	vec3 y = texture(albedo_tex, rot * (p.xz / size_m) + off).rgb;
 	vec3 z = texture(albedo_tex, rot * (p.xy / size_m) + off).rgb;
@@ -88,8 +92,8 @@ void fragment() {
 	float far_mix = smoothstep(detail_fade_start_m, detail_fade_end_m, dist);
 	// Each triplanar is three texture reads, so only the scales that show are sampled (distance is smooth,
 	// so neighbouring pixels branch together).
-	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0) : vec3(0.0);
-	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9) : vec3(0.0);
+	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0, WARP_TILES) : vec3(0.0);
+	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9, 0.0) : vec3(0.0);
 	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
 	// Brightness drift at a scale unrelated to the tile, so the near tile's repeat does not read as stamps.
 	if (far_mix < 1.0) {
