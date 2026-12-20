@@ -12,9 +12,9 @@ const MANIFEST_FILE := "manifest.json"
 const FORMAT_NAME := "stbg"
 ## Newest format version this runtime reads. Another major version, or a newer minor
 ## version, is refused; every older minor version of this major is read.
-const SUPPORTED_FORMAT := "0.2.0"
+const SUPPORTED_FORMAT := "0.3.0"
 ## Version of this runtime add-on, compared with a package's `min_runtime_version`.
-const RUNTIME_VERSION := "0.2.0"
+const RUNTIME_VERSION := "0.3.0"
 ## Top-level manifest keys the loader reads without a check of its own.
 const REQUIRED_KEYS: Array[String] = [
 	"format_version", "min_runtime_version", "track", "world", "chunks", "surfaces",

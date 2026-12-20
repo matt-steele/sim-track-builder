@@ -135,6 +135,8 @@ fn look_settings_come_from_the_track_file_extras_only_when_an_object() {
     editor.open(doc, 0).unwrap();
     assert_eq!(look(&editor), Some(json!({"post": {"tonemap": "agx"}})));
     save["scenario"]["look"] = json!("not an object");
-    editor.open(crate::editor::open_file(&save.to_string()).unwrap(), 0).unwrap();
+    editor
+        .open(crate::editor::open_file(&save.to_string()).unwrap(), 0)
+        .unwrap();
     assert!(look(&editor).is_none());
 }

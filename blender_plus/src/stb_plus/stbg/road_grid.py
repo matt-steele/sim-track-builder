@@ -1,4 +1,4 @@
-"""The road surface grid in track space (STBG-FR-25, `docs/stbg/0.2.0/FORMAT.md`).
+"""The road surface grid in track space (STBG-FR-25, `docs/stbg/0.3.0/FORMAT.md`).
 
 Cell `(c, r)` sits `s = c * along` metres down the racing line and `t = across_min + r *
 across` metres to its right (`forward x up`). It holds the road's height above the racing

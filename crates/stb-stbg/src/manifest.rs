@@ -1,4 +1,4 @@
-//! The `.stbg` manifest as typed data, mirroring `docs/stbg/0.2.0/manifest.schema.json`.
+//! The `.stbg` manifest as typed data, mirroring `docs/stbg/0.3.0/manifest.schema.json`.
 //!
 //! Every struct refuses unknown fields, so a misspelt key fails to parse with the key named
 //! (STBG-FR-8). Rules a schema cannot express live in [`crate::check`].

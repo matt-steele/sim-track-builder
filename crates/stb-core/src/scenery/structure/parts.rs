@@ -6,6 +6,7 @@ mod small;
 use super::{Structure, StructureKind};
 use crate::math::Vec3;
 use crate::pit::{Beam, Part};
+use crate::scenery::library::{LOW_LOD_TAG, Lod};
 
 /// Tiers of a grandstand: each is taller than the one in front of it.
 pub const GRANDSTAND_TIERS: usize = 3;
@@ -95,20 +96,47 @@ fn box_count(kind: StructureKind) -> usize {
 /// boxes: `STRUCT_<kind>_<id>_<n>`. The kind is the tag the Blender stage reads.
 #[must_use]
 pub fn structure_mesh_names(s: &Structure) -> Vec<String> {
-    (1..=box_count(s.kind))
-        .map(|n| format!("{STRUCTURE_MESH_PREFIX}{}_{}_{n}", s.kind.name(), s.id))
-        .collect()
+    structure_mesh_names_lod(s, Lod::High)
+}
+
+/// The names of the meshes of `s`'s `lod` variant: the high one as
+/// [`structure_mesh_names`], the low one `STRUCT_<kind>_<id>_lod1_1`.
+#[must_use]
+pub fn structure_mesh_names_lod(s: &Structure, lod: Lod) -> Vec<String> {
+    let stem = format!("{STRUCTURE_MESH_PREFIX}{}_{}", s.kind.name(), s.id);
+    match lod {
+        Lod::High => (1..=box_count(s.kind))
+            .map(|n| format!("{stem}_{n}"))
+            .collect(),
+        Lod::Low => vec![format!("{stem}_{LOW_LOD_TAG}_1")],
+    }
 }
 
 /// `s` as boxes in world space with its base at height `base_m`. Each is a two-section
 /// [`Beam`] running back through the structure, drawn only (no collision).
 #[must_use]
 pub fn structure_beams(s: &Structure, base_m: f64) -> Vec<Beam> {
+    structure_beams_lod(s, base_m, Lod::High)
+}
+
+/// The boxes of `s`'s `lod` variant: the high one is [`structure_beams`], the low one a
+/// single box round the whole footprint and height.
+#[must_use]
+pub fn structure_beams_lod(s: &Structure, base_m: f64, lod: Lod) -> Vec<Beam> {
     let point = |u: f64, v: f64, y: f64| {
         let (x, z) = s.to_world(u, v);
         Vec3::new(x, base_m + y, z)
     };
-    local_boxes(s)
+    let (hw, hd) = (s.width_m / 2.0, s.depth_m / 2.0);
+    let boxes = match lod {
+        Lod::High => local_boxes(s),
+        Lod::Low => vec![LocalBox {
+            u: (-hw, hw),
+            v: (-hd, hd),
+            y: (0.0, s.height_m),
+        }],
+    };
+    boxes
         .iter()
         .map(|b| {
             // A section across the width at depth `v`: left-top, right-top, right-bottom, left-bottom.

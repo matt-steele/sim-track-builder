@@ -1,7 +1,7 @@
 """The placement layer as `.stbg` handoff parts: placements files, grass map PNGs, entries.
 
 Spec: `docs/stbg/handoff/HANDOFF.md` (placements file layout, `instances`) and
-`docs/stbg/0.2.0/FORMAT.md` (`vegetation.grass`). The caller (the handoff writer) supplies
+`docs/stbg/0.3.0/FORMAT.md` (`vegetation.grass`). The caller (the handoff writer) supplies
 which mesh ids draw each kind, since it owns the GLB files; this module owns everything
 about where the instances stand.
 """

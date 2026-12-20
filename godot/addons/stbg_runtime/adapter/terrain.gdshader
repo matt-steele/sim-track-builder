@@ -25,8 +25,8 @@ uniform vec4 rock_colour_b : source_color = vec4(0.72, 0.52, 0.36, 1.0);
 uniform float macro_scale_m = 140.0;
 uniform float macro_strength = 0.25;
 // Horizon fade: distance range and colour it blends toward, and how much at most.
-uniform float horizon_start_m = 600.0;
-uniform float horizon_end_m = 2500.0;
+uniform float horizon_start_m = 200.0;
+uniform float horizon_end_m = 1200.0;
 uniform vec4 horizon_colour : source_color = vec4(0.78, 0.66, 0.52, 1.0);
 uniform float horizon_strength = 0.5;
 uniform float roughness_value = 0.92;
@@ -58,15 +58,22 @@ float value_noise(vec2 p) {
 // Domain warp strength (in tiles) and the rotation per scale that break up a visible tiling grid.
 const float WARP_TILES = 0.35;
 const float WARP_SCALE = 0.37;
+// Repeat breaker: noise period in near tiles (not a whole number) and its brightness swing.
+const float REPEAT_BREAK_TILES = 2.3;
+const float REPEAT_BREAK_STRENGTH = 0.3;
 
 // Triplanar sample of the ground texture at a tile size, blended by the normal. The texture
 // coordinates are rotated by `angle` and warped by low-frequency noise so no grid shows from altitude.
-vec3 triplanar(vec3 p, vec3 n, float size_m, float angle) {
+vec3 triplanar(vec3 p, vec3 n, float size_m, float angle, float warp_tiles) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z + 0.0001);
 	mat2 rot = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
-	vec2 warp = vec2(value_noise(p.xz * WARP_SCALE / size_m), value_noise(p.xz * WARP_SCALE / size_m + 17.3)) - 0.5;
-	vec2 off = warp * WARP_TILES * 2.0;
+	// The warp noise is skipped when a scale asks for none (the far scale, where it is invisible).
+	vec2 off = vec2(0.0);
+	if (warp_tiles > 0.0) {
+		vec2 warp = vec2(value_noise(p.xz * WARP_SCALE / size_m), value_noise(p.xz * WARP_SCALE / size_m + 17.3)) - 0.5;
+		off = warp * warp_tiles * 2.0;
+	}
 	vec3 x = texture(albedo_tex, rot * (p.zy / size_m) + off).rgb;
 	vec3 y = texture(albedo_tex, rot * (p.xz / size_m) + off).rgb;
 	vec3 z = texture(albedo_tex, rot * (p.xy / size_m) + off).rgb;
@@ -85,19 +92,28 @@ void fragment() {
 	float far_mix = smoothstep(detail_fade_start_m, detail_fade_end_m, dist);
 	// Each triplanar is three texture reads, so only the scales that show are sampled (distance is smooth,
 	// so neighbouring pixels branch together).
-	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0) : vec3(0.0);
-	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9) : vec3(0.0);
+	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0, WARP_TILES) : vec3(0.0);
+	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9, 0.0) : vec3(0.0);
 	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
+	// Brightness drift at a scale unrelated to the tile, so the near tile's repeat does not read as stamps.
+	if (far_mix < 1.0) {
+		ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;
+	}
 	// Large patches of lighter and darker ground break up the whole.
 	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 	// Rock strata on steep ground: bands in height, warped by noise so they are not ruler-straight.
 	float slope = 1.0 - n.y;
 	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (value_noise(world_pos.xz / 9.0) - 0.5) * 0.12);
-	float warp = (value_noise(world_pos.xz / 23.0) - 0.5) * 2.0 * strata_period_m;
-	float band = value_noise(vec2((world_pos.y + warp) / strata_period_m, 0.5 + floor(world_pos.y / (strata_period_m * 4.0))));
-	float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
-	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
+	// Strata detail (banding and fine grain) only where rock shows and the ground is near enough to see it;
+	// far rock takes the mean colour, which saves four noise calls per pixel over most of the aerial view.
+	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, 0.5);
+	if (rock > 0.001 && far_mix < 1.0) {
+		float warp = (value_noise(world_pos.xz / 23.0) - 0.5) * 2.0 * strata_period_m;
+		float band = value_noise(vec2((world_pos.y + warp) / strata_period_m, 0.5 + floor(world_pos.y / (strata_period_m * 4.0))));
+		float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
+		rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
+	}
 	vec3 col = mix(ground, rock_col, rock);
 	// Waterline: sand just above the water, wet dark ground at and below it.
 	float above = world_pos.y - water_level_m;

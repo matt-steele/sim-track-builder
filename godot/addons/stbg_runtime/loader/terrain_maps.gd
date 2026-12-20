@@ -1,6 +1,6 @@
 ## Turns a manifest's terrain maps into the plain arrays the terrain features need: height
 ## samples checked against the grid, and the control words Terrain3D stores per cell (base
-## slot, overlay slot, blend weight and hole flag; docs/stbg/0.2.0 FORMAT.md "Terrain").
+## slot, overlay slot, blend weight and hole flag; docs/stbg/0.3.0 FORMAT.md "Terrain").
 ## Loader layer: engine-free, works on byte arrays only.
 extends RefCounted
 

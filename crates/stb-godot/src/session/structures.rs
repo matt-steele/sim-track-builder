@@ -45,6 +45,8 @@ pub struct StructureView {
     pub face: Option<[String; 3]>,
     /// The id of the mesh a custom item draws (T-276); `None` for other items.
     pub asset: Option<String>,
+    /// The id of the library model it is drawn with (T-252); `None` draws plain boxes.
+    pub model: Option<String>,
     /// The file name of the picture a sign shows (T-277); `None` for lettering or no face.
     pub image: Option<String>,
     /// Whether the item can show a picture: a hoarding or banner.
@@ -64,6 +66,7 @@ fn view_of(number: usize, s: &Structure, image: Option<&str>) -> StructureView {
         height_m: s.height_m,
         collides: s.collides,
         on_road: s.on_road,
+        model: s.model.clone(),
         corners: s.footprint().map(|(x, z)| [x as f32, z as f32]),
         category: s.kind.category().name(),
         locked: s.locked,
@@ -220,6 +223,18 @@ impl Session {
         let now = self.now();
         self.editor
             .set_structure_on_road(id, on_road, now)
+            .map_err(describe_error)
+    }
+
+    /// Sets structure `id`'s library model (`None` clears it) and snaps it to the surface
+    /// the model stands on (T-252).
+    ///
+    /// # Errors
+    /// An unknown id or model, or one for another kind, as text.
+    pub fn set_structure_model(&mut self, id: &str, model: Option<&str>) -> Result<(), String> {
+        let now = self.now();
+        self.editor
+            .set_structure_model(id, model, now)
             .map_err(describe_error)
     }
 

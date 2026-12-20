@@ -7,7 +7,8 @@ use stb_core::math::Vec3;
 use stb_core::pit::{Bridge, Tunnel, beam_meshes, road_beams};
 use stb_core::scene::WallBuild;
 use stb_core::scenery::custom::{CustomAsset, place};
-use stb_core::scenery::{Structure, StructureKind, road_heights, structure_beams};
+use stb_core::scenery::library::Lod;
+use stb_core::scenery::{Structure, StructureKind, road_heights, structure_beams_lod};
 use stb_core::wall::{WallKind, wall_meshes};
 
 use super::{MeshArrays, TerrainSession};
@@ -49,6 +50,12 @@ impl TerrainSession {
     /// tiles need redrawing; redraw the walls.
     pub fn set_structures(&mut self, structures: Vec<Structure>) {
         self.structures = structures;
+    }
+
+    /// Sets which variant of a library model the preview draws (T-252): the detailed one
+    /// seen up close, or the cheap one seen from far away. Items with no model ignore it.
+    pub fn set_structure_lod(&mut self, lod: Lod) {
+        self.structure_lod = lod;
     }
 
     /// Sets the meshes custom items draw (T-276); like the structures they change no ground.
@@ -117,7 +124,13 @@ impl TerrainSession {
                 .map(|part| wall(MeshArrays::from_placed(part)))
                 .collect();
         }
-        structure_beams(s, base_m)
+        // A library model follows the preview's detail level; a plain item has one.
+        let lod = if s.model.is_some() {
+            self.structure_lod
+        } else {
+            Lod::High
+        };
+        structure_beams_lod(s, base_m, lod)
             .iter()
             .flat_map(|beam| beam_meshes(beam, WALL_MATERIAL, MAX_MESH_VERTICES))
             .map(|mesh| wall(MeshArrays::from_mesh(&mesh)))
@@ -166,6 +179,8 @@ impl TerrainSession {
 
 #[cfg(test)]
 mod custom_tests;
+#[cfg(test)]
+mod lod_tests;
 #[cfg(test)]
 mod tests;
 
