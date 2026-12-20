@@ -131,8 +131,11 @@ def _grown(box: tuple[np.ndarray, np.ndarray] | None, mesh: Mesh) -> tuple[np.nd
 
 
 def _batches(nodes: list[Node]) -> list[list[Node]]:
-    """`nodes` in order, split so no batch passes the vertices one mesh can address or
-    spreads wider than `MAX_JOIN_RADIUS_M` (far-apart tiles stay separate meshes)."""
+    """`nodes` in order, split into batches that each stay joinable.
+
+    No batch passes the vertices one mesh can address or spreads wider than
+    `MAX_JOIN_RADIUS_M`, so far-apart tiles stay separate meshes.
+    """
     batches: list[list[Node]] = []
     size = 0
     box: tuple[np.ndarray, np.ndarray] | None = None
