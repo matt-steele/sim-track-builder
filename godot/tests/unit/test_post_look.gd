@@ -33,6 +33,7 @@ func test_apply_passes_sets_glow_and_fog_and_skips_unsupported_passes() -> void:
 	check(environment.glow_enabled and is_equal_approx(environment.glow_intensity, 0.8), "glow")
 	check(is_equal_approx(environment.glow_hdr_threshold, 1.4), "glow threshold")
 	check(is_equal_approx(environment.fog_aerial_perspective, 0.5), "aerial perspective")
+	check(is_equal_approx(environment.fog_sky_affect, PostLook.DEFAULT_FOG_SKY_AFFECT), "fog leaves most of the sky alone")
 	check(is_equal_approx(environment.ambient_light_energy, 0.7), "ambient")
 	# SSAO, SSR and volumetric fog follow the renderer.
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
