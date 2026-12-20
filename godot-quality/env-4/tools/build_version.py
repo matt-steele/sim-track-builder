@@ -1,8 +1,11 @@
 """Layers one version's hand-authored content onto the editor-saved base layout.
-Usage: build_version.py <base.stbtrack> <out.stbtrack> [look.json]"""
+Usage: build_version.py <base.stbtrack> <out.stbtrack> [look.json] [overrides.json]"""
 import json, sys
 
 base, out = sys.argv[1], sys.argv[2]
+DENSITY_CAP = 260.0  # trees per hectare, 0 for no cap
+DEPTH_CAP = 60.0     # band depth in metres, 0 for no cap
+SAND = True
 doc = json.load(open(base))
 sc = doc["scenario"]
 els = sc["track"]["elements"]
@@ -27,5 +30,21 @@ sc["cornerNames"] = {cid: NAMES[i % len(NAMES)] for i, cid in enumerate(corners)
 LOOK = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
 if LOOK:
     sc["look"] = LOOK
+# Per-version overrides: scenario-level keys replaced (or merged for objects) from a JSON file.
+if len(sys.argv) > 4:
+    for key, val in json.load(open(sys.argv[4])).items():
+        if isinstance(val, dict) and isinstance(sc.get(key), dict):
+            sc[key].update(val)
+        else:
+            sc[key] = val
+# Fewer, shorter tree bands keep the instance count inside the frame budget.
+for tb in sc.get("treeBands", []):
+    tb["densityPerHa"] = min(tb["densityPerHa"], DENSITY_CAP) if DENSITY_CAP else tb["densityPerHa"]
+    tb["depthM"] = min(tb["depthM"], DEPTH_CAP) if DEPTH_CAP else tb["depthM"]
+# Gravel traps become sand: a coastal beach reads better than grey gravel.
+if SAND:
+    for a in sc["runoffAreas"]:
+        if a["surface"] == "gravel":
+            a["surface"] = "sand"
 json.dump(doc, open(out, "w"), indent=1)
 print("wrote", out, len(sc["runoffAreas"]), "areas", len(sc["kerbs"]), "kerbs")
