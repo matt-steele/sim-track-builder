@@ -22,8 +22,10 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	# Materials first, since meshes refer to them by id.
 	var materials := MaterialLibrary.build(manifest, folder, errors)
 	var counts := MeshFeature.add_all(manifest, folder, chunks, materials, errors)
-	var drawn := InstanceFeature.add_all(manifest, folder, chunks, errors)
 	var ground := TerrainFeature.add(manifest, folder, root, world_origin, errors)
+	# Instances after the terrain, so a Terrain3D instancer can take them.
+	var terrain: Node3D = ground["node"] if ground["mode"] == TerrainFeature.MODE_TERRAIN3D else null
+	var drawn := InstanceFeature.add_all(manifest, folder, chunks, errors, terrain)
 	var grass := GrassFeature.add(manifest, folder, root, world_origin, errors)
 	LightingFeature.add(manifest, folder, root, errors)
 	var stats := {"chunks": chunks.size(), "meshes": counts["meshes"], "bodies": counts["bodies"], "instances": drawn, "terrain": ground["samples"], "holes": ground["holes"], "grass": grass["instances"], "grass_tiers": grass["tiers"].size()}

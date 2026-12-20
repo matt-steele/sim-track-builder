@@ -81,7 +81,7 @@ static func with_instances(manifest: Dictionary) -> Dictionary:
 	# One instance set drawing the road mesh (a stand-in for a rock) three times.
 	variant["instances"] = [{
 		"id": VARIANT_SPECIES, "species": VARIANT_SPECIES, "file": "instances/rock_x0_z0.bin",
-		"chunk": first["chunk"], "count": VARIANT_INSTANCES, "mesh_lods": [first["id"]], "impostor": null,
+		"chunk": first["chunk"], "count": VARIANT_INSTANCES, "mesh_lods": [first["id"], second["id"]], "impostor": null,
 	}]
 	return variant
 

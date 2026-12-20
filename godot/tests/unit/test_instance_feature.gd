@@ -22,6 +22,11 @@ func test_add_all_draws_each_set_with_a_multimesh() -> void:
 	check(errors.is_empty() and drawn == 3, "drawn %d errors %s" % [drawn, errors])
 	var node: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock")
 	check(node.multimesh.instance_count == 3, "instance count")
+	# The fixture set has two levels: the best ends where the second begins, both cast shadows.
+	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
+	check_near(node.visibility_range_end, 50.0, "best ends at the group distance")
+	check_near(lower.visibility_range_begin, 50.0, "lower begins there")
+	check(lower.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "lower level casts shadows")
 	setup["chunks"]["x0_z0"].free()
 	Builder.remove_tree(SCRATCH)
 
@@ -48,5 +53,17 @@ func test_names_leaving_the_package_are_refused() -> void:
 	setup["manifest"]["meshes"][0]["file"] = "../x.glb"
 	errors.clear()
 	check(Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors) == 0 and errors.size() == 1, "mesh name %s" % [errors])
+	setup["chunks"]["x0_z0"].free()
+	Builder.remove_tree(SCRATCH)
+
+
+func test_terrain3d_is_not_used_without_the_extension() -> void:
+	# Without the class the adapter declines and the set falls back to multimesh nodes.
+	var setup := _setup()
+	var errors: Array[String] = []
+	var terrain := Node3D.new()
+	var drawn := Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors, terrain)
+	check(drawn == 3 and setup["chunks"]["x0_z0"].has_node("rock"), "fell back: %d %s" % [drawn, errors])
+	terrain.free()
 	setup["chunks"]["x0_z0"].free()
 	Builder.remove_tree(SCRATCH)

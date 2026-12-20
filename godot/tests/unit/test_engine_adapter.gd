@@ -86,3 +86,62 @@ func test_make_voxel_gi_doubles_the_half_extent() -> void:
 func test_supports_sdfgi_matches_the_renderer() -> void:
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	check(Adapter.supports_sdfgi() == forward_plus, "renderer check")
+
+
+func test_make_multimesh_node_sets_range_and_shadows() -> void:
+	var node: MultiMeshInstance3D = Adapter.make_multimesh_node("n", _quad(), 1, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), 10.0, 40.0, false)
+	check(node.name == "n" and node.multimesh.instance_count == 1, "node")
+	check_near(node.visibility_range_begin, 10.0, "begin")
+	check_near(node.visibility_range_end, 40.0, "end")
+	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "shadows off")
+	node.free()
+
+
+## A stand-in with some of Terrain3D's methods and properties.
+class Stub:
+	extends Object
+	var last_lod := 0
+	var last_shadow_lod := 0
+
+	func set_mesh_asset(_id: int, _asset: Object) -> void:
+		pass
+
+	func get_mesh_count() -> int:
+		return 0
+
+	func add_transforms(_id: int, _transforms: Array) -> void:
+		pass
+
+	func set_scene_file(_scene: Object) -> void:
+		pass
+
+
+## A stand-in missing every method the instancer path needs.
+class Bare:
+	extends Object
+
+
+func test_terrain3d_instancing_ok_needs_every_method_and_property() -> void:
+	var good := Stub.new()
+	var bare := Bare.new()
+	check(Adapter.terrain3d_instancing_ok(good, good, good), "complete stub")
+	check(not Adapter.terrain3d_instancing_ok(bare, good, good), "assets lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(good, bare, good), "instancer lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(good, good, bare), "asset lacks methods")
+	check(not Adapter.terrain3d_instancing_ok(null, good, good), "null assets")
+	check(Adapter.has_methods(good, ["add_transforms"]) and not Adapter.has_methods(bare, ["add_transforms"]), "has_methods")
+	check(Adapter.has_properties(good, ["last_lod"]) and not Adapter.has_properties(bare, ["last_lod"]), "has_properties")
+	good.free()
+	bare.free()
+
+
+func test_add_instances_to_terrain3d_declines_without_the_extension() -> void:
+	var meshes: Array[Mesh] = [_quad()]
+	var ends: Array[float] = []
+	var none: Array[Transform3D] = []
+	if Adapter.has_terrain3d():
+		return
+	check(not Adapter.add_instances_to_terrain3d(null, "s", meshes, ends, none), "null terrain")
+	var plain := Node3D.new()
+	check(not Adapter.add_instances_to_terrain3d(plain, "s", meshes, ends, none), "no extension")
+	plain.free()

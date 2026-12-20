@@ -270,3 +270,98 @@ static func make_faces_body(faces: PackedVector3Array) -> StaticBody3D:
 	body.name = TERRAIN_NODE_NAME
 	body.add_child(owner_shape)
 	return body
+
+
+## Terrain3D's mesh asset class and the property names its instancer settings use.
+const TERRAIN3D_MESH_ASSET_CLASS := "Terrain3DMeshAsset"
+const PROP_LAST_LOD := "last_lod"
+const PROP_LAST_SHADOW_LOD := "last_shadow_lod"
+## Property of a mesh asset holding the distance in metres where LOD `n` ends: `lod<n>_range`.
+const PROP_LOD_RANGE_FORMAT := "lod%d_range"
+## Suffix Terrain3D reads a level of detail from in a mesh asset scene's node names.
+const LOD_NODE_FORMAT := "%s_LOD%d"
+
+
+## A multimesh node drawing `mesh` once per transform, visible from `begin` to `end` metres
+## (`end` 0 means no limit) and casting shadows when `cast_shadows` is true.
+static func make_multimesh_node(node_name: String, mesh: Mesh, count: int, transforms: PackedFloat32Array, begin: float, end: float, cast_shadows: bool) -> MultiMeshInstance3D:
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = make_multimesh(mesh, count, transforms)
+	node.visibility_range_begin = begin
+	node.visibility_range_end = end
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## Methods the instancer path calls, by owner: the terrain's assets, the instancer, a mesh asset.
+const ASSETS_METHODS: Array[String] = ["set_mesh_asset", "get_mesh_count"]
+const INSTANCER_METHODS: Array[String] = ["add_transforms"]
+const MESH_ASSET_METHODS: Array[String] = ["set_scene_file"]
+## Properties a mesh asset must hold for its LOD and shadow settings.
+const MESH_ASSET_PROPERTIES: Array[String] = [PROP_LAST_LOD, PROP_LAST_SHADOW_LOD]
+
+
+## True when `object` is not null and has every method in `methods`.
+static func has_methods(object: Object, methods: Array[String]) -> bool:
+	if object == null:
+		return false
+	for method in methods:
+		if not object.has_method(method):
+			return false
+	return true
+
+
+## True when `object` has every property named in `names`.
+static func has_properties(object: Object, names: Array[String]) -> bool:
+	var present := {}
+	for property: Dictionary in object.get_property_list():
+		present[property["name"]] = true
+	for property_name in names:
+		if not present.has(property_name):
+			return false
+	return true
+
+
+## True when `assets`, `instancer` and a fresh mesh `asset` offer everything the instancer path
+## calls, so a Terrain3D with other names is declined rather than half used.
+static func terrain3d_instancing_ok(assets: Object, instancer: Object, asset: Object) -> bool:
+	return has_methods(assets, ASSETS_METHODS) and has_methods(instancer, INSTANCER_METHODS) and has_methods(asset, MESH_ASSET_METHODS) and has_properties(asset, MESH_ASSET_PROPERTIES)
+
+
+## Registers an instance set with a Terrain3D `terrain`: a new mesh asset after the ones it holds,
+## made from `meshes` (best level first, at most four) whose LODs end at `ends_m`, then `transforms`
+## (world positions) planted through its instancer. Returns false, changing nothing, when the
+## extension's classes or any method or property used are missing, so the caller can draw the
+## set another way.
+static func add_instances_to_terrain3d(terrain: Node3D, species: String, meshes: Array[Mesh], ends_m: Array[float], transforms: Array[Transform3D]) -> bool:
+	if terrain == null or not ClassDB.class_exists(TERRAIN3D_MESH_ASSET_CLASS):
+		return false
+	var assets: Object = terrain.get("assets")
+	var instancer: Object = terrain.get("instancer")
+	var asset := ClassDB.instantiate(TERRAIN3D_MESH_ASSET_CLASS) as Object
+	if not terrain3d_instancing_ok(assets, instancer, asset):
+		return false
+	# One scene holds a mesh node per level, named so Terrain3D reads its level from the name.
+	var scene := Node3D.new()
+	scene.name = species
+	for level in meshes.size():
+		var holder := MeshInstance3D.new()
+		holder.name = LOD_NODE_FORMAT % [species, level]
+		holder.mesh = meshes[level]
+		scene.add_child(holder)
+		holder.owner = scene
+	var packed := PackedScene.new()
+	packed.pack(scene)
+	scene.free()
+	asset.call("set_scene_file", packed)
+	# Every level draws and casts shadows, so a far tree still shadows the ground.
+	asset.set(PROP_LAST_LOD, meshes.size() - 1)
+	asset.set(PROP_LAST_SHADOW_LOD, meshes.size() - 1)
+	for level in ends_m.size():
+		asset.set(PROP_LOD_RANGE_FORMAT % level, ends_m[level])
+	# The next free id, so assets the terrain already holds are kept.
+	var asset_id := int(assets.call("get_mesh_count"))
+	assets.call("set_mesh_asset", asset_id, asset)
+	instancer.call("add_transforms", asset_id, transforms)
+	return true
