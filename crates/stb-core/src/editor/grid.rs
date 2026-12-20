@@ -15,14 +15,17 @@ use crate::scene::MarkerLayout;
 
 /// Save field holding the grid design. The web app keeps it as an unknown field.
 pub const GRID_FIELD: &str = "grid";
+/// Save name of the stagger distance, absent from saves made before it was a setting.
+const STAGGER_FIELD: &str = "staggerM";
 /// Every setting [`Document::set_grid_setting`] takes, by save name.
-pub const GRID_SETTINGS: [&str; 16] = [
+pub const GRID_SETTINGS: [&str; 17] = [
     "slots",
     "columns",
     "rowStyle",
     "poleSide",
     "rowGapM",
     "columnGapM",
+    "staggerM",
     "setbackM",
     "slotLengthM",
     "slotWidthM",
@@ -44,7 +47,19 @@ pub(super) fn take_grid(extras: &mut Map<String, Value>) -> GridDesign {
     // Read the field; any problem leaves it as an extra.
     let read = extras
         .get(GRID_FIELD)
-        .and_then(|v| serde_json::from_value::<GridDesign>(v.clone()).ok())
+        .and_then(|v| {
+            serde_json::from_value::<GridDesign>(v.clone())
+                .ok()
+                .map(|d| (v, d))
+        })
+        // A save from before the stagger was a setting (T-282) had each column drop back
+        // an equal share of the row spacing: keep that for two columns.
+        .map(|(raw, mut design)| {
+            if raw.get(STAGGER_FIELD).is_none() {
+                design.shape.stagger_m = design.shape.legacy_stagger_m();
+            }
+            design
+        })
         // A save from before box sizes existed may have spacings tighter than the
         // default sizes: shrink the sizes to fit rather than drop the design (T-281).
         .map(|mut design| {

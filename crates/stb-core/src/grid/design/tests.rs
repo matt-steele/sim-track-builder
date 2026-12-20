@@ -154,6 +154,7 @@ fn an_overlap_fails_the_design_with_a_sentence() {
     let mut design = GridDesign::default();
     design.shape.slot_length_m = MAX_SLOT_LENGTH_M;
     design.shape.row_gap_m = MIN_ROW_GAP_M;
+    design.shape.stagger_m = 0.0;
     let text = design.check().unwrap_err().to_string();
     assert!(text.contains("slot length") && text.ends_with("would overlap."));
 }
