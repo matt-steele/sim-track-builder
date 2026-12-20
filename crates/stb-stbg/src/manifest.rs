@@ -4,6 +4,7 @@
 //! (STBG-FR-8). Rules a schema cannot express live in [`crate::check`].
 
 mod content;
+mod foliage;
 mod lap;
 mod look;
 mod post;
@@ -13,9 +14,10 @@ mod world;
 pub use content::{
     InstanceSet, LodGroup, MapSlot, Material, MaterialClass, Mesh, MeshRole, Param, Surface,
 };
+pub use foliage::{Foliage, FoliageMaterial};
 pub use lap::{Camera, Gate, GateKind, LineSample, RacingLine, Spawn, SpawnKind, Timing};
 pub use look::{Fog, GiMode, Grass, Lighting, Sky, SkyKind, Terrain, Vegetation};
-pub use post::{Foliage, Ground, PostLook, SsaoQuality, Tonemap, Water};
+pub use post::{Ground, PostLook, SsaoQuality, Tonemap, Water};
 pub use road::RoadSurface;
 pub use world::{Chunk, Generator, Track, World};
 

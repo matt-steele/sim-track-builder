@@ -20,6 +20,17 @@ func test_the_block_sets_uniforms_on_leaf_cards_only() -> void:
 	check(is_equal_approx(leaf.get_shader_parameter("translucency"), 0.7), "number passes through")
 
 
+func test_a_material_override_wins_over_the_block_for_that_material_only() -> void:
+	var trees := _leaf_material()
+	var grass := _leaf_material()
+	var block := {"leaf_gain": 1.5, "materials": {"grass": {"leaf_gain": 1.9, "leaf_greening": 0.3}}}
+	check(Feature.add({"lighting": {"foliage": block}}, {"trees": trees, "grass": grass}) == 2, "two changed")
+	check(is_equal_approx(trees.get_shader_parameter("leaf_gain"), 1.5), "trees keep the block value")
+	check(trees.get_shader_parameter("leaf_greening") == null, "trees take no grass override")
+	check(is_equal_approx(grass.get_shader_parameter("leaf_gain"), 1.9), "grass override wins")
+	check(is_equal_approx(grass.get_shader_parameter("leaf_greening"), 0.3), "grass greening")
+
+
 func test_no_block_changes_the_material_not_at_all() -> void:
 	var leaf := _leaf_material()
 	check(Feature.add({}, {"l": leaf}) == 1, "counted")

@@ -7,6 +7,8 @@ extends RefCounted
 const SHADER_PATH := "res://addons/stbg_runtime/adapter/foliage_card.gdshader"
 const KEY_LIGHTING := "lighting"
 const KEY_FOLIAGE := "foliage"
+## Key of the per-material overrides inside the block (material id to settings).
+const KEY_MATERIALS := "materials"
 
 
 ## Converts a JSON value to a shader value: a 3 or 4 number array becomes a colour.
@@ -18,7 +20,7 @@ static func shader_value(value: Variant) -> Variant:
 
 
 ## Sets every key of the block on each leaf-card material in `materials` (id to material); other
-## materials and unknown keys are left alone. Returns the number of materials changed.
+## materials and unknown keys are left alone. `materials` in the block gives per-id overrides. Returns the number of materials changed.
 static func add(manifest: Dictionary, materials: Dictionary) -> int:
 	var block: Dictionary = manifest.get(KEY_LIGHTING, {}).get(KEY_FOLIAGE, {})
 	var changed := 0
@@ -27,7 +29,12 @@ static func add(manifest: Dictionary, materials: Dictionary) -> int:
 		# Only materials drawn with the foliage shader take the overrides.
 		if not (material is ShaderMaterial and material.shader != null and material.shader.resource_path == SHADER_PATH):
 			continue
+		# Step 1: the environment-wide values, step 2: this material's own, which win.
 		for key: String in block:
-			material.set_shader_parameter(key, shader_value(block[key]))
+			if key != KEY_MATERIALS:
+				material.set_shader_parameter(key, shader_value(block[key]))
+		var own: Dictionary = block.get(KEY_MATERIALS, {}).get(id, {})
+		for key: String in own:
+			material.set_shader_parameter(key, shader_value(own[key]))
 		changed += 1
 	return changed
