@@ -39,6 +39,9 @@ DEFAULT_DETAIL_SCALE = 0.25
 """Detail repeats per metre for a material that has a detail map but no `multR` (the polished
 road's `polish_asphalt`, one tile every 4 m). Without it the runtime would show the AO map as
 the whole road colour and ignore the detail."""
+PARAM_DECIMALS = 3
+"""Decimals kept for the multilayer numbers: a kn5 stores them as 32-bit floats, so the same
+number read from the scene and from the written kn5 differs in the seventh digit."""
 PLACEHOLDER_MAX_PX = 8
 """A texture this small or smaller is an AC helper (flat normal, mask), not a picture."""
 
@@ -52,7 +55,7 @@ def is_placeholder(texture: Texture) -> bool:
         top = decode_dds(texture.data)[0]
     except FormatError:
         return False
-    return max(top.shape[0], top.shape[1]) <= PLACEHOLDER_MAX_PX
+    return bool(max(top.shape[0], top.shape[1]) <= PLACEHOLDER_MAX_PX)
 
 
 def material_class(name: str) -> str:
@@ -76,10 +79,12 @@ def material_params(material: Material) -> dict[str, float]:
     # A multilayer material tiles its detail in world space: carry the repeats per metre
     # (multR), the brightness of the mix and the detail normal's tiling over the UV.
     if MULT_R in material.properties:
-        params["detail_scale"] = round(float(material.properties[MULT_R]), 6)
-        params["detail_magic"] = round(float(material.properties.get(MAGIC_MULT, 1.0)), 6)
+        params["detail_scale"] = round(float(material.properties[MULT_R]), PARAM_DECIMALS)
+        params["detail_magic"] = round(
+            float(material.properties.get(MAGIC_MULT, 1.0)), PARAM_DECIMALS
+        )
         normal_scale = float(material.properties.get(DETAIL_NM_MULT, 1.0))
-        params["detail_normal_scale"] = round(normal_scale, 6)
+        params["detail_normal_scale"] = round(normal_scale, PARAM_DECIMALS)
     # Far relief hills carry the ground shader's tiling, which is what selects that shader.
     if any(word in material.name.lower() for word in GROUND_NAME_WORDS):
         params.update(GROUND_SHADER_PARAMS)
