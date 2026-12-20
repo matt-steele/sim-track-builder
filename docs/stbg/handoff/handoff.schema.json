@@ -716,6 +716,26 @@
             "instance_cull_m": {
               "type": "number",
               "minimum": 0
+            },
+            "ssao_quality": {
+              "enum": [
+                "very_low",
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "ssao_half_res": {
+              "type": "boolean"
+            },
+            "volumetric_fog_range_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "volumetric_fog_grid": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 256
             }
           }
         },
