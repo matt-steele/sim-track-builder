@@ -1,0 +1,30 @@
+{
+ "preset": "temperate",
+ "version": 8,
+ "note": "groundLook and look.post now live in the stbtrack scenario and are carried into the intermediate JSON by the exporter (crates/stb-core export/intermediate/ground.rs). vegetation.grass.look still goes into the manifest by hand.",
+ "vegetation": {
+  "grass": {
+   "look": {
+    "wind_strength_m": 0.1,
+    "wind_speed": 1.6,
+    "wind_wavelength_m": 18.0,
+    "base_darken": 0.35,
+    "tip_lighten": 0.3,
+    "translucency": 0.25
+   }
+  }
+ },
+ "groundLook": {
+  "seed": 13,
+  "patchM": 45.0,
+  "patchAmount": 0.35,
+  "mottleM": 9.0,
+  "mottleAmount": 0.2,
+  "gain": 1.7,
+  "tint": [
+   0.85,
+   1.15,
+   0.65
+  ]
+ }
+}
