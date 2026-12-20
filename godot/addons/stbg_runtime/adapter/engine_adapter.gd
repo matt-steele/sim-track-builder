@@ -104,6 +104,10 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	if not has_colour and ClassDefaults.colour_for(material_class) != null:
 		material.albedo_color = ClassDefaults.colour_for(material_class)
 		material.roughness = ClassDefaults.roughness_for(material_class, material.roughness)
+	# A textured material of a class with a texture gain (asphalt) is darkened to a believable value.
+	if maps.has(SLOT_ALBEDO):
+		var gain := ClassDefaults.texture_gain_for(material_class)
+		material.albedo_color = Color(gain, gain, gain)
 	# Numbers and the tint colour.
 	material.roughness = float(params.get(PARAM_ROUGHNESS, material.roughness))
 	material.metallic = float(params.get(PARAM_METALLIC, material.metallic))

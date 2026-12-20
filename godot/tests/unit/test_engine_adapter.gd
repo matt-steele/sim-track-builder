@@ -171,3 +171,11 @@ func test_make_material_with_detail_uses_the_detail_shader() -> void:
 	params["albedo_ceiling"] = 0.2
 	var capped := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
 	check(is_equal_approx(capped.get_shader_parameter("albedo_ceiling"), 0.2), "ceiling override")
+
+
+func test_asphalt_texture_is_darkened_by_its_class_gain() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8))
+	var road := Adapter.make_material("asphalt", {"albedo": texture}, {}) as StandardMaterial3D
+	check(road.albedo_color.r < 1.0, "asphalt darkened")
+	var grass := Adapter.make_material("grass", {"albedo": texture}, {}) as StandardMaterial3D
+	check(is_equal_approx(grass.albedo_color.r, 1.0), "grass untouched")
