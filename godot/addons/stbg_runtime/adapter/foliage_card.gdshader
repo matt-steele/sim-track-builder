@@ -34,6 +34,9 @@ uniform float normal_up_bias : hint_range(0.0, 1.0) = 0.55;
 // Brightness gain and greening of the colour map (library leaf maps are dark olive).
 uniform float leaf_gain : hint_range(0.25, 4.0) = 1.0;
 uniform float leaf_greening : hint_range(0.0, 1.0) = 0.0;
+// A colour multiplier on the card texture, set per environment by `lighting.foliage.albedo_tint`
+// (white leaves the texture as authored; above 1 lifts leaves that read too dark).
+uniform vec3 albedo_tint = vec3(1.0);
 // Overall roughness of the leaves.
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
 
@@ -74,7 +77,7 @@ void fragment() {
 	// No alpha-to-coverage edge: it needs MSAA, and with it the cards went to the transparent pass.
 
 	// Tone and hue differ per tree; the lower crown sits in shade.
-	vec3 colour = card.rgb * leaf_gain * (1.0 + tone * tone_variation);
+	vec3 colour = card.rgb * albedo_tint * leaf_gain * (1.0 + tone * tone_variation);
 	colour = mix(colour, colour * vec3(0.8, 1.15, 0.6), leaf_greening);
 	colour = mix(colour, colour * vec3(1.12, 1.0, 0.82), max(hue, 0.0) * hue_variation * 2.0);
 	colour = mix(colour, colour * vec3(0.9, 1.0, 0.96), max(-hue, 0.0) * hue_variation * 2.0);
