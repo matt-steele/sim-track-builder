@@ -2,7 +2,7 @@
 
 **Done when:** Laguna and Cholla saves produce slope, aspect, solar load, flow accumulation, TWI, soil depth and erosion index, unit-tested on synthetic terrains, with a TWI and solar overlay in the 3D preview
 
-**Status:** in progress (one PR; merged status is written when it merges)
+**Status:** merged (PR #563)
 
 ## What exists now
 
