@@ -19,6 +19,11 @@ const COLOUR_RGB := 3
 ## Alpha-cutoff used for foliage-like classes.
 const ALPHA_CUTOFF := 0.5
 ## Material classes drawn with alpha scissor (leaves, grass blades).
+## The material class drawn by the foliage shader, and its adapter.
+const CLASS_FOLIAGE := "foliage"
+## The param that marks a material as an alpha-cut card.
+const PARAM_ALPHA_CUTOFF := "alpha_cutoff"
+const FoliageAdapter := preload("res://addons/stbg_runtime/adapter/foliage_adapter.gd")
 const CUTOUT_CLASSES: Array[String] = ["foliage", "grass_blade", "fence"]
 
 
@@ -66,6 +71,10 @@ static func make_material(material_class: String, maps: Dictionary, params: Dict
 	# Ground classes use the terrain shader (strata, de-tiling, horizon fade).
 	if TerrainMaterial.handles(material_class):
 		return TerrainMaterial.make(maps, params)
+	# Leaf cards with a colour map get the foliage shader (wind, tone variation, translucency): the
+	# foliage class, and any alpha-cut material (shrubs and plants name an `alpha_cutoff`).
+	if maps.has(SLOT_ALBEDO) and (material_class == CLASS_FOLIAGE or params.has(PARAM_ALPHA_CUTOFF)):
+		return FoliageAdapter.make_foliage_material(maps[SLOT_ALBEDO], params)
 	var material := StandardMaterial3D.new()
 	# Texture slots.
 	if maps.has(SLOT_ALBEDO):
