@@ -37,6 +37,15 @@ pub enum SsaoQuality {
     High,
 }
 
+/// Which sky the runtime draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)] // The names are the documentation; FORMAT.md lists them.
+pub enum SkyModel {
+    Atmosphere,
+    Gradient,
+}
+
 /// The tone mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +103,21 @@ pub struct PostLook {
     /// How much distance fog tints the sky, 0 to 1 (the runtime default when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fog_sky_affect: Option<f64>,
+    /// Which sky to draw: `atmosphere` (the default) or `gradient`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky_model: Option<SkyModel>,
+    /// Haze of the atmosphere sky.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turbidity: Option<f64>,
+    /// Multiplier on the atmosphere sun's strength.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_strength: Option<f64>,
+    /// Viewer altitude for the atmosphere, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub altitude_m: Option<f64>,
+    /// Meteorological visibility of the haze, kilometres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility_km: Option<f64>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -144,6 +168,11 @@ impl Default for PostLook {
             ambient_color: None,
             ambient_sky_contribution: None,
             fog_sky_affect: None,
+            sky_model: None,
+            turbidity: None,
+            sun_strength: None,
+            altitude_m: None,
+            visibility_km: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,
@@ -252,6 +281,17 @@ mod tests {
     fn an_empty_block_is_the_default_look() {
         let post: PostLook = serde_json::from_str("{}").unwrap();
         assert_eq!(post, PostLook::default());
+    }
+
+    #[test]
+    fn the_atmosphere_keys_are_optional_and_the_sky_model_is_checked() {
+        let post: PostLook =
+            serde_json::from_str(r#"{"sky_model":"gradient","turbidity":2.5,"visibility_km":20}"#)
+                .unwrap();
+        assert_eq!(post.sky_model, Some(SkyModel::Gradient));
+        assert_eq!(post.turbidity, Some(2.5));
+        assert!(post.sun_strength.is_none() && post.altitude_m.is_none());
+        assert!(serde_json::from_str::<PostLook>(r#"{"sky_model":"foggy"}"#).is_err());
     }
 
     #[test]

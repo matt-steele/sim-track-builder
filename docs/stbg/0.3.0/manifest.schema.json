@@ -837,6 +837,30 @@
             },
             "ambient_sky_contribution": {
               "type": "number"
+            },
+            "sky_model": {
+              "enum": [
+                "atmosphere",
+                "gradient"
+              ],
+              "description": "The sky: the physically based atmosphere (default) or the older colour gradient."
+            },
+            "turbidity": {
+              "type": "number",
+              "description": "Haze of the atmosphere sky."
+            },
+            "sun_strength": {
+              "type": "number",
+              "description": "Multiplier on the atmosphere sun's strength."
+            },
+            "altitude_m": {
+              "type": "number",
+              "description": "Viewer altitude for the atmosphere, metres."
+            },
+            "visibility_km": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Meteorological visibility of the haze, kilometres."
             }
           }
         },
