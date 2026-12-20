@@ -2,7 +2,7 @@
 
 **Done when:** the pit lane shows a white line across it at each end of the speed limit zone, in the 3D preview and the AC export, following lane edits and reversal
 
-**Status:** in progress: write "merged" in the slice's last PR, so no docs PR follows the merge
+**Status:** merged (PR #541)
 
 ## What exists now
 
