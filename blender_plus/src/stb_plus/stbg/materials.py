@@ -35,6 +35,10 @@ MAGIC_MULT = "magicMult"
 """kn5 multilayer property: brightness of the layer mix."""
 DETAIL_NM_MULT = "detailNMMult"
 """kn5 multilayer property: repeats of the detail normal map over the mesh UV."""
+DEFAULT_DETAIL_SCALE = 0.25
+"""Detail repeats per metre for a material that has a detail map but no `multR` (the polished
+road's `polish_asphalt`, one tile every 4 m). Without it the runtime would show the AO map as
+the whole road colour and ignore the detail."""
 PLACEHOLDER_MAX_PX = 8
 """A texture this small or smaller is an AC helper (flat normal, mask), not a picture."""
 
@@ -99,11 +103,18 @@ def material_intent(
         if is_placeholder(textures[name]):
             continue
         maps[slot] = files.add(textures[name])
+    params = material_params(material)
+    # A detail map with no tiling of its own gets the default, so the runtime tiles it in
+    # world space. Its normal map tiles over the mesh UV by a number the kn5 does not carry,
+    # so it is left out rather than stretched along the road.
+    if "detail_albedo" in maps and "detail_scale" not in params:
+        params["detail_scale"] = DEFAULT_DETAIL_SCALE
+        maps.pop("detail_normal", None)
     return {
         "id": ident,
         "class": material_class(material.name),
         "maps": maps,
-        "params": material_params(material),
+        "params": params,
     }
 
 

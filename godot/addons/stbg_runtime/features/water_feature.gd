@@ -9,6 +9,8 @@ const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_mate
 const DEFAULT_SIZE_M := 60000.0
 const DEFAULT_SHALLOW := [0.10, 0.45, 0.50]
 const DEFAULT_DEEP := [0.01, 0.12, 0.22]
+## Ground-shader shore uniforms the block may set (the sand band beside the water).
+const SHORE_KEYS := ["shore_band_m", "shore_colour", "wet_colour"]
 ## Shader parameters the block may set, by manifest key.
 const PARAM_KEYS := ["normal_strength", "sun_glitter", "depth_fade_m", "wave_height_m", "wave_length_m", "wave_speed", "foam_width_m"]
 
@@ -29,16 +31,30 @@ static func add(manifest: Dictionary, root: Node3D, materials: Dictionary = {}) 
 			params[key] = float(water[key])
 	var node := WaterAdapter.make_water_node(float(centre[0]), float(centre[1]), float(water["level_m"]), float(water.get("size_m", DEFAULT_SIZE_M)), Color(shallow[0], shallow[1], shallow[2]), Color(deep[0], deep[1], deep[2]), params)
 	root.add_child(node)
-	apply_waterline(materials, float(water["level_m"]))
+	apply_waterline(materials, float(water["level_m"]), _shore_params(water))
 	return node
 
 
 ## Gives every ground-shader material in `materials` the waterline `level_m`; others are left alone.
-static func apply_waterline(materials: Dictionary, level_m: float) -> void:
+## `shore` holds optional ground-shader shore uniforms (band width, sand and wet colours).
+static func apply_waterline(materials: Dictionary, level_m: float, shore: Dictionary = {}) -> void:
 	for id: Variant in materials:
 		var material: Variant = materials[id]
 		if material is ShaderMaterial and material.shader != null and material.shader.resource_path == TerrainMaterial.SHADER_PATH:
 			TerrainMaterial.set_waterline(material, level_m)
+			for key: String in shore:
+				material.set_shader_parameter(key, shore[key])
+
+
+## The shore keys of the water block as shader values: a number stays, an RGB array becomes a colour.
+static func _shore_params(water: Dictionary) -> Dictionary:
+	var shore := {}
+	for key: String in SHORE_KEYS:
+		if not water.has(key):
+			continue
+		var value: Variant = water[key]
+		shore[key] = Color(value[0], value[1], value[2]) if value is Array else float(value)
+	return shore
 
 
 ## The middle of the union of the chunk bounds as `[x, z]`, `[0, 0]` without chunks.

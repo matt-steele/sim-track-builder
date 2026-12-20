@@ -1,0 +1,15 @@
+{
+ "groundMaterial": "lawn",
+ "groundColour": "2d5a22",
+ "sky": {
+  "haze": 0.6,
+  "cloudCover": 0.55,
+  "timeH": 15.0
+ },
+ "terrainRelief": {
+  "featureM": 300.0,
+  "heightM": 40.0,
+  "roughness": 0.45,
+  "seed": 77
+ }
+}

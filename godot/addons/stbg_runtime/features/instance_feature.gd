@@ -55,6 +55,16 @@ static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: 
 	return true
 
 
+## Smallest plant, in metres tall, whose instances cast shadows; shorter ones (grass, shrubs, rocks)
+## add shadow cost for shade nobody sees.
+const SHADOW_MIN_HEIGHT_M := 2.0
+
+
+## True when instances of `mesh` are tall enough to cast shadows.
+static func casts_shadow(mesh: Mesh) -> bool:
+	return mesh.get_aabb().size.y >= SHADOW_MIN_HEIGHT_M
+
+
 ## One multimesh node per ground cell and level of detail, the best named after the set. A set
 ## inside one cell keeps the plain names. The last level stops drawing at `cull_m` (0 for never).
 static func _add_nodes(entry: Dictionary, plan: Dictionary, meshes: Array[Mesh], decoded: Dictionary, chunk: Node3D, cell_m: float, cull_m: float) -> void:
@@ -68,7 +78,7 @@ static func _add_nodes(entry: Dictionary, plan: Dictionary, meshes: Array[Mesh],
 				span[1] = cull_m
 			var base_name: String = entry["id"] + suffix
 			var node_name: String = base_name if level == 0 else "%s_lod%d" % [base_name, level]
-			chunk.add_child(Adapter.make_multimesh_node(node_name, meshes[level], cell["count"], cell["transforms"], span[0], span[1], level < plan["shadow_lods"]))
+			chunk.add_child(Adapter.make_multimesh_node(node_name, meshes[level], cell["count"], cell["transforms"], span[0], span[1], level < plan["shadow_lods"] and casts_shadow(meshes[level])))
 
 
 ## The meshes named by `mesh_ids`, in order; stops at the first one that cannot be read.
