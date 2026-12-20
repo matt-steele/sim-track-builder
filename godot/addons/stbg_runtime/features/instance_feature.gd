@@ -1,47 +1,82 @@
-## Draws the manifest's instance sets (trees, rocks, signs) with one multimesh per set
-## (STBG-FR-12, STBG-FR-15). Features layer.
+## Draws the manifest's instance sets (trees, rocks, bushes) through Terrain3D's instancer,
+## or with one multimesh per level of detail without it (STBG-FR-12, STBG-FR-15, STBG-16). Features layer.
 extends RefCounted
 
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const BinaryBuffers := preload("res://addons/stbg_runtime/loader/binary_buffers.gd")
 const MeshFeature := preload("res://addons/stbg_runtime/features/mesh_feature.gd")
+const InstanceLods := preload("res://addons/stbg_runtime/loader/instance_lods.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
 
-## Adds a `MultiMeshInstance3D` per instance set to its chunk in `chunks`. Sets whose buffer
-## or mesh cannot be read are added to `errors`. Returns the number of instances drawn.
-static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, errors: Array[String]) -> int:
+## Draws every instance set of `manifest`. A set goes through `terrain`'s Terrain3D instancer
+## when there is one (`terrain` may be null); otherwise it becomes one multimesh node per level
+## of detail in its chunk in `chunks`, each with its own visibility range. Sets whose buffer or
+## mesh cannot be read are added to `errors`. Returns the number of instances drawn.
+static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, errors: Array[String], terrain: Node3D = null) -> int:
 	var drawn := 0
 	var files := _mesh_files(manifest)
+	var groups := _group_distances(manifest)
+	var asset_id := 0
 	for entry: Dictionary in manifest["instances"]:
-		var node := _build(entry, folder, files, errors)
-		if node == null:
-			continue
-		chunks[entry["chunk"]].add_child(node)
-		drawn += int(entry["count"])
+		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, asset_id, errors):
+			drawn += int(entry["count"])
+			asset_id += 1
 	return drawn
 
 
-## One instance set as a node, or null when its buffer or mesh failed (reason in `errors`).
-static func _build(entry: Dictionary, folder: String, files: Dictionary, errors: Array[String]) -> MultiMeshInstance3D:
+## Draws one instance set; false when its buffer or a mesh failed (reason in `errors`).
+static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, asset_id: int, errors: Array[String]) -> bool:
 	# The buffer file first: a wrong header or size is an error naming the file.
 	var path := PackagePath.join(folder, entry["file"], errors)
 	if path.is_empty():
-		return null
+		return false
 	var decoded := BinaryBuffers.decode_instances(FileAccess.get_file_as_bytes(path), int(entry["count"]))
 	if decoded.is_empty():
 		errors.append("%s: not a valid instance buffer for %d instances" % [path, entry["count"]])
-		return null
-	# The best level of detail (first in mesh_lods) is the one drawn.
-	var mesh_id: String = entry["mesh_lods"][0]
-	var mesh_path := PackagePath.join(folder, files.get(mesh_id, ""), errors)
-	var mesh := MeshFeature.load_first_mesh(mesh_path, errors) if not mesh_path.is_empty() else null
-	if mesh == null:
-		return null
-	var node := MultiMeshInstance3D.new()
-	node.name = entry["id"]
-	node.multimesh = Adapter.make_multimesh(mesh, decoded["count"], decoded["transforms"])
-	return node
+		return false
+	# The levels of detail: switch distances come from the best mesh's LOD group.
+	var plan := InstanceLods.plan(entry["mesh_lods"], groups.get(entry["mesh_lods"][0], []))
+	var meshes := _load_meshes(plan["mesh_ids"], files, folder, errors)
+	if meshes.size() != plan["mesh_ids"].size():
+		return false
+	var ends: Array[float] = plan["switch_m"]
+	var transforms := InstanceLods.to_transforms(decoded["transforms"], decoded["count"], chunk.position)
+	if Adapter.add_instances_to_terrain3d(terrain, asset_id, entry["id"], meshes, ends, transforms):
+		return true
+	_add_nodes(entry, plan, meshes, decoded, chunk)
+	return true
+
+
+## One multimesh node per level of detail, the best named after the set.
+static func _add_nodes(entry: Dictionary, plan: Dictionary, meshes: Array[Mesh], decoded: Dictionary, chunk: Node3D) -> void:
+	for level in meshes.size():
+		var span := InstanceLods.range_for(plan, level)
+		var node_name: String = entry["id"] if level == 0 else "%s_lod%d" % [entry["id"], level]
+		chunk.add_child(Adapter.make_multimesh_node(node_name, meshes[level], decoded["count"], decoded["transforms"], span[0], span[1], level < plan["shadow_lods"]))
+
+
+## The meshes named by `mesh_ids`, in order; stops at the first one that cannot be read.
+static func _load_meshes(mesh_ids: Array, files: Dictionary, folder: String, errors: Array[String]) -> Array[Mesh]:
+	var meshes: Array[Mesh] = []
+	for mesh_id: String in mesh_ids:
+		var mesh_path := PackagePath.join(folder, files.get(mesh_id, ""), errors)
+		var mesh := MeshFeature.load_first_mesh(mesh_path, errors) if not mesh_path.is_empty() else null
+		if mesh == null:
+			break
+		meshes.append(mesh)
+	return meshes
+
+
+## Mesh id to the switch distances of its LOD group (empty for a mesh in none).
+static func _group_distances(manifest: Dictionary) -> Dictionary:
+	var by_group := {}
+	for group: Dictionary in manifest["lod_groups"]:
+		by_group[group["id"]] = group["distances_m"]
+	var result := {}
+	for mesh: Dictionary in manifest["meshes"]:
+		result[mesh["id"]] = by_group.get(mesh.get("lod_group"), [])
+	return result
 
 
 ## Mesh id to its file path, for resolving `mesh_lods`.

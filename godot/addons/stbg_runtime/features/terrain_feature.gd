@@ -13,11 +13,11 @@ const MODE_TERRAIN3D := "terrain3d"
 const MODE_HEIGHTMAP := "heightmap"
 
 
-## Adds the terrain under `root` and returns `{"mode": String, "samples": int, "holes": int}`. A manifest
+## Adds the terrain under `root` and returns `{"mode": String, "samples": int, "holes": int, "node": Node3D or null}`. A manifest
 ## with no terrain gives mode none. Unreadable or mismatched maps are added to `errors` and
 ## no terrain is built. `world_origin` places the terrain's first sample; `folder` is the package.
 static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin: RefCounted, errors: Array[String]) -> Dictionary:
-	var none := {"mode": MODE_NONE, "samples": 0, "holes": 0}
+	var none := {"mode": MODE_NONE, "samples": 0, "holes": 0, "node": null}
 	if manifest.get("terrain") == null:
 		return none
 	var terrain: Dictionary = manifest["terrain"]
@@ -42,7 +42,7 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 		node.position = origin
 		mode = MODE_HEIGHTMAP
 	root.add_child(node)
-	return {"mode": mode, "samples": width * rows, "holes": holes}
+	return {"mode": mode, "samples": width * rows, "holes": holes, "node": node}
 
 
 ## Reads and checks the terrain's files. Returns `{"heights", "control", "colours"}`, or an

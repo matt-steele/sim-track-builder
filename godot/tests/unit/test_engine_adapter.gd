@@ -86,3 +86,24 @@ func test_make_voxel_gi_doubles_the_half_extent() -> void:
 func test_supports_sdfgi_matches_the_renderer() -> void:
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	check(Adapter.supports_sdfgi() == forward_plus, "renderer check")
+
+
+func test_make_multimesh_node_sets_range_and_shadows() -> void:
+	var node: MultiMeshInstance3D = Adapter.make_multimesh_node("n", _quad(), 1, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), 10.0, 40.0, false)
+	check(node.name == "n" and node.multimesh.instance_count == 1, "node")
+	check_near(node.visibility_range_begin, 10.0, "begin")
+	check_near(node.visibility_range_end, 40.0, "end")
+	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "shadows off")
+	node.free()
+
+
+func test_add_instances_to_terrain3d_declines_without_the_extension() -> void:
+	var meshes: Array[Mesh] = [_quad()]
+	var ends: Array[float] = []
+	var none: Array[Transform3D] = []
+	if Adapter.has_terrain3d():
+		return
+	check(not Adapter.add_instances_to_terrain3d(null, 0, "s", meshes, ends, none), "null terrain")
+	var plain := Node3D.new()
+	check(not Adapter.add_instances_to_terrain3d(plain, 0, "s", meshes, ends, none), "no extension")
+	plain.free()
