@@ -27,6 +27,10 @@ uniform float min_width_px = 0.9;
 // Distances over which this ring's blades shrink into the ground.
 uniform float fade_begin_m = 20.0;
 uniform float fade_end_m = 30.0;
+// Distances over which this ring's blades grow out of the ground (an outer ring starts where the
+// inner ones end); an end of 0 means the blades stand from the camera out.
+uniform float fade_in_begin_m = 0.0;
+uniform float fade_in_end_m = 0.0;
 // Shading: root to tip shade, light through the blade, and a gain on the map's tint.
 uniform float base_darken = 0.55;
 uniform float tip_lighten = 1.1;
@@ -59,7 +63,7 @@ void vertex() {
 	root.y = ground.r + ground_offset;
 	// Shrink with distance from the camera; a dropped or faded blade has no area and costs no pixels.
 	float dist = length(root - INV_VIEW_MATRIX[3].xyz);
-	float fade = 1.0 - smoothstep(fade_begin_m, fade_end_m, dist);
+	float fade = (1.0 - smoothstep(fade_begin_m, fade_end_m, dist)) * (fade_in_end_m > 0.0 ? smoothstep(fade_in_begin_m, fade_in_end_m, dist) : 1.0);
 	vec4 field = vec4(0.0);
 	// Past the fade (most of a ring's square) skip the second read: neighbouring blades branch together.
 	if (fade > 0.0) {

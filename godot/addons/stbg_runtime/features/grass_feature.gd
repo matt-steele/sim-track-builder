@@ -13,7 +13,7 @@ const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 ## Name of the node holding the field.
 const GRASS_NODE_NAME := "Grass"
 ## Seed of each ring's blade layout (any fixed numbers; distinct so the rings do not line up).
-const RING_SEEDS := {GrassField.RING_NEAR: 11, GrassField.RING_MID: 23}
+const RING_SEEDS := {GrassField.RING_NEAR: 11, GrassField.RING_MID: 23, GrassField.RING_FAR: 37}
 
 
 ## Adds the grass under `root` and returns `{"tiers": {ring name: blades}, "instances": int}`,
@@ -60,7 +60,7 @@ static func _add_rings(node: Node3D, maps: Dictionary, terrain: Dictionary, orig
 		var side: float = ring[GrassField.KEY_CHUNK_M]
 		var blade_width: float = ring[GrassField.KEY_WIDTH_M]
 		var mesh := GrassAdapter.make_field_mesh(GrassField.layout(ring, RING_SEEDS[name]), blade_width)
-		var material := GrassAdapter.make_field_material(textures, origin, terrain["cell_size_m"], cells, GrassField.MAX_HEIGHT_M, blade_width, Vector2(ring[GrassField.KEY_FADE_BEGIN_M], ring[GrassField.KEY_FADE_END_M]))
+		var material := GrassAdapter.make_field_material(textures, origin, terrain["cell_size_m"], cells, GrassField.MAX_HEIGHT_M, blade_width, Vector2(ring[GrassField.KEY_FADE_BEGIN_M], ring[GrassField.KEY_FADE_END_M]), Vector2(ring.get(GrassField.KEY_FADE_IN_BEGIN_M, 0.0), ring.get(GrassField.KEY_FADE_IN_END_M, 0.0)))
 		# One node per chunk, all drawing the ring's one mesh: each is culled by its own bounds.
 		var chunks: Array[Node3D] = []
 		var grid: int = ring[GrassField.KEY_GRID]

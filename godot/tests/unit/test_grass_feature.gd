@@ -22,14 +22,14 @@ func test_add_builds_the_rings_round_the_camera() -> void:
 	var errors: Array[String] = []
 	var result := Feature.add(_manifest(), SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
 	check(errors.is_empty(), "errors %s" % [errors])
-	check(result["tiers"].keys() == ["near", "mid"], "rings %s" % [result["tiers"]])
-	check(result["tiers"]["near"] > result["tiers"]["mid"] and result["tiers"]["mid"] > 0, "counts %s" % [result["tiers"]])
-	check(result["instances"] == result["tiers"]["near"] + result["tiers"]["mid"], "total")
+	check(result["tiers"].keys() == ["near", "mid", "far"], "rings %s" % [result["tiers"]])
+	check(result["tiers"]["near"] > result["tiers"]["mid"] and result["tiers"]["mid"] > 0 and result["tiers"]["far"] > 0, "counts %s" % [result["tiers"]])
+	check(result["instances"] == result["tiers"]["near"] + result["tiers"]["mid"] + result["tiers"]["far"], "total")
 	var grass: Node3D = root.get_node(Feature.GRASS_NODE_NAME)
 	var chunks := 0
 	for ring in GrassField.RINGS:
 		chunks += int(ring[GrassField.KEY_GRID]) * int(ring[GrassField.KEY_GRID])
-	check(grass.get_child_count() == chunks and grass.ring_count() == 2, "a node per chunk, two rings")
+	check(grass.get_child_count() == chunks and grass.ring_count() == GrassField.RINGS.size(), "a node per chunk, every ring")
 	var near := grass.get_child(0) as MeshInstance3D
 	check(near.mesh != null and near.material_override.get_shader_parameter("field_map") != null, "mesh and maps")
 	# Following a camera puts the near square round it.

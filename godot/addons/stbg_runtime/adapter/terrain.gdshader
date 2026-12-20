@@ -41,6 +41,20 @@ uniform float shore_band_m = 1.6;
 uniform vec4 shore_colour : source_color = vec4(0.78, 0.7, 0.52, 1.0);
 uniform vec4 wet_colour : source_color = vec4(0.32, 0.27, 0.2, 1.0);
 
+// Fine ground grain (0 leaves the ground as it was): the colour is pulled to `grain_hue` at the
+// same brightness and given grain at three clump scales from `grain_cell_m`, plus mottling at
+// patch scale. Each scale fades out where it would be finer than a pixel, so the ground reads as a
+// dense carpet (turf, gravel) at every distance without shimmer.
+uniform float grain_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 grain_hue : source_color = vec4(0.25, 0.36, 0.15, 1.0);
+uniform float grain_hue_mix : hint_range(0.0, 1.0) = 0.6;
+// Brightness of grained ground against the plain ground (turf under blades reads deeper).
+uniform float grain_value = 0.72;
+uniform float grain_cell_m = 0.012;
+uniform float grain_contrast = 0.7;
+uniform float patch_m = 0.8;
+uniform float patch_contrast = 0.45;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -57,6 +71,23 @@ float value_noise(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
 			mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Signed noise at cells of `cell_m`, faded to 0 where a cell is under a pixel.
+float grain_octave(vec2 xz, float cell_m) {
+	vec2 p = xz / cell_m;
+	return (value_noise(p) - 0.5) * (1.0 - smoothstep(0.35, 1.2, length(fwidth(p))));
+}
+
+// `colour` with the fine grain: hue pulled to `grain_hue` at the same brightness, grain at
+// three clump scales and mottling at two patch scales.
+vec3 with_grain(vec3 colour, vec2 xz) {
+	const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+	vec3 hue = grain_hue.rgb * (dot(colour, LUMA) / max(dot(grain_hue.rgb, LUMA), 0.0001));
+	vec3 hued = mix(colour, hue, grain_hue_mix * grain_strength) * mix(1.0, grain_value, grain_strength);
+	float grain = grain_octave(xz, grain_cell_m) * 0.5 + grain_octave(xz, grain_cell_m * 4.0) * 0.3 + grain_octave(xz, grain_cell_m * 16.0) * 0.2;
+	float mottle = grain_octave(xz, patch_m) * 0.6 + grain_octave(xz, patch_m * 4.0) * 0.4;
+	return hued * (1.0 + (grain * grain_contrast + mottle * patch_contrast) * 2.0 * grain_strength);
 }
 
 // Domain warp strength (in tiles) and the rotation per scale that break up a visible tiling grid.
@@ -106,6 +137,10 @@ void fragment() {
 	// Large patches of lighter and darker ground break up the whole.
 	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
+	// Fine grain (turf, gravel) where the material asks for it.
+	if (grain_strength > 0.0) {
+		ground = with_grain(ground, world_pos.xz);
+	}
 	// Rock strata on steep ground: bands in height, warped by noise so they are not ruler-straight.
 	float slope = 1.0 - n.y;
 	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (value_noise(world_pos.xz / 9.0) - 0.5) * 0.12);

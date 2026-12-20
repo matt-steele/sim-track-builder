@@ -13,6 +13,7 @@ extends RefCounted
 ## Ring names, nearest first.
 const RING_NEAR := "near"
 const RING_MID := "mid"
+const RING_FAR := "far"
 ## Ring table keys.
 const KEY_NAME := "name"
 const KEY_CHUNK_M := "chunk_m"
@@ -21,16 +22,21 @@ const KEY_PER_M2 := "per_m2"
 const KEY_FADE_BEGIN_M := "fade_begin_m"
 const KEY_FADE_END_M := "fade_end_m"
 const KEY_WIDTH_M := "width_m"
+## Optional ring keys: the distances over which an outer ring's blades grow in (0 when left out).
+const KEY_FADE_IN_BEGIN_M := "fade_in_begin_m"
+const KEY_FADE_IN_END_M := "fade_in_end_m"
 ## Per ring: the side of a chunk in metres, the chunks a side of the ring's square (it is centred
 ## on the camera, so it reaches grid * chunk / 2 out), blades per square metre where the grass is
 ## full, the distances over which its blades shrink into the ground, and a blade's root width in
 ## metres. The near ring adds to the mid one, which runs from the camera out, so the cover thins
 ## smoothly with distance and never pops. The mid ring's blades are fewer but wider, so it covers
 ## the ground as well as the near ring does, with blades that are about a pixel wide out there
-## anyway. The rings end inside their squares, so no blade stands at a square's edge.
+## anyway. The far ring grows in as the mid ring fades and carries the turf out to about 34 m with
+## still fewer, wider blades. The rings end inside their squares, so no blade stands at a square's edge.
 const RINGS: Array[Dictionary] = [
-	{KEY_NAME: RING_NEAR, KEY_CHUNK_M: 3.0, KEY_GRID: 7, KEY_PER_M2: 2400.0, KEY_FADE_BEGIN_M: 6.5, KEY_FADE_END_M: 10.0, KEY_WIDTH_M: 0.0035},
+	{KEY_NAME: RING_NEAR, KEY_CHUNK_M: 3.0, KEY_GRID: 7, KEY_PER_M2: 2000.0, KEY_FADE_BEGIN_M: 6.5, KEY_FADE_END_M: 10.0, KEY_WIDTH_M: 0.0035},
 	{KEY_NAME: RING_MID, KEY_CHUNK_M: 5.0, KEY_GRID: 9, KEY_PER_M2: 280.0, KEY_FADE_BEGIN_M: 14.0, KEY_FADE_END_M: 21.0, KEY_WIDTH_M: 0.01},
+	{KEY_NAME: RING_FAR, KEY_CHUNK_M: 8.0, KEY_GRID: 9, KEY_PER_M2: 45.0, KEY_FADE_IN_BEGIN_M: 15.0, KEY_FADE_IN_END_M: 20.0, KEY_FADE_BEGIN_M: 26.0, KEY_FADE_END_M: 34.0, KEY_WIDTH_M: 0.02},
 ]
 ## Tallest blade a full height byte means, in metres: kept turf, not a meadow.
 const MAX_HEIGHT_M := 0.11

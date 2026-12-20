@@ -97,8 +97,9 @@ static func make_field_maps(colours: PackedByteArray, density: PackedByteArray, 
 ## `make_field_maps` gives them) over a grid of `cells` cells of `cell_m`
 ## whose first sample is at `origin` (x, y, z; y is added to the ground map's heights), with
 ## blades up to `max_height_m` tall and `width_m` wide that shrink into the ground over `fade`
-## (begin, end metres from the camera).
-static func make_field_material(maps: Dictionary, origin: Vector3, cell_m: float, cells: Vector2, max_height_m: float, width_m: float, fade: Vector2) -> ShaderMaterial:
+## (begin, end metres from the camera) and grow out of it over `fade_in` (begin, end; an end of 0
+## means they stand from the camera out).
+static func make_field_material(maps: Dictionary, origin: Vector3, cell_m: float, cells: Vector2, max_height_m: float, width_m: float, fade: Vector2, fade_in := Vector2.ZERO) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load(SHADER_PATH)
 	for name: String in maps:
@@ -111,6 +112,8 @@ static func make_field_material(maps: Dictionary, origin: Vector3, cell_m: float
 	material.set_shader_parameter("blade_width_m", width_m)
 	material.set_shader_parameter("fade_begin_m", fade.x)
 	material.set_shader_parameter("fade_end_m", fade.y)
+	material.set_shader_parameter("fade_in_begin_m", fade_in.x)
+	material.set_shader_parameter("fade_in_end_m", fade_in.y)
 	return material
 
 

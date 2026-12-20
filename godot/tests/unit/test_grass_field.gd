@@ -17,8 +17,8 @@ func test_unit_is_repeatable_and_in_range() -> void:
 		check(u >= 0.0 and u < 1.0, "in [0, 1)")
 
 
-func test_ring_names_lists_near_then_mid() -> void:
-	check(Field.ring_names() == [Field.RING_NEAR, Field.RING_MID], "names %s" % [Field.ring_names()])
+func test_ring_names_lists_the_rings_nearest_first() -> void:
+	check(Field.ring_names() == [Field.RING_NEAR, Field.RING_MID, Field.RING_FAR], "names %s" % [Field.ring_names()])
 
 
 func test_the_rings_fade_out_inside_their_squares() -> void:
@@ -26,6 +26,7 @@ func test_the_rings_fade_out_inside_their_squares() -> void:
 		var reach := float(ring[Field.KEY_GRID]) * float(ring[Field.KEY_CHUNK_M]) * 0.5
 		check(float(ring[Field.KEY_FADE_END_M]) <= reach, "%s ends inside its square" % ring[Field.KEY_NAME])
 		check(ring[Field.KEY_FADE_BEGIN_M] < ring[Field.KEY_FADE_END_M], "fades over a distance")
+		check(float(ring.get(Field.KEY_FADE_IN_END_M, 0.0)) <= float(ring[Field.KEY_FADE_BEGIN_M]), "%s grows in before it fades" % ring[Field.KEY_NAME])
 
 
 func test_blades_per_chunk_is_density_times_area() -> void:

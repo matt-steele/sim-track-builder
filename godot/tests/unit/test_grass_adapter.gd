@@ -45,6 +45,12 @@ func test_make_field_material_sets_the_grid_and_the_ring() -> void:
 	check(material.get_shader_parameter("field_map") == texture, "maps")
 	check(material.get_shader_parameter("grid_origin") == Vector2(-10.0, 5.0) and is_equal_approx(material.get_shader_parameter("ground_offset"), 2.0), "origin")
 	check(is_equal_approx(material.get_shader_parameter("fade_end_m"), 10.0) and is_equal_approx(material.get_shader_parameter("blade_width_m"), 0.003), "ring")
+	check(is_zero_approx(material.get_shader_parameter("fade_in_end_m")), "stands from the camera out by default")
+
+
+func test_make_field_material_sets_an_outer_ring_s_fade_in() -> void:
+	var material := Adapter.make_field_material({}, Vector3.ZERO, 1.0, Vector2(4, 4), 0.11, 0.02, Vector2(26.0, 34.0), Vector2(15.0, 20.0))
+	check(is_equal_approx(material.get_shader_parameter("fade_in_begin_m"), 15.0) and is_equal_approx(material.get_shader_parameter("fade_in_end_m"), 20.0), "fade in")
 
 
 func test_make_chunk_bounds_span_the_terrain() -> void:
