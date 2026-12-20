@@ -30,10 +30,10 @@ func test_versions_other_major_newer_minor_and_newer_runtime_are_refused() -> vo
 	major["format_version"] = "1.0.0"
 	check(Reader.check_compatibility(major).size() == 1, "major")
 	var minor := _example()
-	minor["format_version"] = "0.3.0"
+	minor["format_version"] = "0.4.0"
 	check(Reader.check_compatibility(minor).size() == 1, "minor")
 	var runtime := _example()
-	runtime["min_runtime_version"] = "0.3.0"
+	runtime["min_runtime_version"] = "0.4.0"
 	check(Reader.check_compatibility(runtime).size() == 1, "runtime")
 	var junk := _example()
 	junk["format_version"] = "soon"

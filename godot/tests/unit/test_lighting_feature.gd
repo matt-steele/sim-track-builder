@@ -95,3 +95,4 @@ func test_a_post_block_sets_the_tone_mapper_and_sun_energy() -> void:
 	check(environment.tonemap_mode == Environment.TONE_MAPPER_AGX and environment.glow_enabled, "post applied")
 	Feature.set_time_of_day(built["rig"], 12.0)
 	check(is_equal_approx(built["rig"].get_node("Sun").light_energy, 2.0), "sun energy from the block")
+	built["root"].free()
