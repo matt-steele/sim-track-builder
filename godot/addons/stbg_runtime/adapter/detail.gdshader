@@ -16,6 +16,11 @@ uniform float use_detail_normal = 0.0;
 // Brightest believable surface colour (luminance, linear): asphalt reflects 5 to 20 %, so a
 // bleached road is scaled down to this and darker pixels are left alone.
 uniform float albedo_ceiling : hint_range(0.05, 1.0) = 0.3;
+// The polished road keeps its painted lines in the base colour's alpha (1 = paint drawn as it
+// is, 0 = asphalt colour times the detail), as AC's multilayer road shader reads it.
+uniform float alpha_is_paint = 0.0;
+// Brightest paint (linear): fresh white line paint reflects about 70 %.
+uniform float paint_ceiling : hint_range(0.05, 1.0) = 0.7;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
 varying vec3 world_position;
@@ -25,11 +30,16 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = texture(albedo_map, UV).rgb * tint.rgb;
+	vec4 sampled = texture(albedo_map, UV);
+	vec3 base = sampled.rgb * tint.rgb;
 	vec3 detail = texture(detail_map, world_position.xz * detail_scale).rgb;
 	vec3 colour = base * detail * detail_magic;
 	float luminance = dot(colour, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = colour * min(1.0, albedo_ceiling / max(luminance, 0.0001));
+	vec3 asphalt = colour * min(1.0, albedo_ceiling / max(luminance, 0.0001));
+	// Paint, where the alpha says so, shows its own colour with the asphalt grain through it.
+	float paint_luminance = dot(base, vec3(0.2126, 0.7152, 0.0722));
+	vec3 paint = base * min(1.0, paint_ceiling / max(paint_luminance, 0.0001)) * mix(1.0, detail.g * 2.0, 0.3);
+	ALBEDO = mix(asphalt, paint, sampled.a * alpha_is_paint);
 	ROUGHNESS = roughness_value;
 	if (use_detail_normal > 0.5) {
 		NORMAL_MAP = texture(detail_normal_map, UV * detail_normal_scale).rgb;
