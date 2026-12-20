@@ -31,6 +31,7 @@ from stb_plus.visual import (
     DETAIL,
     MULTILAYER,
     PreviewMaterial,
+    is_colour_sampler,
     preview_material,
     preview_meshes,
     views_for,
@@ -103,17 +104,21 @@ def add_model(kn5: Kn5, position: tuple[float, float, float], target: Any) -> in
     return len(meshes)
 
 
-def image_for(name: str, data: dict[str, bytes], images: dict[str, Any]) -> Any:
+def image_for(
+    name: str, data: dict[str, bytes], images: dict[str, Any], colour: bool = True
+) -> Any:
     """The decoded texture `name` as a packed image (cached in `images`); None if absent.
 
     Rows go in top row first, so the image's first row sits at v = 0, the kn5's own
-    orientation, and the kn5's UVs need no flip.
+    orientation, and the kn5's UVs need no flip. `colour` False loads it as Non-Color
+    data (masks, normals), so Blender does not apply the sRGB curve to it.
     """
     if name in images or name not in data:
         return images.get(name)
     top = decode_dds(data[name])[0]
     rows, cols = top.shape[:2]
     image = bpy.data.images.new(f"stb_preview_{name}", cols, rows, alpha=True)
+    image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
     image.pixels.foreach_set((top.astype(np.float32) / 255.0).ravel())
     image.pack()
     images[name] = image
@@ -152,7 +157,9 @@ def _details(tree: Any, look: PreviewMaterial, colour: Any, sources: tuple[dict,
     detail = layers[0].outputs["Color"]
     if look.kind == MULTILAYER:
         # Step 1: the mask's R, G, B and A weight the four details, summed.
-        mask = _texture(tree, image_for(look.mask or "", data, images), 1.0)
+        mask = _texture(
+            tree, image_for(look.mask or "", data, images, colour=is_colour_sampler("txMask")), 1.0
+        )
         if mask is None:
             return colour
         split = tree.nodes.new("ShaderNodeSeparateColor")
