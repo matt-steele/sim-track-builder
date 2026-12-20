@@ -25,12 +25,12 @@ vec3 wave(vec2 p, vec2 dir, float length_m, float amp, float t) {
 }
 
 // Sum of three waves: x is the height, yz the slope along world x and z.
-vec3 waves(vec2 p, float t) {
-	vec3 d = wave(p, normalize(vec2(0.2, -1.0)), wave_length_m * 0.11, wave_height_m * 0.12, t);
-	vec3 e = wave(p, normalize(vec2(-0.9, -0.3)), wave_length_m * 0.06, wave_height_m * 0.07, t);
+vec3 waves(vec2 p, float t, float detail) {
+	vec3 d = wave(p, normalize(vec2(0.2, -1.0)), wave_length_m * 0.11, wave_height_m * 0.12 * detail, t);
+	vec3 e = wave(p, normalize(vec2(-0.9, -0.3)), wave_length_m * 0.06, wave_height_m * 0.07 * detail, t);
 	vec3 a = wave(p, normalize(vec2(1.0, 0.3)), wave_length_m, wave_height_m, t);
 	vec3 b = wave(p, normalize(vec2(-0.4, 1.0)), wave_length_m * 0.55, wave_height_m * 0.5, t);
-	vec3 c = wave(p, normalize(vec2(0.7, -0.8)), wave_length_m * 0.23, wave_height_m * 0.25, t);
+	vec3 c = wave(p, normalize(vec2(0.7, -0.8)), wave_length_m * 0.23, wave_height_m * 0.25 * detail, t);
 	return a + b + c + d + e;
 }
 
@@ -44,9 +44,12 @@ void vertex() {
 
 void fragment() {
 	// Normal from the wave slopes.
-	vec3 w = waves(world_pos.xz, TIME);
-	// Small waves flatten with distance so far water does not shimmer.
-	w.yz *= 1.0 - smoothstep(40.0, 300.0, length(VERTEX));
+	// Small waves fade with distance so far water does not shimmer; the big swells carry on, only
+	// weakened, so the open sea still reads as moving water out to the horizon.
+	float dist = length(VERTEX);
+	float detail = 1.0 - smoothstep(40.0, 300.0, dist);
+	vec3 w = waves(world_pos.xz, TIME, detail);
+	w.yz *= 1.0 - 0.6 * smoothstep(300.0, 3000.0, dist);
 	vec3 n_world = normalize(vec3(-w.y * normal_strength, 1.0, -w.z * normal_strength));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 	// Depth of water below the surface along the view ray.
@@ -66,5 +69,5 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.95), crest * 0.3);
 	ROUGHNESS = mix(roughness_value, 0.6, max(foam, crest * 0.5)) / max(sun_glitter, 0.1);
 	METALLIC = 0.0;
-	SPECULAR = 0.4;
+	SPECULAR = 0.3;
 }
