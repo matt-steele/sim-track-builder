@@ -27,6 +27,10 @@ LOOK_KEY = "groundLook"
 """Key of the look block in the intermediate document."""
 
 
+NEUTRAL_TINT = (1.0, 1.0, 1.0)
+"""A tint that leaves the colour alone."""
+
+
 @dataclass(frozen=True)
 class GroundLook:
     """How much the ground colour varies, and at what scale."""
@@ -36,11 +40,24 @@ class GroundLook:
     patch_amount: float = 0.0
     mottle_m: float = 9.0
     mottle_amount: float = 0.0
+    gain: float = 1.0
+    tint: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
     @property
     def active(self) -> bool:
-        """True when any variation is asked for."""
-        return self.patch_amount > 0.0 or self.mottle_amount > 0.0
+        """True when any variation, brightness gain or tint is asked for."""
+        return (
+            self.patch_amount > 0.0
+            or self.mottle_amount > 0.0
+            or self.gain != 1.0
+            or self.tint != NEUTRAL_TINT
+        )
+
+
+def _tint(value: Any) -> tuple[float, float, float]:
+    """A red, green, blue multiplier from a three-number list."""
+    red, green, blue = (float(part) for part in value)
+    return (red, green, blue)
 
 
 def parse_look(document: Mapping[str, Any]) -> GroundLook:
@@ -55,9 +72,13 @@ def parse_look(document: Mapping[str, Any]) -> GroundLook:
         patch_amount=float(block.get("patchAmount", 0.0)),
         mottle_m=float(block.get("mottleM", 9.0)),
         mottle_amount=float(block.get("mottleAmount", 0.0)),
+        gain=float(block.get("gain", 1.0)),
+        tint=_tint(block.get("tint", NEUTRAL_TINT)),
     )
     if min(look.patch_amount, look.mottle_amount) < 0.0:
         raise ValueError("groundLook amounts must not be negative")
+    if look.gain <= 0.0 or min(look.tint) < 0.0:
+        raise ValueError("groundLook gain must be above zero and tint not negative")
     if min(look.patch_m, look.mottle_m) <= 0.0:
         raise ValueError("groundLook scales must be above zero")
     return look
@@ -96,5 +117,6 @@ def shade(colours: np.ndarray, mask: np.ndarray, cell_m: float, look: GroundLook
     mottle = value_noise(x / look.mottle_m, z / look.mottle_m, look.seed + 1) - 0.5
     factor = 1.0 + patch * look.patch_amount * 2 + mottle * look.mottle_amount * 2
     out = colours.astype(np.float64)
-    out[mask] *= factor[mask][:, None]
+    # The brightness factor, then the overall gain and the per-channel tint.
+    out[mask] *= (factor[mask] * look.gain)[:, None] * np.asarray(look.tint)
     return np.asarray(np.clip(out, 0.0, CHANNEL_MAX).astype(np.uint8))
