@@ -23,6 +23,11 @@ uniform float alpha_is_paint = 0.0;
 uniform float paint_ceiling : hint_range(0.05, 1.0) = 0.7;
 // How far the detail colour is pulled to grey: the road's asphalt map is pinkish and would tint the lines and the road.
 uniform float detail_desaturate : hint_range(0.0, 1.0) = 0.8;
+// Warm bias on the unpainted road: blue sky ambient on neutral dark asphalt reads purple, so the
+// albedo leans a little warm to land on grey. Also a low specular, so the sky does not reflect
+// as a blue strip along the road edge at a grazing angle.
+uniform vec3 warm_bias = vec3(1.08, 1.0, 0.88);
+uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
 varying vec3 world_position;
@@ -42,7 +47,9 @@ void fragment() {
 	// Paint, where the alpha says so, shows its own colour with the asphalt grain through it.
 	float paint_luminance = dot(base, vec3(0.2126, 0.7152, 0.0722));
 	vec3 paint = base * min(1.0, paint_ceiling / max(paint_luminance, 0.0001)) * mix(1.0, detail.g * 2.0, 0.3);
-	ALBEDO = mix(asphalt, paint, sampled.a * alpha_is_paint);
+	vec3 warmed = mix(vec3(1.0), warm_bias, alpha_is_paint);
+	ALBEDO = mix(asphalt * warmed, paint, sampled.a * alpha_is_paint);
+	SPECULAR = specular_value;
 	ROUGHNESS = roughness_value;
 	if (use_detail_normal > 0.5) {
 		NORMAL_MAP = texture(detail_normal_map, UV * detail_normal_scale).rgb;

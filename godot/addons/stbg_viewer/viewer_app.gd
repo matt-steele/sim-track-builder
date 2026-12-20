@@ -19,12 +19,18 @@ const FALLBACK_AMBIENT := Color(0.75, 0.78, 0.85)
 const FALLBACK_AMBIENT_ENERGY := 1.0
 ## Status lines are cut at this many errors so a broken package cannot fill the screen.
 const MAX_ERRORS_SHOWN := 5
+## Cover shown while the warm-up turn runs, so the first-use stalls (shader, mesh and instance
+## uploads, 48 ms on the first frame at the grid) happen out of sight.
+const LOADING_TEXT := "Loading..."
+const LOADING_COLOUR := Color(0.05, 0.06, 0.08)
 
 var _camera: ViewerCamera
 var _status: Label
 var _dialog: FileDialog
 ## The loaded package's root, or null.
 var _track: Node3D = null
+## The loading cover over the scene while a package warms up.
+var _loading: ColorRect
 
 
 func _ready() -> void:
@@ -111,8 +117,8 @@ func open_package(folder: String) -> bool:
 			_camera.frame(bounds_of(_track))
 		else:
 			_camera.place_at_driver(start["position"], start["forward"])
-		# Look round once before the user does, so the first frames they see are not the hitch.
-		_camera.warm_up()
+		# Look round once under the loading cover, so the first frames anyone sees are not the hitch.
+		_warm_up_behind_cover()
 	return result["ok"]
 
 
@@ -139,10 +145,28 @@ func _add_fallback_light(root: Node) -> void:
 	root.add_child(holder)
 
 
+## Covers the scene, runs the camera warm-up turn, then uncovers it. Runs on its own (not awaited).
+func _warm_up_behind_cover() -> void:
+	_loading.visible = true
+	await _camera.warm_up()
+	_loading.visible = false
+
+
 ## The button, help text, status line and folder dialog.
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	# The loading cover sits under the buttons and text (added first) and above the scene.
+	_loading = ColorRect.new()
+	_loading.color = LOADING_COLOUR
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading.visible = false
+	var loading_text := Label.new()
+	loading_text.text = LOADING_TEXT
+	loading_text.set_anchors_preset(Control.PRESET_CENTER)
+	_loading.add_child(loading_text)
+	layer.add_child(_loading)
 	var box := VBoxContainer.new()
 	layer.add_child(box)
 	var open := Button.new()
