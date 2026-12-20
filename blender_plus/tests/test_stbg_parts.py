@@ -20,7 +20,7 @@ TRIANGLE = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=np.float32)
 """One triangle's positions."""
 
 
-def _dds(width: int = 4, height: int = 4, alpha: int = 255, seed: int = 0) -> bytes:
+def _dds(width: int = 16, height: int = 16, alpha: int = 255, seed: int = 0) -> bytes:
     """A small DDS texture with a constant alpha and seed-dependent colour."""
     pixels = np.full((height, width, 4), alpha, dtype=np.uint8)
     pixels[..., 0] = seed
@@ -97,8 +97,8 @@ def test_names_are_package_safe_and_unique() -> None:
 
 def test_texture_png_is_rgb_when_opaque_and_rgba_when_not() -> None:
     """Alpha is only kept when some pixel needs it."""
-    assert read_png(texture_png(_texture())).shape == (4, 4, 3)
-    assert read_png(texture_png(_texture(alpha=10))).shape == (4, 4, 4)
+    assert read_png(texture_png(_texture())).shape == (16, 16, 3)
+    assert read_png(texture_png(_texture(alpha=10))).shape == (16, 16, 4)
 
 
 def test_texture_png_names_a_texture_it_cannot_decode() -> None:
@@ -228,3 +228,34 @@ def test_bisect_long_edges_keeps_small_meshes_and_normalises_new_normals() -> No
     assert np.allclose(np.linalg.norm(cut.normals, axis=1), 1.0)
     assert cut.uvs.min() >= 0.0
     assert cut.uvs.max() <= 1.0
+
+
+def test_is_placeholder_tells_a_tiny_helper_from_a_picture() -> None:
+    """A 4x4 flat normal or mask is a placeholder; a real picture and a broken DDS are not."""
+    from stb_plus.stbg.materials import is_placeholder
+
+    assert is_placeholder(_texture(width=4, height=4))
+    assert not is_placeholder(_texture(width=64, height=64))
+    assert not is_placeholder(Texture(1, "broken.dds", b"nope"))
+
+
+def test_material_intent_drops_placeholder_maps() -> None:
+    """A material whose normal map is a 4x4 helper ships no normal map."""
+    material = Material(
+        "runoff", "ksPerPixel", 0, False, 0, {}, {"txDiffuse": "d.dds", "txNormal": "n.dds"}
+    )
+    textures = {"d.dds": _texture("d.dds", width=32, height=32), "n.dds": _texture("n.dds")}
+    textures["n.dds"] = _texture("n.dds", width=4, height=4)
+    intent = material_intent(material, textures, TextureFiles(), "runoff")
+    assert list(intent["maps"]) == ["albedo"]
+
+
+def test_material_params_carry_multilayer_detail_numbers() -> None:
+    """A multilayer material gives its detail repeats, mix brightness and normal tiling."""
+    material = _material(multR=0.1, magicMult=1.2, detailNMMult=256.0)
+    assert material_params(material) == {
+        "roughness": 1.0,
+        "detail_scale": 0.1,
+        "detail_magic": 1.2,
+        "detail_normal_scale": 256.0,
+    }
