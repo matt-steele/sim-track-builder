@@ -19,6 +19,10 @@ pub const DEFAULT_BOX_LENGTH_M: f64 = 6.0;
 /// Width of a new pit box's painted outline across the lane, metres.
 pub const DEFAULT_BOX_WIDTH_M: f64 = 3.5;
 
+/// Length along the lane of the white line painted across it at each end of the speed
+/// limit zone (T-283), metres: wider than a lane line so it reads as a gate.
+pub const LIMIT_LINE_LENGTH_M: f64 = 0.5;
+
 /// Allowed painted line width, metres; zero turns every marking off.
 pub const LINE_WIDTH_RANGE_M: RangeInclusive<f64> = 0.0..=0.5;
 /// Allowed width of the hot pit and secondary lanes, metres; zero leaves that line out.
