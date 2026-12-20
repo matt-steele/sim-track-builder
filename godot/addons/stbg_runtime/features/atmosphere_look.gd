@@ -114,6 +114,7 @@ static func apply_bloom(environment: Environment, post: Dictionary) -> void:
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	environment.glow_hdr_threshold = float(post.get(KEY_BLOOM_THRESHOLD, DEFAULT_BLOOM_THRESHOLD))
 	environment.glow_hdr_scale = BLOOM_HDR_SCALE
+	RenderingServer.environment_glow_set_use_bicubic_upscale(false)
 	for level in range(BLOOM_LEVELS.size()):
 		environment.set_glow_level(level, BLOOM_LEVELS[level])
 
