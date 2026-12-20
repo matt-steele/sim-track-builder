@@ -873,3 +873,15 @@ func test_structure_press_without_a_track_is_ignored() -> void:
 	var bare: SubViewportContainer = add(PreviewView.new())
 	bare.set_structure_editing(true, false)
 	check(not bare._on_left_structure(true, Vector2.ZERO, Vector3.ZERO, Vector3.DOWN), "used with no track")
+
+
+func test_the_field_overlay_follows_the_options_choice() -> void:
+	var view: SubViewportContainer = _view()
+	view.rebuild()
+	view.options.field_overlay_changed.emit("sun")
+	check(view.field_overlay.visible and view.field_overlay.kind == "sun", "sun is drawn")
+	# A rebuild redraws the same kind; choosing none hides it.
+	view.rebuild()
+	check(view.field_overlay.visible, "still drawn after a rebuild")
+	view.options.field_overlay_changed.emit("")
+	check(not view.field_overlay.visible, "none hides it")
