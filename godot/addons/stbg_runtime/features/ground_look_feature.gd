@@ -39,6 +39,9 @@ static func add(manifest: Dictionary, materials: Dictionary) -> int:
 		if not (material is ShaderMaterial and material.shader != null and material.shader.resource_path == TerrainMaterial.SHADER_PATH):
 			continue
 		for key: String in ground:
+			# `shader_classes` selects materials, it is not a shader uniform.
+			if key == "shader_classes":
+				continue
 			material.set_shader_parameter(key, TerrainMaterial.shader_value(ground[key]))
 		changed += 1
 	return changed

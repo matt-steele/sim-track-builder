@@ -797,6 +797,12 @@
               "minItems": 3,
               "maxItems": 3
             },
+            "shader_classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "rock_colour_a": {
               "type": "array",
               "items": {

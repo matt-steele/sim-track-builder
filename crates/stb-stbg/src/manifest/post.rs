@@ -230,6 +230,10 @@ pub struct Ground {
     /// How strongly rock strata tint slopes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strata_strength: Option<f64>,
+    /// Material classes (such as `terrain`) the runtime draws with the ground shader, so the tint,
+    /// shore sand band and horizon fade reach them; the package gives only `tile_m` materials the shader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shader_classes: Option<Vec<String>>,
 }
 
 #[cfg(test)]
