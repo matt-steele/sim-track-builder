@@ -263,6 +263,12 @@ pub struct Foliage {
     /// How much darker the lower crown is than the top, 0 to 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lower_crown_shade: Option<f64>,
+    /// Brightness multiplier on the leaf colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaf_gain: Option<f64>,
+    /// How far the leaf colour is pushed towards green, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaf_greening: Option<f64>,
 }
 
 #[cfg(test)]
@@ -310,6 +316,12 @@ mod tests {
         let foliage: Foliage = serde_json::from_str(r#"{"albedo_tint":[2.0,2.5,1.5]}"#).unwrap();
         assert_eq!(foliage.albedo_tint, Some([2.0, 2.5, 1.5]));
         assert!(foliage.translucency.is_none());
+        let leafy: Foliage =
+            serde_json::from_str(r#"{"leaf_gain":1.5,"leaf_greening":0.5}"#).unwrap();
+        assert_eq!(
+            (leafy.leaf_gain, leafy.leaf_greening),
+            (Some(1.5), Some(0.5))
+        );
         assert!(serde_json::from_str::<Foliage>(r#"{"sparkle":1}"#).is_err());
     }
 }

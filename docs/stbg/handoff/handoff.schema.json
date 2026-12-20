@@ -866,6 +866,16 @@
             },
             "lower_crown_shade": {
               "type": "number"
+            },
+            "leaf_gain": {
+              "type": "number",
+              "description": "Brightness multiplier on the leaf colour."
+            },
+            "leaf_greening": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How far the leaf colour is pushed towards green."
             }
           }
         },

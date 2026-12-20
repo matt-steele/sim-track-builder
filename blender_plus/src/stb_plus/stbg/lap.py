@@ -138,7 +138,7 @@ def lighting(document: dict[str, Any]) -> dict[str, Any]:
     # manifest's lighting block, the rest passes through as `post`.
     post = dict(document.get("look", {}).get("post", {}))
     exposure_ev = float(post.pop("exposure_ev", DEFAULT_EXPOSURE_EV))
-    lit = {
+    lit: dict[str, Any] = {
         "time_of_day": "dynamic",
         "start_time_h": float(sky.get("timeH", DEFAULT_START_TIME_H)),
         "latitude_deg": float(sky.get("location", {}).get("latitudeDeg", DEFAULT_LATITUDE_DEG)),
