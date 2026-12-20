@@ -92,7 +92,7 @@ def preview(options: PreviewOptions) -> list[Path]:
 
 def add_model(kn5: Kn5, position: tuple[float, float, float], target: Any) -> int:
     """Adds every mesh of `kn5` AC draws up close, textured; returns how many."""
-    images: dict[str, Any] = {}
+    images: dict[Any, Any] = {}
     data = {t.name: t.data for t in kn5.textures}
     materials = [material_for(preview_material(m), data, images) for m in kn5.materials]
     meshes = preview_meshes(kn5, position)
@@ -105,27 +105,30 @@ def add_model(kn5: Kn5, position: tuple[float, float, float], target: Any) -> in
 
 
 def image_for(
-    name: str, data: dict[str, bytes], images: dict[str, Any], colour: bool = True
+    name: str, data: dict[str, bytes], images: dict[Any, Any], colour: bool = True
 ) -> Any:
-    """The decoded texture `name` as a packed image (cached in `images`); None if absent.
+    """The decoded texture `name` as a packed image (cached in `images` by name and colour); None if absent.
 
     Rows go in top row first, so the image's first row sits at v = 0, the kn5's own
     orientation, and the kn5's UVs need no flip. `colour` False loads it as Non-Color
     data (masks, normals), so Blender does not apply the sRGB curve to it.
     """
-    if name in images or name not in data:
-        return images.get(name)
+    # why: the cache is keyed by colour too, so one texture used as colour and as data
+    # gets two images, each with its own colour space.
+    key = (name, colour)
+    if key in images or name not in data:
+        return images.get(key)
     top = decode_dds(data[name])[0]
     rows, cols = top.shape[:2]
     image = bpy.data.images.new(f"stb_preview_{name}", cols, rows, alpha=True)
     image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
     image.pixels.foreach_set((top.astype(np.float32) / 255.0).ravel())
     image.pack()
-    images[name] = image
+    images[key] = image
     return image
 
 
-def material_for(look: PreviewMaterial, data: dict[str, bytes], images: dict[str, Any]) -> Any:
+def material_for(look: PreviewMaterial, data: dict[str, bytes], images: dict[Any, Any]) -> Any:
     """A Blender material drawing `look`: diffuse, times its details, with its alpha."""
     # Step 1: the base colour, grey without a diffuse texture.
     material = bpy.data.materials.new(f"stb_preview_{look.name}")
