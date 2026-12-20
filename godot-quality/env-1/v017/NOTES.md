@@ -1,0 +1,2 @@
+# env-1 Temperate v017: ground shader on the lawn
+v016 plus scenario.look.ground: shader_classes terrain and grass (land and verges go through the ground shader), tint (1,1.08,0.9), horizon colour (0.38,0.55,0.6) strength 0.6 so the far ground fades to the sky haze instead of a dark dome, macro tone 0.4. Check the lawn colour, that it is not too washed out at 300 m, and the dome at the terrain edge.
