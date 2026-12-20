@@ -16,16 +16,17 @@ func _manifest() -> Dictionary:
 	return manifest
 
 
-func test_add_builds_three_tiers_over_the_terrain() -> void:
+func test_add_builds_the_tiers_over_the_terrain() -> void:
 	var root := Node3D.new()
 	var errors: Array[String] = []
 	var result := Feature.add(_manifest(), SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
 	check(errors.is_empty(), "errors %s" % [errors])
-	check(result["tiers"] == {"near": 48, "mid": 8, "far": 1}, "counts %s" % [result["tiers"]])
-	check(result["instances"] == 57, "total")
+	check(result["tiers"].keys() == ["near", "mid"], "tiers %s" % [result["tiers"]])
+	check(result["tiers"]["near"] > result["tiers"]["mid"] and result["tiers"]["mid"] > 0, "counts %s" % [result["tiers"]])
+	check(result["instances"] == result["tiers"]["near"] + result["tiers"]["mid"], "total")
 	var grass: Node3D = root.get_node(Feature.GRASS_NODE_NAME)
-	# The small fixture fits one tile per tier; each tile's bounds are its own.
-	check(grass.get_child_count() == 3, "a node per tier tile")
+	# The small fixture needs a tile or two per tier; each tile's bounds are its own.
+	check(grass.get_child_count() >= 2, "a node per tier tile")
 	var near := grass.get_child(0) as MultiMeshInstance3D
 	var mid := grass.get_child(1) as MultiMeshInstance3D
 	check(near.visibility_range_end > mid.visibility_range_begin, "tiers overlap")

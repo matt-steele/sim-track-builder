@@ -38,7 +38,7 @@ func _flat(built: Dictionary) -> PackedFloat32Array:
 
 
 func test_tier_names_run_near_to_far() -> void:
-	check(Tiers.tier_names() == Array(["near", "mid", "far"], TYPE_STRING, "", null), "names")
+	check(Tiers.tier_names() == Array(["near", "mid"], TYPE_STRING, "", null), "names")
 
 
 func test_tier_ranges_overlap_so_they_can_fade() -> void:
@@ -54,6 +54,26 @@ func test_unit_is_repeatable_and_in_range() -> void:
 		check(value >= 0.0 and value < 1.0, "range %f" % value)
 
 
+func test_unit_draws_for_one_patch_are_not_correlated() -> void:
+	# The x and z draws of the same patch must not move together, or patches form rows.
+	var sx := 0.0
+	var sz := 0.0
+	var sxz := 0.0
+	var sxx := 0.0
+	var szz := 0.0
+	var n := 400
+	for i in range(n):
+		var x := Tiers.unit(i / 20, i % 20, 1) - 0.5
+		var z := Tiers.unit(i / 20, i % 20, 2) - 0.5
+		sx += x
+		sz += z
+		sxz += x * z
+		sxx += x * x
+		szz += z * z
+	var corr := (sxz - sx * sz / n) / sqrt((sxx - sx * sx / n) * (szz - sz * sz / n))
+	check(absf(corr) < 0.2, "correlation %f" % corr)
+
+
 func test_instance_floats_hold_the_transform_then_the_colour() -> void:
 	var floats := Tiers.instance_floats(0.0, 2.0, 3.0, Vector3(1, 2, 3), PackedByteArray([255, 0, 51, 255]))
 	check(floats.size() == Tiers.FLOATS_PER_INSTANCE, "size")
@@ -63,11 +83,22 @@ func test_instance_floats_hold_the_transform_then_the_colour() -> void:
 	check(floats[12] == 1.0 and floats[13] == 0.0 and is_equal_approx(floats[14], 0.2), "colour")
 
 
-func test_build_counts_follow_each_tiers_stride_and_limit() -> void:
-	# Full cells: near 12 cells x 4, mid 4 cells x 2, far 1 cell x 1.
-	check(_build(Tiers.TIERS[0], 255)["count"] == 48, "near")
-	check(_build(Tiers.TIERS[1], 255)["count"] == 8, "mid")
-	check(_build(Tiers.TIERS[2], 255)["count"] == 1, "far")
+func test_patches_in_follows_density_area_and_the_draw() -> void:
+	var tier := {Tiers.KEY_STRIDE: 2, Tiers.KEY_PER_M2: 0.5}
+	# A full 2 m cell stepped by 2 covers 16 m2: 8 patches.
+	check(Tiers.patches_in(tier, 255, 2.0, 0.99) == 8, "full")
+	# Half full wants 3.98: the draw rounds it up or down.
+	var half := Tiers.patches_in(tier, 127, 2.0, 0.0)
+	check(half == 4 and Tiers.patches_in(tier, 127, 2.0, 0.99) == 3, "rounded by the draw")
+	check(Tiers.patches_in(tier, 0, 2.0, 0.0) == 0, "bare")
+
+
+func test_build_counts_follow_each_tiers_stride_and_density() -> void:
+	# Full cells: near 12 cells x 4 m2 x 1.5; mid 4 stepped cells x 16 m2 x 0.3, each rounded by its draw.
+	var near: int = _build(Tiers.TIERS[0], 255)["count"]
+	var mid: int = _build(Tiers.TIERS[1], 255)["count"]
+	check(near >= 72 and near <= 84, "near %d" % near)
+	check(mid >= 16 and mid <= 24, "mid %d" % mid)
 
 
 func test_build_makes_a_buffer_of_the_counted_instances_over_the_ground() -> void:
@@ -79,7 +110,8 @@ func test_build_makes_a_buffer_of_the_counted_instances_over_the_ground() -> voi
 	for i in range(built["count"]):
 		var at: int = i * Tiers.FLOATS_PER_INSTANCE
 		check(built["buffer"][at + 7] == 2.0, "ground height")
-		check(built["buffer"][at + 3] >= 10.0 and built["buffer"][at + 11] >= 20.0, "inside the grid")
+		# Samples are cell centres, so the grid reaches half a cell before the first one.
+		check(built["buffer"][at + 3] >= 10.0 - CELL_M * 0.5 and built["buffer"][at + 11] >= 20.0 - CELL_M * 0.5, "inside the grid")
 
 
 func test_build_grows_nothing_where_density_is_zero() -> void:
@@ -88,14 +120,14 @@ func test_build_grows_nothing_where_density_is_zero() -> void:
 
 
 func test_a_thinner_cell_holds_fewer_instances() -> void:
-	check(_build(Tiers.TIERS[0], 128)["count"] == 24, "half density")
+	check(_build(Tiers.TIERS[0], 128)["count"] < _build(Tiers.TIERS[0], 255)["count"], "half density")
 
 
-func test_blade_height_follows_the_height_map_and_tier_scale() -> void:
+func test_blade_height_follows_the_height_map_in_every_tier() -> void:
 	var near := _flat(_build(Tiers.TIERS[0], 255))
 	var mid := _flat(_build(Tiers.TIERS[1], 255))
 	check(is_equal_approx(near[5], Tiers.MAX_HEIGHT_M), "near height")
-	check(is_equal_approx(mid[5], Tiers.MAX_HEIGHT_M * Tiers.TIERS[1][Tiers.KEY_SCALE]), "mid height")
+	check(is_equal_approx(mid[5], Tiers.MAX_HEIGHT_M), "mid height: wider patches, not taller blades")
 
 
 func test_ground_at_interpolates_and_clamps() -> void:
@@ -112,12 +144,12 @@ func test_a_jittered_blade_sits_on_the_interpolated_slope() -> void:
 	for cell in range(WIDTH * ROWS):
 		ground.append(float(cell % WIDTH) * CELL_M)
 	var maps := _maps(255)
-	var built := Tiers.build(Tiers.TIERS[2], maps[0], maps[1], maps[2], ground, WIDTH, ROWS, CELL_M, Vector3.ZERO)
+	var built := Tiers.build(Tiers.TIERS[1], maps[0], maps[1], maps[2], ground, WIDTH, ROWS, CELL_M, Vector3.ZERO)
 	var buffer := _flat(built)
-	check(built["count"] > 0, "a far blade")
+	check(built["count"] > 0, "a mid patch")
 	for i in range(built["count"]):
 		var at: int = i * Tiers.FLOATS_PER_INSTANCE
-		var x := minf(buffer[at + 3], float(WIDTH - 1) * CELL_M)
+		var x := clampf(buffer[at + 3], 0.0, float(WIDTH - 1) * CELL_M)
 		check_near(buffer[at + 7], x, "height at x")
 
 
@@ -137,7 +169,8 @@ func test_a_tier_over_budget_keeps_to_its_limit() -> void:
 	var tier := Tiers.TIERS[0].duplicate()
 	tier[Tiers.KEY_MAX] = 10
 	var maps := _maps(255)
-	check(is_equal_approx(Tiers.keep_share(tier, maps[0], WIDTH, ROWS), 10.0 / 48.0), "share")
+	# 12 full 2 m cells at 1.5 patches a square metre want 72.
+	check(is_equal_approx(Tiers.keep_share(tier, maps[0], WIDTH, ROWS, CELL_M), 10.0 / 72.0), "share")
 	var built := Tiers.build(tier, maps[0], maps[1], maps[2], maps[3], WIDTH, ROWS, CELL_M, Vector3.ZERO)
 	check(built["count"] <= 10 and built["count"] > 0, "count %d" % built["count"])
-	check(Tiers.keep_share(Tiers.TIERS[0], maps[0], WIDTH, ROWS) == 1.0, "within budget keeps all")
+	check(Tiers.keep_share(Tiers.TIERS[0], maps[0], WIDTH, ROWS, CELL_M) == 1.0, "within budget keeps all")
