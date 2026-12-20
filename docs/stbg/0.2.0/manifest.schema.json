@@ -770,6 +770,61 @@
               "minimum": 0
             }
           }
+        },
+        "water": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level_m"
+          ],
+          "properties": {
+            "level_m": {
+              "type": "number"
+            },
+            "size_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "centre": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "shallow_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "deep_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "depth_fade_m": {
+              "type": "number"
+            },
+            "wave_height_m": {
+              "type": "number"
+            },
+            "wave_length_m": {
+              "type": "number"
+            },
+            "wave_speed": {
+              "type": "number"
+            },
+            "foam_width_m": {
+              "type": "number"
+            }
+          }
         }
       },
       "required": [
