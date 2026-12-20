@@ -179,7 +179,7 @@ def _model(groups: dict[str, int], per_group: int = 4) -> PolishedModel:
 
 
 def _preset(calls: int, materials: int = 100, triangles: int = 10**9):
-    budgets = Budgets(triangles, calls, materials, 10**9, MAX_MESH_VERTICES)
+    budgets = Budgets(triangles, calls, materials, 10**9, MAX_MESH_VERTICES, 10**9, 10**9)
     return replace(default_preset(), budgets=budgets, car_reserve=CarReserve(0, 0, 0))
 
 

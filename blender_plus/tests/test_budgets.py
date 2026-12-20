@@ -6,6 +6,9 @@ import numpy as np
 import pytest
 
 from builders import package_files, write_folder
+from stb_plus.budgets import kn5_cost
+from stb_plus.budgets.measure import ROAD_WEAR_TEXTURES
+from stb_plus.core import Texture, write_kn5
 from stb_plus.budgets import budget_problems, budget_report, budget_rows, draws, package_cost
 from stb_plus.build import export_package, prepare
 from stb_plus.core import NODE_MESH, Mesh, Node, load_package
@@ -13,7 +16,7 @@ from stb_plus.core.source import FolderSource
 from stb_plus.presets import Budgets, Preset, default_preset
 from test_build_kn5_export import _document
 
-ROOMY = Budgets(10**9, 10**9, 10**9, 10**9, 0xFFFF)
+ROOMY = Budgets(10**9, 10**9, 10**9, 10**9, 0xFFFF, 10**9, 10**9)
 
 
 @pytest.fixture
@@ -60,6 +63,27 @@ def test_package_cost_counts_only_what_draws(demo):
     assert cost.largest_mesh.startswith(f"{package.models[0].file}/")
 
 
+def test_package_cost_measures_kn5_size_and_road_textures(demo):
+    _, package = demo
+    cost = package_cost(package)
+    assert cost.kn5_bytes == sum(len(write_kn5(m.kn5)) for m in package.models) > 0
+    wear = [t for m in package.models for t in m.kn5.textures if t.name in ROAD_WEAR_TEXTURES]
+    assert cost.road_texture_bytes == sum(len(t.data) for t in wear)
+
+
+def test_kn5_cost_can_skip_the_size(demo):
+    _, package = demo
+    cost = kn5_cost(((m.file, m.kn5) for m in package.models), measure_size=False)
+    assert cost.kn5_bytes == 0
+
+
+def test_road_texture_names_hold_the_macro_normal():
+    from stb_plus.build.road_look import TEXTURE_NAMES
+
+    assert TEXTURE_NAMES["txNormal"] == "polish_road_macro_nm.dds"
+    assert {TEXTURE_NAMES[k] for k in ("txDiffuse", "txNormal", "txMaps")} == ROAD_WEAR_TEXTURES
+
+
 def test_package_cost_of_a_package_with_nothing_drawn(demo):
     _, package = demo
     model = package.models[0]
@@ -73,21 +97,37 @@ def test_package_cost_of_a_package_with_nothing_drawn(demo):
 def test_every_budget_over_is_named(demo):
     _, package = demo
     cost = package_cost(package)
-    tight = Preset("low", {}, Budgets(0, 0, 0, 0, 0))
+    tight = Preset("low", {}, Budgets(0, 0, 0, 0, 0, 0, 0))
     problems = budget_problems(cost, tight)
-    assert len(problems) == 5
+    assert len(problems) == 6
     assert (
         problems[0] == f"budget drawnTriangles: {cost.drawn_triangles:,} over 0 in the low preset"
     )
     assert problems[3].startswith("budget textureBytes: ")
     assert " MiB over 0 MiB in the low preset" in problems[3]
     assert f"({cost.largest_mesh})" in problems[4]
+    # The kn5 size and the road's wear maps are named too, in MiB.
+    assert problems[5].startswith("budget kn5Bytes: ") and " MiB over 0 MiB" in problems[5]
+    # The demo has no road wear maps, so that budget (0) is not exceeded.
+
+
+def test_road_wear_maps_over_their_budget_are_named(demo):
+    _, package = demo
+    model = package.models[0]
+    wear = Texture(1, "polish_road_ao.dds", b"x" * (2 * 1024 * 1024))
+    loaded = replace(model.kn5, textures=(*model.kn5.textures, wear))
+    cost = package_cost(replace(package, models=(replace(model, kn5=loaded),)))
+    assert cost.road_texture_bytes == len(wear.data)
+    preset = Preset("low", {}, replace(ROOMY, road_texture_mib=1))
+    assert budget_problems(cost, preset) == [
+        "budget roadTextureBytes: 2.0 MiB over 1 MiB in the low preset"
+    ]
 
 
 def test_a_cost_exactly_at_budget_passes(demo):
     _, package = demo
     cost = package_cost(package)
-    exact = Budgets(cost.drawn_triangles, cost.draw_calls, cost.materials, 0, cost.mesh_vertices)
+    exact = Budgets(cost.drawn_triangles, cost.draw_calls, cost.materials, 0, cost.mesh_vertices, 10**6, 10**6)
     preset = Preset("x", {}, exact)
     # texture_mib 0 is under any real texture, so only that one fails.
     assert [p.split(":")[0] for p in budget_problems(cost, preset)] == ["budget textureBytes"]
@@ -98,6 +138,8 @@ def test_a_cost_exactly_at_budget_passes(demo):
         "materials",
         "textureBytes",
         "meshVertices",
+        "kn5Bytes",
+        "roadTextureBytes",
     ]
 
 
@@ -108,7 +150,7 @@ def test_budget_report_is_json_ready(demo):
     assert report["preset"] == "high"
     assert report["passed"] is True
     assert report["rows"]["drawCalls"] == {"used": cost.draw_calls, "budget": 10**9}
-    assert budget_report(cost, Preset("low", {}, Budgets(0, 0, 0, 0, 0)))["passed"] is False
+    assert budget_report(cost, Preset("low", {}, Budgets(0, 0, 0, 0, 0, 0, 0)))["passed"] is False
 
 
 def test_export_fails_over_budget(demo, tmp_path):

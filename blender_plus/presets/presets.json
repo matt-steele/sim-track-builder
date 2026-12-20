@@ -1,7 +1,7 @@
 {
   "default": "high",
   "budgetsConfirmed": false,
-  "note": "carReserve is what each preset holds back for the cars of a full grid (the cars near the camera at full detail, the rest at their LODs); the track may use the budgets minus it. These are planning values for a typical AC1 car (60k to 150k triangles at full detail, 30 to 60 draw calls) kept small enough that the measured Cholla exports still fit; they are re-measured with the budgets. MEASURED, not Kunos's: Kunos publishes no triangle, object, texture or LOD limits for AC1 tracks, so these budgets come from exports of the Cholla r2 fixture (no terrain): Low 531k drawn triangles, Medium 725k, High 883k, each with 654-657 draw calls, 40 materials and 98 MiB of textures before the Blender bake (the bake's side then sets Low 1k, Medium 2k, High 4k), plus the forest research (draw calls matter more than triangles, about 50 to 60 materials, DDS only). Each budget leaves room over the measured cost, so a track with terrain still fits. NFR-8 stays open until frame rates are measured on Matt's reference mid-range GPU; then set budgetsConfirmed to true.",
+  "note": "carReserve is what each preset holds back for the cars of a full grid (the cars near the camera at full detail, the rest at their LODs); the track may use the budgets minus it. These are planning values for a typical AC1 car (60k to 150k triangles at full detail, 30 to 60 draw calls) kept small enough that the measured Cholla exports still fit; they are re-measured with the budgets. MEASURED, not Kunos's: Kunos publishes no triangle, object, texture or LOD limits for AC1 tracks, so these budgets come from exports of the Cholla r2 fixture (no terrain): Low 531k drawn triangles, Medium 725k, High 883k, each with 654-657 draw calls, 40 materials and 98 MiB of textures before the Blender bake (the bake's side then sets Low 1k, Medium 2k, High 4k), plus the forest research (draw calls matter more than triangles, about 50 to 60 materials, DDS only). Written kn5 size was measured at 105 to 215 MB (QA, 17 Dec), so kn5MiB is 192, 256 and 384; the road's wear maps (AO, macro normal, maps) take 43 MB at 4096 px, about 11 MB at 2048 and 3 MB at 1024, so roadTextureMiB is 8, 24 and 64. Each budget leaves room over the measured cost, so a track with terrain still fits. NFR-8 stays open until frame rates are measured on Matt's reference mid-range GPU; then set budgetsConfirmed to true.",
   "presets": {
     "low": {
       "scatterDensity": 0.35,
@@ -39,7 +39,9 @@
         "drawCalls": 800,
         "materials": 60,
         "textureMiB": 128,
-        "meshVertices": 65535
+        "meshVertices": 65535,
+        "kn5MiB": 192,
+        "roadTextureMiB": 8
       }
     },
     "medium": {
@@ -78,7 +80,9 @@
         "drawCalls": 1200,
         "materials": 80,
         "textureMiB": 256,
-        "meshVertices": 65535
+        "meshVertices": 65535,
+        "kn5MiB": 256,
+        "roadTextureMiB": 24
       }
     },
     "high": {
@@ -117,7 +121,9 @@
         "drawCalls": 2000,
         "materials": 128,
         "textureMiB": 512,
-        "meshVertices": 65535
+        "meshVertices": 65535,
+        "kn5MiB": 384,
+        "roadTextureMiB": 64
       }
     }
   }

@@ -79,7 +79,7 @@ def fits(cost: PackageCost, limits: Budgets) -> bool:
 
 def _cost(models: list[PolishedModel]) -> PackageCost:
     """The draw cost of the models together."""
-    return kn5_cost((m.file, m.kn5) for m in models)
+    return kn5_cost(((m.file, m.kn5) for m in models), measure_size=False)
 
 
 def _apply(models: list[PolishedModel], cut: Callable[[Kn5], Kn5]) -> list[PolishedModel]:
