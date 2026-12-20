@@ -6,6 +6,7 @@ use super::numbers::{DIRECTION_DIGITS, DISTANCE_DIGITS, POSITION_DIGITS, point, 
 use crate::editor::Editor;
 use crate::editor::ExportDetail;
 use crate::ground::{ImportedGround, TerrainCurve};
+use crate::performance::{OVERRIDES_KEY, PERFORMANCE_PRESET_KEY};
 
 /// Name of the sidecar file holding the height grid.
 pub const HEIGHTMAP_FILE: &str = "terrain_heights_f32le.bin";
@@ -122,10 +123,19 @@ pub fn sky(editor: &Editor) -> Value {
 #[must_use]
 pub fn details(editor: &Editor) -> Value {
     let all = serde_json::to_value(editor.document().details()).unwrap_or(Value::Null);
-    let picked: Map<String, Value> = DETAIL_FIELDS
+    let mut picked: Map<String, Value> = DETAIL_FIELDS
         .iter()
         .filter_map(|k| all.get(*k).map(|v| ((*k).to_owned(), v.clone())))
         .collect();
+    // The performance choice goes with them: the Blender stage reads it from here.
+    let details = editor.document().details();
+    picked.insert(
+        PERFORMANCE_PRESET_KEY.to_owned(),
+        json!(details.preset_name()),
+    );
+    if !details.performance_overrides.is_empty() {
+        picked.insert(OVERRIDES_KEY.to_owned(), all[OVERRIDES_KEY].clone());
+    }
     Value::Object(picked)
 }
 

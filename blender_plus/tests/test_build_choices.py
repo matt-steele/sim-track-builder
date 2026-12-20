@@ -25,6 +25,7 @@ from stb_plus.build import (
     without_stages,
 )
 from stb_plus.build import choices as choices_module
+from stb_plus.build.choices import preset_for
 from stb_plus.cli_choices import add_choice_arguments, choice_arguments, choices_from
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
@@ -210,3 +211,20 @@ def test_export_track_uses_the_chosen_preset_and_refuses_an_unknown_one(tmp_path
     lunar = ExportOptions(choices=BuildChoices(region="lunar"))
     with pytest.raises(ChoiceError):
         export_track(_document(), source, tmp_path / "out3", lunar)
+
+
+def test_preset_for_reads_the_tracks_saved_choice_unless_one_is_picked():
+    doc = {
+        "meta": {
+            "details": {"performancePreset": "low", "performanceOverrides": {"lodScalePct": 200}}
+        }
+    }
+    saved = preset_for(doc, BuildChoices())
+    assert saved.name == "low"
+    assert (
+        saved.lod_out_m["polish_edges"] == 2 * load_presets().get("low").lod_out_m["polish_edges"]
+    )
+    assert preset_for(doc, BuildChoices(preset="high")).name == "high"
+    assert preset_for({}, BuildChoices()) == load_presets().get()
+    # The terrain's relief cap follows the resolved preset.
+    assert terrain_options(BuildChoices(), saved).relief_px == 1024

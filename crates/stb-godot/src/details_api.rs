@@ -77,6 +77,24 @@ impl TrackSession {
         outcome(self.session.set_performance_preset(&name.to_string()))
     }
 
+    /// The custom performance overrides as `{name, label, hint, min, max, value}`.
+    /// Set one with `set_track_detail` using its `name`; empty clears it.
+    #[func]
+    fn performance_overrides(&self) -> VarArray {
+        let mut list = VarArray::new();
+        for row in self.session.performance_override_rows() {
+            let mut d = VarDictionary::new();
+            d.set("name", row.name);
+            d.set("label", row.label);
+            d.set("hint", row.hint);
+            d.set("min", row.min);
+            d.set("max", row.max);
+            d.set("value", &GString::from(&row.value));
+            list.push(&d.to_variant());
+        }
+        list
+    }
+
     /// The track id and folder the last export used, as `{id, folder}`; each is
     /// empty before the first export.
     #[func]

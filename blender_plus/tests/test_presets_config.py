@@ -2,12 +2,14 @@
 
 import copy
 import json
+from dataclasses import replace
 
 import pytest
 
 from stb_plus.presets import (
     PRESET_NAMES,
     PRESETS_FILE,
+    CarReserve,
     PresetError,
     default_preset,
     load_presets,
@@ -132,3 +134,35 @@ def test_far_variants_start_where_their_near_groups_stop():
             near = far.removesuffix("_lod1")
             assert start == preset.lod_out_m[near] > 0
         assert preset.lod_out_m["polish_structures_lod1"] == 0
+
+
+def test_each_preset_holds_back_a_car_reserve_the_track_cannot_use():
+    # The reserve grows with the preset, and the track gets the budget less the reserve.
+    low, medium, high = (load_presets().get(name) for name in PRESET_NAMES)
+    assert 0 < low.car_reserve.drawn_triangles < medium.car_reserve.drawn_triangles
+    assert medium.car_reserve.draw_calls < high.car_reserve.draw_calls
+    for preset in (low, medium, high):
+        budgets, reserve, track = preset.budgets, preset.car_reserve, preset.track_budgets
+        assert track.drawn_triangles == budgets.drawn_triangles - reserve.drawn_triangles
+        assert track.draw_calls == budgets.draw_calls - reserve.draw_calls
+        assert track.materials == budgets.materials - reserve.materials
+        assert track.texture_mib == budgets.texture_mib
+
+
+def test_a_reserve_larger_than_the_budget_leaves_nothing_not_a_negative():
+    preset = load_presets().get("low")
+    huge = replace(preset, car_reserve=CarReserve(10**9, 10**9, 10**9))
+    assert huge.track_budgets.drawn_triangles == 0
+    assert replace(preset, car_reserve=CarReserve(0, 0, 0)).track_budgets == preset.budgets
+
+
+def test_a_car_reserve_must_be_complete_and_whole(raw):
+    del raw["presets"]["low"]["carReserve"]["materials"]
+    with pytest.raises(PresetError, match="carReserve: missing materials"):
+        parse_presets(raw)
+
+
+def test_a_negative_car_reserve_is_refused(raw):
+    raw["presets"]["high"]["carReserve"]["drawCalls"] = -1
+    with pytest.raises(PresetError, match="carReserve drawCalls"):
+        parse_presets(raw)

@@ -5,7 +5,7 @@ use stb_core::details::{
     BOUNDARY_WALL_KEY, DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY, SWITCH_OFF, SWITCH_ON,
 };
 
-use stb_core::performance::{PERFORMANCE_PRESET_KEY, PRESET_NAMES};
+use stb_core::performance::{OVERRIDE_FIELDS, PERFORMANCE_PRESET_KEY, PRESET_NAMES};
 
 use super::{Session, describe_error};
 
@@ -21,6 +21,23 @@ pub struct DetailRow {
     /// True when the text may run over several lines.
     pub multiline: bool,
     /// The text now.
+    pub value: String,
+}
+
+/// One custom performance override, with its value now (empty when not set).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverrideRow {
+    /// Save name, passed to [`Session::set_track_detail`].
+    pub name: &'static str,
+    /// Label for the UI.
+    pub label: &'static str,
+    /// What the track gets while the field is empty.
+    pub hint: &'static str,
+    /// Smallest value.
+    pub min: u32,
+    /// Largest value.
+    pub max: u32,
+    /// The number now, or empty.
     pub value: String,
 }
 
@@ -87,6 +104,23 @@ impl Session {
     /// The reason, as text for the UI.
     pub fn set_performance_preset(&mut self, name: &str) -> Result<(), String> {
         self.set_track_detail(PERFORMANCE_PRESET_KEY, name)
+    }
+
+    /// The custom performance overrides with their values, in display order.
+    #[must_use]
+    pub fn performance_override_rows(&self) -> Vec<OverrideRow> {
+        let details = self.editor.document().details();
+        OVERRIDE_FIELDS
+            .iter()
+            .map(|f| OverrideRow {
+                name: f.name,
+                label: f.label,
+                hint: f.hint,
+                min: f.min,
+                max: f.max,
+                value: details.get(f.name).unwrap_or_default(),
+            })
+            .collect()
     }
 
     /// The track id and folder the track's last export used, saved with the track

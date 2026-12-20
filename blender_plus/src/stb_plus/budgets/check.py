@@ -1,6 +1,7 @@
 """A package's draw cost against a preset's budgets: each overrun is a build failure (FR-17).
 
-The budgets come from the preset file and are placeholders until a reference GPU is
+The budgets are the preset's, less the car reserve it holds back (`Preset.track_budgets`).
+They come from the preset file and are placeholders until a reference GPU is
 chosen (NFR-8); a failure message says which preset and which budget, so the fix
 (a cheaper build, or a measured budget) is clear.
 """
@@ -32,7 +33,7 @@ def budget_rows(cost: PackageCost, budgets: Budgets) -> list[tuple[str, int, int
 def budget_problems(cost: PackageCost, preset: Preset) -> list[str]:
     """One message per budget of `preset` that `cost` goes over (empty when within all)."""
     problems = []
-    for name, used, limit in budget_rows(cost, preset.budgets):
+    for name, used, limit in budget_rows(cost, preset.track_budgets):
         if used <= limit:
             continue
         # Texture bytes read better in MiB; the largest mesh is named so it can be found.
@@ -46,7 +47,7 @@ def budget_problems(cost: PackageCost, preset: Preset) -> list[str]:
 
 def budget_report(cost: PackageCost, preset: Preset) -> dict[str, Any]:
     """The cost and the budgets as JSON-ready values, for the export report."""
-    rows = budget_rows(cost, preset.budgets)
+    rows = budget_rows(cost, preset.track_budgets)
     return {
         "preset": preset.name,
         "rows": {name: {"used": used, "budget": limit} for name, used, limit in rows},

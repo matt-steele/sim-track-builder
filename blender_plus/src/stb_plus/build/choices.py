@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from stb_plus.build.ground_stamps import grounded
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
-from stb_plus.presets import PRESET_NAMES, load_presets
+from stb_plus.presets import PRESET_NAMES, Preset, load_presets, resolve_preset
 from stb_plus.scatter import load_regions, placed, track_tags
 from stb_plus.terrain import ErosionOptions, TerrainOptions
 
@@ -117,11 +117,23 @@ def check_choices(choices: BuildChoices) -> None:
         raise ChoiceError(f"erosion seed {choices.erosion_seed} is not from 0 to {MAX_SEED}")
 
 
-def terrain_options(choices: BuildChoices) -> TerrainOptions:
-    """The terrain's options: the chosen erosion strength and seed, the preset's relief map cap."""
+def preset_for(document: dict[str, Any], choices: BuildChoices) -> Preset:
+    """The preset a build of `document` uses: the one picked, else the track's saved one.
+
+    The track's saved overrides apply either way (`presets.resolve_preset`). Raises
+    PresetError for an unknown name or a bad override.
+    """
+    return resolve_preset(load_presets(), document, choices.preset)
+
+
+def terrain_options(choices: BuildChoices, preset: Preset | None = None) -> TerrainOptions:
+    """The terrain's options: the chosen erosion strength and seed, the preset's relief map cap.
+
+    `preset` is the build's resolved preset; None reads the one `choices` names.
+    """
     erosion = ErosionOptions(strength=choices.erosion, seed=choices.erosion_seed)
     options = TerrainOptions(erosion=erosion)
-    relief_px = load_presets().get(choices.preset).relief_px
+    relief_px = (preset or load_presets().get(choices.preset)).relief_px
     return options if relief_px is None else replace(options, relief_px=relief_px)
 
 
@@ -182,11 +194,11 @@ def planned(
     """
     # Step 1: the choices that act through the document, then the plan and preset.
     chosen = chosen_document(document, choices)
-    preset = load_presets().get(choices.preset)
+    preset = preset_for(document, choices)
     plan = replace(prepare(chosen, package, place_scatter=False), preset=preset)
     # Step 2: the terrain (with the scatter placed on it), then the toggles.
     if terrain is not None and "terrain" not in choices.skip:
-        plan = terrain_and_scatter(plan, package, terrain, terrain_options(choices))
+        plan = terrain_and_scatter(plan, package, terrain, terrain_options(choices, preset))
     plan = without_stages(plan, choices.skip)
     # Step 3: the scatter is placed once, on the final ground (the terrain when there is one).
     if plan.scatter is not None:

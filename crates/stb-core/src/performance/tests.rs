@@ -32,3 +32,56 @@ fn the_names_and_default_match_the_preset_file() {
     assert_eq!(names, ours);
     assert_eq!(file["default"], DEFAULT_PRESET);
 }
+
+#[test]
+fn an_override_is_set_read_cleared_and_range_checked() {
+    let mut set = PerformanceOverrides::default();
+    assert!(set.is_empty());
+    set.set("maxTriangles", " 500000 ").unwrap();
+    assert_eq!(set.get("maxTriangles").unwrap(), "500000");
+    assert_eq!(set.get("maxDrawCalls").unwrap(), "");
+    assert!(!set.is_empty());
+    // A bad number or one out of range changes nothing.
+    for text in ["many", "-1", "5", "99999999999"] {
+        assert!(matches!(
+            set.set("maxTriangles", text),
+            Err(OverrideError::OutOfRange(..))
+        ));
+    }
+    assert_eq!(set.get("maxTriangles").unwrap(), "500000");
+    // Empty clears.
+    set.set("maxTriangles", "").unwrap();
+    assert!(set.is_empty());
+}
+
+#[test]
+fn an_unknown_override_is_refused_by_name() {
+    let mut set = PerformanceOverrides::default();
+    let error = set.set("carScale", "100").unwrap_err();
+    assert_eq!(error, OverrideError::Unknown("carScale".into()));
+    assert!(error.to_string().contains("carScale"));
+    assert!(set.get("carScale").is_err());
+    assert!(override_field("lodScalePct").is_some());
+}
+
+#[test]
+fn an_out_of_range_message_names_the_range() {
+    let message = OverrideError::OutOfRange("LOD scale (%)", 25, 400).to_string();
+    assert!(message.contains("LOD scale") && message.contains("25") && message.contains("400"));
+}
+
+#[test]
+fn the_override_names_are_the_ones_the_blender_stage_reads() {
+    let names: Vec<&str> = OVERRIDE_FIELDS.iter().map(|f| f.name).collect();
+    assert_eq!(
+        names,
+        [
+            "maxTriangles",
+            "maxDrawCalls",
+            "maxMaterials",
+            "scatterDensityPct",
+            "lodScalePct"
+        ]
+    );
+    assert!(OVERRIDE_FIELDS.iter().all(|f| f.min < f.max));
+}
