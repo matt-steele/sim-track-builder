@@ -25,6 +25,10 @@ const DEFAULTS := {
 	"metal": [0.50, 0.50, 0.52, 0.45],
 }
 
+## Class to a multiplier on its albedo texture, for classes whose authored textures read far
+## brighter than the real surface: asphalt reflects 5 to 20 %, the exported road tile is paler.
+const TEXTURE_GAIN := {"asphalt": 0.45}
+
 
 ## The default colour of `material_class`, or null when the class has none.
 static func colour_for(material_class: String) -> Variant:
@@ -37,3 +41,8 @@ static func colour_for(material_class: String) -> Variant:
 ## The default roughness of `material_class`, or `fallback` when the class has none.
 static func roughness_for(material_class: String, fallback: float) -> float:
 	return float(DEFAULTS[material_class][3]) if DEFAULTS.has(material_class) else fallback
+
+
+## The multiplier on the albedo texture of `material_class`: 1.0 when the class has none.
+static func texture_gain_for(material_class: String) -> float:
+	return float(TEXTURE_GAIN.get(material_class, 1.0))
