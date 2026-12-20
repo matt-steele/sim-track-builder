@@ -251,6 +251,12 @@
             },
             "foam_width_m": {
               "type": "number"
+            },
+            "normal_strength": {
+              "type": "number"
+            },
+            "sun_glitter": {
+              "type": "number"
             }
           }
         }

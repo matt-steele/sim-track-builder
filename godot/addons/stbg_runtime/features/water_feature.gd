@@ -9,7 +9,7 @@ const DEFAULT_SIZE_M := 20000.0
 const DEFAULT_SHALLOW := [0.10, 0.45, 0.50]
 const DEFAULT_DEEP := [0.01, 0.12, 0.22]
 ## Shader parameters the block may set, by manifest key.
-const PARAM_KEYS := ["depth_fade_m", "wave_height_m", "wave_length_m", "wave_speed", "foam_width_m"]
+const PARAM_KEYS := ["normal_strength", "sun_glitter", "depth_fade_m", "wave_height_m", "wave_length_m", "wave_speed", "foam_width_m"]
 
 
 ## Adds a `Water` node under `root` and returns it, or null when the manifest has no water. The
