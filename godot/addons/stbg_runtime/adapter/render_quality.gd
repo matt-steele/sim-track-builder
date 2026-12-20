@@ -5,6 +5,8 @@
 ## Adapter layer: engine calls only.
 extends RefCounted
 
+const MotionBlurEffect := preload("res://addons/stbg_runtime/adapter/motion_blur_effect.gd")
+
 ## Anti-aliasing modes by name.
 const AA_TAA := "taa"
 const AA_FSR2 := "fsr2"
@@ -17,6 +19,21 @@ const FSR2_SHARPNESS := 0.3
 const SHADOW_ATLAS_SIZE := 4096
 const SHADOW_ATLAS_16_BITS := true
 const SOFT_SHADOW_QUALITY := RenderingServer.SHADOW_QUALITY_SOFT_LOW
+
+
+## Gives `camera` motion blur with the shutter open for `shutter` of each frame (0 removes it).
+## The blur reads the velocity buffer TAA and FSR 2 already draw, so with either it costs only its
+## own pass. Returns the effect so a host can change its shutter later.
+static func apply_motion_blur(camera: Camera3D, shutter: float = MotionBlurEffect.DEFAULT_SHUTTER) -> CompositorEffect:
+	if shutter <= 0.0:
+		camera.compositor = null
+		return null
+	var effect := MotionBlurEffect.new()
+	effect.shutter = shutter
+	var compositor := Compositor.new()
+	compositor.compositor_effects = [effect]
+	camera.compositor = compositor
+	return effect
 
 
 ## The modes a host may pick from.
