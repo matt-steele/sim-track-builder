@@ -119,6 +119,23 @@ pub fn sky(editor: &Editor) -> Value {
     sky
 }
 
+/// Scenario field holding the environment's look settings (post-processing and light
+/// strength), kept by the editor as an extra it does not edit.
+pub const LOOK_FIELD: &str = "look";
+
+/// The look settings the track file carries, when it has some, for the Blender stage and the
+/// `.stbg` export to pass on. Anything that is not an object is ignored.
+#[must_use]
+pub fn look(editor: &Editor) -> Option<Value> {
+    editor
+        .document()
+        .meta()
+        .scenario_extras
+        .get(LOOK_FIELD)
+        .filter(|value| value.is_object())
+        .cloned()
+}
+
 /// The track's details for the picker, with the ones the contract carries.
 #[must_use]
 pub fn details(editor: &Editor) -> Value {

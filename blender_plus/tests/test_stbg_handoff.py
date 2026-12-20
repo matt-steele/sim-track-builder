@@ -298,3 +298,13 @@ def test_write_replaces_an_earlier_handoff_but_not_other_folders(tmp_path: Path)
     (folder / "handoff.json").unlink()
     with pytest.raises(FileExistsError):
         write_handoff(handoff, loaded.track_id, tmp_path)
+
+
+def test_lighting_takes_exposure_and_post_from_the_look_settings() -> None:
+    """`look.post.exposure_ev` becomes the lighting exposure; the rest passes through as `post`."""
+    lit = lap.lighting({"look": {"post": {"exposure_ev": -2.0, "tonemap": "agx"}}})
+    assert lit["exposure_ev"] == -2.0
+    assert lit["post"] == {"tonemap": "agx"}
+    # Without look settings there is no post block and no exposure change.
+    plain = lap.lighting({})
+    assert plain["exposure_ev"] == 0.0 and "post" not in plain
