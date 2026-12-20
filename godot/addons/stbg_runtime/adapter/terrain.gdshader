@@ -92,17 +92,24 @@ void fragment() {
 	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9) : vec3(0.0);
 	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
 	// Brightness drift at a scale unrelated to the tile, so the near tile's repeat does not read as stamps.
-	ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;
+	if (far_mix < 1.0) {
+		ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;
+	}
 	// Large patches of lighter and darker ground break up the whole.
 	float macro = value_noise(world_pos.xz / macro_scale_m) * 0.65 + value_noise(world_pos.xz / (macro_scale_m * 0.31)) * 0.35;
 	ground *= 1.0 + (macro - 0.5) * 2.0 * macro_strength;
 	// Rock strata on steep ground: bands in height, warped by noise so they are not ruler-straight.
 	float slope = 1.0 - n.y;
 	float rock = smoothstep(rock_slope_start, rock_slope_end, slope + (value_noise(world_pos.xz / 9.0) - 0.5) * 0.12);
-	float warp = (value_noise(world_pos.xz / 23.0) - 0.5) * 2.0 * strata_period_m;
-	float band = value_noise(vec2((world_pos.y + warp) / strata_period_m, 0.5 + floor(world_pos.y / (strata_period_m * 4.0))));
-	float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
-	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
+	// Strata detail (banding and fine grain) only where rock shows and the ground is near enough to see it;
+	// far rock takes the mean colour, which saves four noise calls per pixel over most of the aerial view.
+	vec3 rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, 0.5);
+	if (rock > 0.001 && far_mix < 1.0) {
+		float warp = (value_noise(world_pos.xz / 23.0) - 0.5) * 2.0 * strata_period_m;
+		float band = value_noise(vec2((world_pos.y + warp) / strata_period_m, 0.5 + floor(world_pos.y / (strata_period_m * 4.0))));
+		float fine = value_noise(world_pos.xz * 1.7 + world_pos.y * 3.1);
+		rock_col = mix(rock_colour_a.rgb, rock_colour_b.rgb, band) * mix(1.0, 0.8 + 0.4 * fine, strata_strength);
+	}
 	vec3 col = mix(ground, rock_col, rock);
 	// Waterline: sand just above the water, wet dark ground at and below it.
 	float above = world_pos.y - water_level_m;
