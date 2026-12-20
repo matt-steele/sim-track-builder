@@ -89,6 +89,9 @@ SAMPLER_SLOTS = {
     "txNormal": "normal",
     "txDetail": "detail_albedo",
     "txNormalDetail": "detail_normal",
+    # Multilayer road and land materials keep their grain in the R layer and its normal map.
+    "txDetailR": "detail_albedo",
+    "txDetailNM": "detail_normal",
 }
 """kn5 sampler name to manifest map slot; other samplers have no intent slot yet."""
 DEFAULT_ROUGHNESS = 1.0

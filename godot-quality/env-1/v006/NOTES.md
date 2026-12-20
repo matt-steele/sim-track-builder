@@ -1,0 +1,4 @@
+# env-1 Temperate v006: texture findings (road, kerb, wall)
+Inspected larkspur_downs.kn5 (v2 packet). The only 4x4 textures are AC mask/flat-normal helpers: road_mask, land_mask, area_flat_nm, area_maps. Kerb (512), walls (256) and road detail (512) are real; road_macro is 2048.
+Cause of flat road/land: the multilayer materials (road, grass) keep grain in txDetailR/G/B/A and txDetailNM, which had no manifest slot, so only the macro albedo reached the package. Fix in this version: constants.SAMPLER_SLOTS maps txDetailR to detail_albedo and txDetailNM to detail_normal (tests pass).
+Open: the runtime (engine_adapter.make_material) ignores detail_albedo/detail_normal; needs a detail tiling value (kn5 multilayer multiplier) before it is useful. Reviewer: please say which kerb/wall surface shows a 4x4 texture (name or screenshot) since the kn5 holds real textures for those.
