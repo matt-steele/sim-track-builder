@@ -5,6 +5,7 @@ extends Node3D
 const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
 const ViewerCamera := preload("res://addons/stbg_viewer/viewer_camera.gd")
 const ViewerInput := preload("res://addons/stbg_viewer/viewer_input.gd")
+const FrameMonitor := preload("res://addons/stbg_runtime/features/frame_monitor.gd")
 
 ## Texts shown to the user.
 const TITLE := "Sim Track Builder .stbg viewer"
@@ -19,9 +20,15 @@ const FALLBACK_AMBIENT := Color(0.75, 0.78, 0.85)
 const FALLBACK_AMBIENT_ENERGY := 1.0
 ## Status lines are cut at this many errors so a broken package cannot fill the screen.
 const MAX_ERRORS_SHOWN := 5
+## Seconds between updates of the frame readout.
+const READOUT_INTERVAL_S := 0.5
 
 var _camera: ViewerCamera
 var _status: Label
+var _readout: Label
+var _monitor: FrameMonitor
+## Seconds since the readout was last written.
+var _since_readout := 0.0
 var _dialog: FileDialog
 ## The loaded package's root, or null.
 var _track: Node3D = null
@@ -35,6 +42,8 @@ func _ready() -> void:
 	_camera.current = true
 	add_child(_camera)
 	_build_ui()
+	_monitor = FrameMonitor.new()
+	add_child(_monitor)
 	get_window().files_dropped.connect(_on_files_dropped)
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
@@ -47,6 +56,14 @@ static func first_package(paths: PackedStringArray) -> String:
 		if path.trim_suffix("/").trim_suffix("\\").ends_with(PACKAGE_SUFFIX):
 			return path
 	return ""
+
+
+func _process(delta: float) -> void:
+	# Refresh the frame readout twice a second, not every frame, so reading it is not itself a cost.
+	_since_readout += delta
+	if _since_readout >= READOUT_INTERVAL_S:
+		_since_readout = 0.0
+		_readout.text = _monitor.describe()
 
 
 ## One status line for a load `result` (from the add-on's `load_track`).
@@ -100,6 +117,7 @@ func open_package(folder: String) -> bool:
 		_track = null
 	var result := Runtime.load_track(folder)
 	_status.text = summarize(result)
+	_monitor.reset()
 	_track = result["root"]
 	if _track != null:
 		add_child(_track)
@@ -142,6 +160,8 @@ func _build_ui() -> void:
 	box.add_child(help)
 	_status = Label.new()
 	box.add_child(_status)
+	_readout = Label.new()
+	box.add_child(_readout)
 	_dialog = FileDialog.new()
 	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM

@@ -29,3 +29,16 @@ func test_load_track_reports_asset_errors_but_still_returns_the_scene() -> void:
 	check(not loaded["ok"] and loaded["root"] != null and loaded["errors"].size() == 1, "partial load")
 	loaded["root"].free()
 	Builder.remove_tree(SCRATCH)
+
+
+func test_load_track_measures_the_scene_cost_and_checks_it_against_a_budget() -> void:
+	var folders := Builder.build_all(Builder.docs_root(), SCRATCH)
+	var loaded := Runtime.load_track(folders[0])
+	check(loaded["stats"]["cost"]["draw_calls"] > 0, "cost measured: %s" % [loaded["stats"]])
+	check(Runtime.budget_problems(loaded).is_empty(), "fixture fits the default tier")
+	# A tier with no room for even one triangle reports the overrun.
+	loaded["stats"]["cost"]["triangles"] = 999999999
+	check(Runtime.budget_problems(loaded, "low").size() == 1, "over budget")
+	loaded["root"].free()
+	check(Runtime.budget_problems(loaded).is_empty(), "no scene, no problems")
+	Builder.remove_tree(SCRATCH)
