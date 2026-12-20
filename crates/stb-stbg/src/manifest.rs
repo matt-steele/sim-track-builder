@@ -15,7 +15,7 @@ pub use content::{
 };
 pub use lap::{Camera, Gate, GateKind, LineSample, RacingLine, Spawn, SpawnKind, Timing};
 pub use look::{Fog, GiMode, Grass, Lighting, Sky, SkyKind, Terrain, Vegetation};
-pub use post::{PostLook, Tonemap};
+pub use post::{PostLook, SsaoQuality, Tonemap, Water};
 pub use road::RoadSurface;
 pub use world::{Chunk, Generator, Track, World};
 

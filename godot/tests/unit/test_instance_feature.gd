@@ -69,6 +69,15 @@ func test_terrain3d_is_not_used_without_the_extension() -> void:
 	Builder.remove_tree(SCRATCH)
 
 
+func test_far_cull_distance_ends_the_last_level() -> void:
+	var setup := _setup()
+	setup["manifest"]["lighting"]["post"] = {"instance_cull_m": 250.0}
+	var errors: Array[String] = []
+	Feature.add_all(setup["manifest"], SCRATCH, setup["chunks"], errors)
+	var lower: MultiMeshInstance3D = setup["chunks"]["x0_z0"].get_node("rock_lod1")
+	check(is_equal_approx(lower.visibility_range_end, 250.0), "last level culled at the distance")
+
+
 func test_apply_materials_puts_the_named_material_on_each_surface() -> void:
 	var mesh := BoxMesh.new()
 	var source := StandardMaterial3D.new()

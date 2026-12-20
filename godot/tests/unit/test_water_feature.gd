@@ -1,0 +1,31 @@
+## Unit tests for addons/stbg_runtime/features/water_feature.gd.
+extends "res://tests/unit_test.gd"
+
+const Feature := preload("res://addons/stbg_runtime/features/water_feature.gd")
+
+
+func test_no_water_block_adds_nothing() -> void:
+	var root := Node3D.new()
+	check(Feature.add({"lighting": {}}, root) == null and root.get_child_count() == 0, "nothing added")
+	root.free()
+
+
+func test_water_block_adds_a_surface_at_the_level_with_the_given_parameters() -> void:
+	var root := Node3D.new()
+	var manifest := {"lighting": {"water": {"level_m": 2.5, "centre": [10.0, -20.0], "wave_height_m": 0.9}}}
+	var node: MeshInstance3D = Feature.add(manifest, root)
+	check(node != null and node.name == "Water" and root.has_node("Water"), "node added")
+	check(node.position.is_equal_approx(Vector3(10.0, 2.5, -20.0)), "centred at the level")
+	var material: ShaderMaterial = node.material_override
+	check(is_equal_approx(material.get_shader_parameter("wave_height_m"), 0.9), "parameter set")
+	root.free()
+
+
+func test_the_surface_centres_on_the_chunks_when_no_centre_is_given() -> void:
+	var root := Node3D.new()
+	var manifest := {"lighting": {"water": {"level_m": 0.0}}, "chunks": [{"bounds_min": [0, 0, 0], "bounds_max": [100, 5, 40]}, {"bounds_min": [100, 0, 0], "bounds_max": [300, 5, 40]}]}
+	var node: MeshInstance3D = Feature.add(manifest, root)
+	check(is_equal_approx(node.position.x, 150.0) and is_equal_approx(node.position.z, 20.0), "chunk centre")
+	var bare: MeshInstance3D = Feature.add({"lighting": {"water": {"level_m": 0.0}}}, root)
+	check(is_equal_approx(bare.position.x, 0.0), "origin without chunks")
+	root.free()

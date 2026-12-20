@@ -5,6 +5,7 @@ extends RefCounted
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const BinaryBuffers := preload("res://addons/stbg_runtime/loader/binary_buffers.gd")
 const MeshFeature := preload("res://addons/stbg_runtime/features/mesh_feature.gd")
+const InstanceCells := preload("res://addons/stbg_runtime/loader/instance_cells.gd")
 const InstanceLods := preload("res://addons/stbg_runtime/loader/instance_lods.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
@@ -15,17 +16,21 @@ const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 ## mesh cannot be read are added to `errors`. Returns the number of instances drawn.
 static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, errors: Array[String], terrain: Node3D = null, materials: Dictionary = {}) -> int:
 	var drawn := 0
+	# Cell size and far cull distance come from the optional `lighting.post` block.
+	var post: Dictionary = manifest.get("lighting", {}).get("post", {})
+	var cell_m := float(post.get("instance_cell_m", InstanceCells.DEFAULT_CELL_M))
+	var cull_m := float(post.get("instance_cull_m", 0.0))
 	var files := _mesh_files(manifest)
 	var names := _mesh_material_names(manifest)
 	var groups := _group_distances(manifest)
 	for entry: Dictionary in manifest["instances"]:
-		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors, names, materials):
+		if _draw(entry, folder, files, groups, chunks[entry["chunk"]], terrain, errors, cell_m, cull_m, names, materials):
 			drawn += int(entry["count"])
 	return drawn
 
 
 ## Draws one instance set; false when its buffer or a mesh failed (reason in `errors`).
-static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, errors: Array[String], names: Dictionary = {}, materials: Dictionary = {}) -> bool:
+static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: Dictionary, chunk: Node3D, terrain: Node3D, errors: Array[String], cell_m: float, cull_m: float, names: Dictionary = {}, materials: Dictionary = {}) -> bool:
 	# The buffer file first: a wrong header or size is an error naming the file.
 	var path := PackagePath.join(folder, entry["file"], errors)
 	if path.is_empty():
@@ -46,16 +51,24 @@ static func _draw(entry: Dictionary, folder: String, files: Dictionary, groups: 
 	var transforms := InstanceLods.to_transforms(decoded["transforms"], decoded["count"], chunk.position)
 	if Adapter.add_instances_to_terrain3d(terrain, entry["id"], meshes, ends, transforms):
 		return true
-	_add_nodes(entry, plan, meshes, decoded, chunk)
+	_add_nodes(entry, plan, meshes, decoded, chunk, cell_m, cull_m)
 	return true
 
 
-## One multimesh node per level of detail, the best named after the set.
-static func _add_nodes(entry: Dictionary, plan: Dictionary, meshes: Array[Mesh], decoded: Dictionary, chunk: Node3D) -> void:
-	for level in meshes.size():
-		var span := InstanceLods.range_for(plan, level)
-		var node_name: String = entry["id"] if level == 0 else "%s_lod%d" % [entry["id"], level]
-		chunk.add_child(Adapter.make_multimesh_node(node_name, meshes[level], decoded["count"], decoded["transforms"], span[0], span[1], level < plan["shadow_lods"]))
+## One multimesh node per ground cell and level of detail, the best named after the set. A set
+## inside one cell keeps the plain names. The last level stops drawing at `cull_m` (0 for never).
+static func _add_nodes(entry: Dictionary, plan: Dictionary, meshes: Array[Mesh], decoded: Dictionary, chunk: Node3D, cell_m: float, cull_m: float) -> void:
+	var cells := InstanceCells.split(decoded["transforms"], decoded["count"], cell_m)
+	for cell: Dictionary in cells:
+		var suffix := "" if cells.size() == 1 else "_c%d_%d" % [cell["cell"].x, cell["cell"].y]
+		for level in meshes.size():
+			var span := InstanceLods.range_for(plan, level)
+			# The farthest level ends at the cull distance instead of never.
+			if span[1] == 0.0 and cull_m > span[0]:
+				span[1] = cull_m
+			var base_name: String = entry["id"] + suffix
+			var node_name: String = base_name if level == 0 else "%s_lod%d" % [base_name, level]
+			chunk.add_child(Adapter.make_multimesh_node(node_name, meshes[level], cell["count"], cell["transforms"], span[0], span[1], level < plan["shadow_lods"]))
 
 
 ## The meshes named by `mesh_ids`, in order; stops at the first one that cannot be read.

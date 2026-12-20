@@ -23,8 +23,23 @@ const DEFAULT_SHADOW_DISTANCE_M := 100.0
 const DEFAULT_SSAO_RADIUS_M := 1.0
 const DEFAULT_GLOW_THRESHOLD := 1.0
 const DEFAULT_ADJUSTMENT := 1.0
-## Volumetric fog reach in metres (how far froxels extend).
-const VOLUMETRIC_FOG_LENGTH_M := 200.0
+## Cheap defaults for the costly passes (the reviewer measured SSAO and volumetric fog at full
+## cost cutting 1% lows from 233 to 85 fps).
+const DEFAULT_FOG_RANGE_M := 80.0
+const DEFAULT_FOG_GRID := 48
+const DEFAULT_SSAO_QUALITY := "low"
+## Occlusion quality by the manifest's names.
+const SSAO_QUALITIES := {
+	"very_low": RenderingServer.ENV_SSAO_QUALITY_VERY_LOW,
+	"low": RenderingServer.ENV_SSAO_QUALITY_LOW,
+	"medium": RenderingServer.ENV_SSAO_QUALITY_MEDIUM,
+	"high": RenderingServer.ENV_SSAO_QUALITY_HIGH,
+}
+## SSAO adaptive-sampling target, blur passes and the fade-out distances in metres.
+const SSAO_ADAPTIVE_TARGET := 0.5
+const SSAO_BLUR_PASSES := 1
+const SSAO_FADE_FROM_M := 50.0
+const SSAO_FADE_TO_M := 300.0
 
 
 ## A value of `post` by `key`, or `fallback` when the block does not set it.
@@ -72,7 +87,18 @@ static func apply_passes(environment: Environment, post: Dictionary) -> void:
 	var volumetric := float(value(post, "volumetric_fog_density", 0.0))
 	environment.volumetric_fog_enabled = volumetric > 0.0 and forward_plus
 	environment.volumetric_fog_density = volumetric
-	environment.volumetric_fog_length = VOLUMETRIC_FOG_LENGTH_M
+	environment.volumetric_fog_length = float(value(post, "volumetric_fog_range_m", DEFAULT_FOG_RANGE_M))
+	if forward_plus:
+		apply_server_quality(post)
+
+
+## Sets the renderer-wide occlusion quality and volumetric fog grid from `post` (these are
+## settings of the rendering server, shared by every environment).
+static func apply_server_quality(post: Dictionary) -> void:
+	var quality: int = SSAO_QUALITIES.get(value(post, "ssao_quality", DEFAULT_SSAO_QUALITY), RenderingServer.ENV_SSAO_QUALITY_LOW)
+	RenderingServer.environment_set_ssao_quality(quality, bool(value(post, "ssao_half_res", true)), SSAO_ADAPTIVE_TARGET, SSAO_BLUR_PASSES, SSAO_FADE_FROM_M, SSAO_FADE_TO_M)
+	var grid := int(value(post, "volumetric_fog_grid", DEFAULT_FOG_GRID))
+	RenderingServer.environment_set_volumetric_fog_volume_size(grid, grid)
 
 
 ## Applies the sun-related part of `post` to `sun` (shadow reach; its energy is set by the time of day).

@@ -18,6 +18,25 @@ pub const DEFAULT_ADJUSTMENT: f64 = 1.0;
 /// Default distance beyond which the sun casts no shadow, metres.
 pub const DEFAULT_SHADOW_DISTANCE_M: f64 = 100.0;
 
+/// Default side of the ground cells instance sets are split into, metres.
+pub const DEFAULT_INSTANCE_CELL_M: f64 = 64.0;
+
+/// Default volumetric fog reach, metres (Godot's own is 64).
+pub const DEFAULT_FOG_RANGE_M: f64 = 80.0;
+/// Default volumetric fog grid width in cells; depth uses the same (Godot's own is 64).
+pub const DEFAULT_FOG_GRID: u32 = 48;
+
+/// Quality of screen-space ambient occlusion; lower is cheaper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)] // The names are the documentation; FORMAT.md lists them.
+pub enum SsaoQuality {
+    VeryLow,
+    Low,
+    Medium,
+    High,
+}
+
 /// The tone mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -48,6 +67,10 @@ pub struct PostLook {
     pub ssao_intensity: f64,
     /// Screen-space ambient occlusion radius in metres.
     pub ssao_radius_m: f64,
+    /// Occlusion quality.
+    pub ssao_quality: SsaoQuality,
+    /// Draw occlusion at half resolution, which is much cheaper.
+    pub ssao_half_res: bool,
     /// Glow (bloom) intensity, 0 for off.
     pub glow_intensity: f64,
     /// Luminance above which pixels glow.
@@ -56,6 +79,10 @@ pub struct PostLook {
     pub ssr: bool,
     /// Volumetric fog density, 0 for off.
     pub volumetric_fog_density: f64,
+    /// How far volumetric fog reaches, metres (shorter is cheaper).
+    pub volumetric_fog_range_m: f64,
+    /// Volumetric fog grid cells across and deep (smaller is cheaper).
+    pub volumetric_fog_grid: u32,
     /// How far fog tints the distance with the sky colour, 0 to 1.
     pub fog_aerial_perspective: f64,
     /// Brightness multiplier.
@@ -64,6 +91,10 @@ pub struct PostLook {
     pub contrast: f64,
     /// Saturation multiplier.
     pub saturation: f64,
+    /// Side of the ground cells trees and other instances are culled in, metres (0: one cell per set).
+    pub instance_cell_m: f64,
+    /// Distance beyond which instances stop drawing, metres (0: never).
+    pub instance_cull_m: f64,
 }
 
 impl Default for PostLook {
@@ -77,16 +108,63 @@ impl Default for PostLook {
             shadow_distance_m: DEFAULT_SHADOW_DISTANCE_M,
             ssao_intensity: 0.0,
             ssao_radius_m: 1.0,
+            ssao_quality: SsaoQuality::Low,
+            ssao_half_res: true,
             glow_intensity: 0.0,
             glow_threshold: 1.0,
             ssr: false,
             volumetric_fog_density: 0.0,
+            volumetric_fog_range_m: DEFAULT_FOG_RANGE_M,
+            volumetric_fog_grid: DEFAULT_FOG_GRID,
             fog_aerial_perspective: 0.0,
             brightness: DEFAULT_ADJUSTMENT,
             contrast: DEFAULT_ADJUSTMENT,
             saturation: DEFAULT_ADJUSTMENT,
+            instance_cell_m: DEFAULT_INSTANCE_CELL_M,
+            instance_cull_m: 0.0,
         }
     }
+}
+
+/// Open water at a fixed height: a large wavy surface around the track.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Water {
+    /// World height of the surface, metres.
+    pub level_m: f64,
+    /// Side of the square surface, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_m: Option<f64>,
+    /// World X and Z of the surface's centre; the middle of the chunks when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub centre: Option<[f64; 2]>,
+    /// Linear RGB of shallow water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shallow_color: Option<[f64; 3]>,
+    /// Linear RGB of deep water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deep_color: Option<[f64; 3]>,
+    /// Depth over which water turns from shallow to deep colour, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth_fade_m: Option<f64>,
+    /// Wave height, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_height_m: Option<f64>,
+    /// Longest wavelength, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_length_m: Option<f64>,
+    /// Wave travel speed multiplier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wave_speed: Option<f64>,
+    /// Wave normal strength multiplier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub normal_strength: Option<f64>,
+    /// Sun glitter multiplier (higher is sharper highlights).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_glitter: Option<f64>,
+    /// Width of the shore foam, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foam_width_m: Option<f64>,
 }
 
 #[cfg(test)]
@@ -105,6 +183,14 @@ mod tests {
         assert_eq!(post.tonemap, Tonemap::Agx);
         assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
         assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn water_needs_only_a_level() {
+        let water: Water = serde_json::from_str(r#"{"level_m":1.5}"#).unwrap();
+        assert!((water.level_m - 1.5).abs() < f64::EPSILON);
+        assert!(water.size_m.is_none() && water.centre.is_none());
+        assert!(serde_json::from_str::<Water>(r#"{"depth":2}"#).is_err());
     }
 
     #[test]
