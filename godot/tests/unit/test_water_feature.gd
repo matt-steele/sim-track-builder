@@ -29,3 +29,13 @@ func test_the_surface_centres_on_the_chunks_when_no_centre_is_given() -> void:
 	var bare: MeshInstance3D = Feature.add({"lighting": {"water": {"level_m": 0.0}}}, root)
 	check(is_equal_approx(bare.position.x, 0.0), "origin without chunks")
 	root.free()
+
+
+func test_apply_waterline_sets_only_ground_shader_materials() -> void:
+	var ground := ShaderMaterial.new()
+	ground.shader = load(Feature.TerrainMaterial.SHADER_PATH)
+	var other := ShaderMaterial.new()
+	other.shader = load("res://addons/stbg_runtime/adapter/water.gdshader")
+	Feature.apply_waterline({"g": ground, "o": other, "s": StandardMaterial3D.new()}, -4.0)
+	check(is_equal_approx(ground.get_shader_parameter("water_level_m"), -4.0), "ground gets the level")
+	check(other.get_shader_parameter("water_level_m") == null, "other shader untouched")
