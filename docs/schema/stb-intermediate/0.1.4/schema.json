@@ -168,6 +168,14 @@
             "exposure_ev": {
               "type": "number",
               "description": "Exposure compensation in stops (about -1.5 to -2 stops tames a bright sky); becomes the manifest's lighting.exposure_ev."
+            },
+            "instance_cell_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instance_cull_m": {
+              "type": "number",
+              "minimum": 0
             }
           }
         }

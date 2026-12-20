@@ -760,6 +760,14 @@
             },
             "saturation": {
               "type": "number"
+            },
+            "instance_cell_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instance_cull_m": {
+              "type": "number",
+              "minimum": 0
             }
           }
         }
