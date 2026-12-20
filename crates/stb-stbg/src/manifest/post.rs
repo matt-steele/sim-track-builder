@@ -18,6 +18,9 @@ pub const DEFAULT_ADJUSTMENT: f64 = 1.0;
 /// Default distance beyond which the sun casts no shadow, metres.
 pub const DEFAULT_SHADOW_DISTANCE_M: f64 = 100.0;
 
+/// Default side of the ground cells instance sets are split into, metres.
+pub const DEFAULT_INSTANCE_CELL_M: f64 = 64.0;
+
 /// The tone mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -64,6 +67,10 @@ pub struct PostLook {
     pub contrast: f64,
     /// Saturation multiplier.
     pub saturation: f64,
+    /// Side of the ground cells trees and other instances are culled in, metres (0: one cell per set).
+    pub instance_cell_m: f64,
+    /// Distance beyond which instances stop drawing, metres (0: never).
+    pub instance_cull_m: f64,
 }
 
 impl Default for PostLook {
@@ -85,6 +92,8 @@ impl Default for PostLook {
             brightness: DEFAULT_ADJUSTMENT,
             contrast: DEFAULT_ADJUSTMENT,
             saturation: DEFAULT_ADJUSTMENT,
+            instance_cell_m: DEFAULT_INSTANCE_CELL_M,
+            instance_cull_m: 0.0,
         }
     }
 }
