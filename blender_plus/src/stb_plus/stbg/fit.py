@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+import numpy as np
+
 from stb_plus.budgets import PackageCost, budget_problems, budget_report, kn5_cost
 from stb_plus.build.reduce import DROP_ORDER, Reduction, counts, fits
 from stb_plus.build.reduce_kn5 import compact_materials, drop_group
@@ -45,7 +47,8 @@ def without_kinds(scatter: ScatterBuild, kinds: set[str]) -> ScatterBuild:
         if instances.kind not in kinds:
             emptied.append(instances)
             continue
-        keep = instances.placement.variant < 0
+        # why: an all-False mask keeps no instance, and every array stays the same shape.
+        keep = np.zeros(instances.count, dtype=bool)
         placement = replace(
             instances.placement,
             positions=instances.placement.positions[keep],

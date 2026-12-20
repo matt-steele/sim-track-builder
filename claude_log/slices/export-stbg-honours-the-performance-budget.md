@@ -2,7 +2,7 @@
 
 **Done when:** The .stbg export follows the same preset, overrides, car reserve and auto-reduce as the AC export, and the reserve values are re-measured on a full-grid track and confirmed
 
-**Status:** in review (one PR)
+**Status:** merged (PR #543)
 
 ## What exists now
 
