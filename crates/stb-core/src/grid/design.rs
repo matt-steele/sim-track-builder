@@ -33,9 +33,16 @@ pub const DEFAULT_COLUMNS: usize = 2;
 pub const MIN_ROW_GAP_M: f64 = 5.0;
 /// Longest gap between slots in the same column, metres.
 pub const MAX_ROW_GAP_M: f64 = 30.0;
-/// Gap between slots in the same column on a new grid, metres. With two staggered
-/// columns each slot sits half of this behind the one before, as on a real grid.
+/// Gap between slots in the same column on a new grid, metres.
 pub const DEFAULT_ROW_GAP_M: f64 = 8.0;
+
+/// Least an even-numbered column drops back, metres (side by side in effect).
+pub const MIN_STAGGER_M: f64 = 0.0;
+/// Most the stagger can be, as a share of the row spacing: half of it, so a dropped
+/// slot never passes the midpoint between two slots of the other column.
+pub const MAX_STAGGER_SHARE: f64 = 0.5;
+/// Stagger on a new grid, metres: half of [`DEFAULT_ROW_GAP_M`], as on a real grid.
+pub const DEFAULT_STAGGER_M: f64 = DEFAULT_ROW_GAP_M * MAX_STAGGER_SHARE;
 
 /// Narrowest gap between neighbouring grid columns, metres: one car width and a bit.
 pub const MIN_COLUMN_GAP_M: f64 = 2.0;
@@ -146,6 +153,9 @@ pub struct GridShape {
     pub setback_m: f64,
     /// Gap between neighbouring columns, metres.
     pub column_gap_m: f64,
+    /// How far an even-numbered column drops back behind the one before it when the
+    /// rows are staggered, metres: 0 up to half the row spacing (T-282).
+    pub stagger_m: f64,
     /// Length of a grid slot along the road, metres.
     pub slot_length_m: f64,
     /// Width of a grid slot across the road, metres.
@@ -181,6 +191,7 @@ impl Default for GridShape {
             pole_side: Side::Left,
             setback_m: DEFAULT_SETBACK_M,
             column_gap_m: DEFAULT_COLUMN_GAP_M,
+            stagger_m: DEFAULT_STAGGER_M,
             slot_length_m: DEFAULT_SLOT_LENGTH_M,
             slot_width_m: DEFAULT_SLOT_WIDTH_M,
             box_length_m: DEFAULT_BOX_LENGTH_M,
@@ -220,6 +231,12 @@ impl GridShape {
             return Err(GridError::BadCount("columns", self.columns));
         }
         in_range("rowGapM", self.row_gap_m, MIN_ROW_GAP_M, MAX_ROW_GAP_M)?;
+        in_range(
+            "staggerM",
+            self.stagger_m,
+            MIN_STAGGER_M,
+            MAX_ROW_GAP_M * MAX_STAGGER_SHARE,
+        )?;
         in_range(
             "columnGapM",
             self.column_gap_m,

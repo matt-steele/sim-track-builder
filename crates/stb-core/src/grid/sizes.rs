@@ -3,7 +3,7 @@
 //! boxes do not overlap. The defaults are the sizes the map and export drew before
 //! they were settable.
 
-use super::design::{GridError, GridShape, in_range};
+use super::design::{GridError, GridShape, MAX_STAGGER_SHARE, in_range};
 
 /// Shortest grid slot along the road, metres.
 pub const MIN_SLOT_LENGTH_M: f64 = 2.0;
@@ -63,6 +63,7 @@ impl GridShape {
         // Step 1: each size is capped by the spacing beside it.
         self.slot_length_m = self.slot_length_m.min(self.row_gap_m);
         self.box_length_m = self.box_length_m.min(self.pit_spacing_m);
+        self.stagger_m = self.stagger_m.min(self.row_gap_m * MAX_STAGGER_SHARE);
         // Step 2: widths only matter with more than one column.
         if self.columns > 1 {
             self.slot_width_m = self.slot_width_m.min(self.column_gap_m);
@@ -114,6 +115,11 @@ impl GridShape {
     /// # Errors
     /// The first [`GridError::Overlap`] found.
     pub fn check_overlaps(&self) -> Result<(), GridError> {
+        fits(
+            ("stagger", self.stagger_m),
+            ("half the row spacing", self.row_gap_m * MAX_STAGGER_SHARE),
+            "larger",
+        )?;
         fits(
             ("slot length", self.slot_length_m),
             ("row spacing", self.row_gap_m),

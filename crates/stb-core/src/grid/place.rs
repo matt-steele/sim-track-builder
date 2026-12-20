@@ -2,8 +2,11 @@
 //! [`GridShape`]. Distances are along the lap; lateral offsets are metres left of the
 //! centreline (negative is right), as everywhere in the core.
 
-use super::design::{GridShape, RowStyle};
+use super::design::{GridShape, MAX_STAGGER_SHARE, RowStyle};
 use crate::pit::Side;
+
+/// Columns between one dropped-back column and the next: every second column drops back.
+const STAGGER_PERIOD: usize = 2;
 
 impl GridShape {
     /// The column grid slot `slot` is in: slots fill each row across, pole first.
@@ -16,15 +19,15 @@ impl GridShape {
     /// metres: how far back along the track, and how far left of the centreline.
     ///
     /// Slot 0 is pole, in the column on the pole side. Each row is `row_gap_m` behind the
-    /// one before; staggered, each column is a further equal share of that gap back,
-    /// so two staggered columns put every slot half a row behind the previous one.
+    /// one before; staggered, every even-numbered column (the second, then the fourth)
+    /// drops back a further `stagger_m` (T-282).
     #[must_use]
     pub fn slot_offset(&self, slot: usize) -> (f64, f64) {
         // Row and column of the slot, counting from pole.
         let columns = self.columns.max(1);
         let (row, column) = (slot / columns, self.column_of(slot));
         let stagger = match self.row_style {
-            RowStyle::Staggered => column as f64 * self.row_gap_m / columns as f64,
+            RowStyle::Staggered => (column % STAGGER_PERIOD) as f64 * self.stagger_m,
             RowStyle::SideBySide => 0.0,
         };
         let behind = self.setback_m + row as f64 * self.row_gap_m + stagger;
@@ -36,6 +39,14 @@ impl GridShape {
             behind - nudge.along_m,
             self.pole_side.sign() * from_centre + nudge.lateral_m,
         )
+    }
+
+    /// The stagger a save from before it was a setting (T-282) drew: the equal share of
+    /// the row spacing each column dropped back, which for two columns is the whole
+    /// stagger, capped at half the row spacing.
+    #[must_use]
+    pub fn legacy_stagger_m(&self) -> f64 {
+        (self.row_gap_m / self.columns.max(1) as f64).min(self.row_gap_m * MAX_STAGGER_SHARE)
     }
 
     /// How far behind the start line the back of the first `slots` grid slots sits,

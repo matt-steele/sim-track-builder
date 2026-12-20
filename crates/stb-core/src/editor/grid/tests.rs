@@ -137,3 +137,26 @@ fn an_old_save_with_tight_spacings_and_no_box_sizes_keeps_its_grid() {
     assert_eq!(design.shape.slot_width_m, 2.0);
     assert!(extras.is_empty());
 }
+
+#[test]
+fn an_old_save_without_a_stagger_keeps_the_drop_it_drew() {
+    // Row gap 12 m drew a 6 m stagger before the setting existed.
+    let mut extras = Map::new();
+    extras.insert(GRID_FIELD.to_owned(), json!({"rowGapM": 12.0}));
+    assert_eq!(take_grid(&mut extras).shape.stagger_m, 6.0);
+    // A save that names a stagger keeps it.
+    extras.insert(
+        GRID_FIELD.to_owned(),
+        json!({"rowGapM": 12.0, "staggerM": 1.0}),
+    );
+    assert_eq!(take_grid(&mut extras).shape.stagger_m, 1.0);
+}
+
+#[test]
+fn the_stagger_is_set_by_name_and_refused_past_half_the_row_spacing() {
+    let mut doc = Document::default();
+    doc.set_grid_setting("staggerM", json!(2.0)).unwrap();
+    assert_eq!(doc.grid().shape.stagger_m, 2.0);
+    assert!(doc.set_grid_setting("staggerM", json!(5.0)).is_err());
+    assert_eq!(doc.grid().shape.stagger_m, 2.0);
+}

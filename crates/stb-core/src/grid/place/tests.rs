@@ -146,3 +146,57 @@ fn pit_boxes_behind_the_line_sit_beside_the_grid() {
     // Boxes at or past the line need no room behind it.
     near(GridShape::default().pits_behind(3), 0.0);
 }
+
+#[test]
+fn the_stagger_distance_drops_the_second_column_back_by_that_much() {
+    // Slot 1 (second column) is the stagger behind the pole row; slot 2 is a row on.
+    let shape = GridShape {
+        stagger_m: 2.5,
+        ..GridShape::default()
+    };
+    near(shape.slot_offset(0).0, 8.0);
+    near(shape.slot_offset(1).0, 10.5);
+    near(shape.slot_offset(2).0, 16.0);
+    near(shape.slot_offset(3).0, 18.5);
+}
+
+#[test]
+fn no_stagger_puts_the_columns_level_and_side_by_side_ignores_it() {
+    let level = GridShape {
+        stagger_m: 0.0,
+        ..GridShape::default()
+    };
+    near(level.slot_offset(1).0, level.slot_offset(0).0);
+    let side_by_side = GridShape {
+        row_style: RowStyle::SideBySide,
+        ..GridShape::default()
+    };
+    near(side_by_side.slot_offset(1).0, side_by_side.slot_offset(0).0);
+}
+
+#[test]
+fn only_even_numbered_columns_drop_back_with_three_columns() {
+    let shape = GridShape {
+        columns: 3,
+        stagger_m: 3.0,
+        ..GridShape::default()
+    };
+    near(shape.slot_offset(0).0, 8.0);
+    near(shape.slot_offset(1).0, 11.0);
+    near(shape.slot_offset(2).0, 8.0);
+}
+
+#[test]
+fn the_legacy_stagger_is_an_equal_share_of_the_row_gap() {
+    near(GridShape::default().legacy_stagger_m(), 4.0);
+    let wide = GridShape {
+        row_gap_m: 12.0,
+        ..GridShape::default()
+    };
+    near(wide.legacy_stagger_m(), 6.0);
+    let single = GridShape {
+        columns: 1,
+        ..GridShape::default()
+    };
+    near(single.legacy_stagger_m(), 4.0);
+}

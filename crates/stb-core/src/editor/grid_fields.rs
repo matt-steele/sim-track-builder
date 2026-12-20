@@ -10,9 +10,9 @@ use super::fields::{Control, FieldInfo};
 use crate::grid::{
     GridDesign, MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_COLUMN_GAP_M, MAX_COLUMNS, MAX_PIT_FIRST_M,
     MAX_PIT_OFFSET_M, MAX_PIT_SPACING_M, MAX_ROW_GAP_M, MAX_SETBACK_M, MAX_SLOT_LENGTH_M,
-    MAX_SLOT_WIDTH_M, MAX_SLOTS, MIN_BOX_LENGTH_M, MIN_BOX_WIDTH_M, MIN_COLUMN_GAP_M, MIN_COLUMNS,
-    MIN_PIT_FIRST_M, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M, MIN_ROW_GAP_M, MIN_SETBACK_M,
-    MIN_SLOT_LENGTH_M, MIN_SLOT_WIDTH_M, MIN_SLOTS,
+    MAX_SLOT_WIDTH_M, MAX_SLOTS, MAX_STAGGER_SHARE, MIN_BOX_LENGTH_M, MIN_BOX_WIDTH_M,
+    MIN_COLUMN_GAP_M, MIN_COLUMNS, MIN_PIT_FIRST_M, MIN_PIT_OFFSET_M, MIN_PIT_SPACING_M,
+    MIN_ROW_GAP_M, MIN_SETBACK_M, MIN_SLOT_LENGTH_M, MIN_SLOT_WIDTH_M, MIN_SLOTS, MIN_STAGGER_M,
 };
 
 /// Which group of settings: the grid's, or the pit boxes beside the road.
@@ -70,6 +70,16 @@ fn grid_rows() -> Vec<Row> {
             "rowGapM",
             "Row spacing (front to front)",
             slider(MIN_ROW_GAP_M, MAX_ROW_GAP_M, HALF_METRE, METRES),
+        ),
+        (
+            "staggerM",
+            "Stagger (second column back)",
+            slider(
+                MIN_STAGGER_M,
+                MAX_ROW_GAP_M * MAX_STAGGER_SHARE,
+                HALF_METRE,
+                METRES,
+            ),
         ),
         (
             "columnGapM",
