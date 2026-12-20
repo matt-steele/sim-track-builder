@@ -15,6 +15,8 @@ from stb_plus.core import FormatError, Material, Texture, decode_dds
 from stb_plus.stbg.constants import (
     DEFAULT_ROUGHNESS,
     GENERIC_CLASS,
+    GROUND_NAME_WORDS,
+    GROUND_SHADER_PARAMS,
     MATERIAL_CLASS_WORDS,
     SAMPLER_SLOTS,
 )
@@ -73,6 +75,9 @@ def material_params(material: Material) -> dict[str, float]:
         params["detail_scale"] = round(float(material.properties[MULT_R]), 6)
         params["detail_magic"] = round(float(material.properties.get(MAGIC_MULT, 1.0)), 6)
         params["detail_normal_scale"] = round(float(material.properties.get(DETAIL_NM_MULT, 1.0)), 6)
+    # Far relief hills carry the ground shader's tiling, which is what selects that shader.
+    if any(word in material.name.lower() for word in GROUND_NAME_WORDS):
+        params.update(GROUND_SHADER_PARAMS)
     return params
 
 
