@@ -4,17 +4,17 @@ extends "res://tests/unit_test.gd"
 const Adapter := preload("res://addons/stbg_runtime/adapter/grass_adapter.gd")
 
 
-func test_make_grass_mesh_has_a_triangle_per_blade() -> void:
+func test_make_grass_mesh_is_a_tapered_blade_of_segments_per_blade() -> void:
 	for blades in [1, 3]:
 		var mesh := Adapter.make_grass_mesh(blades)
-		check(mesh.surface_get_array_len(0) == blades * 3, "vertices for %d blades" % blades)
+		check(mesh.surface_get_array_len(0) == blades * (Adapter.BLADE_TAPER.size() - 1) * 6, "vertices for %d blades" % blades)
 		check(is_equal_approx(mesh.get_aabb().size.y, 1.0), "unit height")
 
 
-func test_make_grass_material_is_tinted_per_instance_and_two_sided() -> void:
-	var material := Adapter.make_grass_material() as StandardMaterial3D
-	check(material.vertex_color_use_as_albedo, "per-instance tint")
-	check(material.cull_mode == BaseMaterial3D.CULL_DISABLED, "two-sided")
+func test_make_grass_material_uses_the_grass_shader() -> void:
+	var material := Adapter.make_grass_material() as ShaderMaterial
+	check(material != null and material.shader != null, "shader material")
+	check(material.shader.code.contains("shader_type spatial"), "spatial shader")
 
 
 func test_make_grass_node_sets_the_buffer_and_the_distance_range() -> void:
