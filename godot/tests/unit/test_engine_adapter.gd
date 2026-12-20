@@ -178,6 +178,10 @@ func test_make_material_with_detail_uses_the_detail_shader() -> void:
 	params["albedo_ceiling"] = 0.2
 	var capped := Adapter.make_material("asphalt", maps, params) as ShaderMaterial
 	check(is_equal_approx(capped.get_shader_parameter("albedo_ceiling"), 0.2), "ceiling override")
+	check(material.get_shader_parameter("tint") == null, "no tint keeps the shader default")
+	params["tint"] = [0.5, 0.8, 0.6]
+	var tinted := Adapter.make_material("grass", maps, params) as ShaderMaterial
+	check(tinted.get_shader_parameter("tint").is_equal_approx(Color(0.5, 0.8, 0.6)), "tint from params")
 
 
 func test_asphalt_texture_is_darkened_by_its_class_gain() -> void:

@@ -40,6 +40,15 @@ const DEFAULT_SHADOW_DISTANCE_M := 250.0
 const SHADOW_SPLITS := [0.06, 0.18, 0.45]
 const SHADOW_BLUR := 1.2
 const SHADOW_NORMAL_BIAS := 1.5
+## Sun bloom: a wide additive glow of only the brightest light (the sun disc, hot speculars), so
+## the disc's hard edge melts into a halo as it does through a camera lens or an eye.
+const KEY_BLOOM := "sun_bloom"
+const KEY_BLOOM_THRESHOLD := "sun_bloom_threshold"
+const DEFAULT_BLOOM := 0.6
+const DEFAULT_BLOOM_THRESHOLD := 3.0
+const BLOOM_HDR_SCALE := 2.0
+## Weight of each of the seven glow levels, smallest blur first: the wide levels make the halo.
+const BLOOM_LEVELS := [0.0, 0.0, 0.5, 0.8, 1.0, 1.0, 0.7]
 
 
 ## True when `post` asks for the physically based sky (it does unless it names the gradient).
@@ -93,6 +102,20 @@ static func apply_environment(environment: Environment, post: Dictionary) -> voi
 	environment.fog_aerial_perspective = FOG_AERIAL_PERSPECTIVE
 	environment.fog_sun_scatter = FOG_SUN_SCATTER
 	environment.fog_sky_affect = FOG_SKY_AFFECT
+	apply_bloom(environment, post)
+
+
+## The sun bloom `post` asks for (`sun_bloom` 0 turns it off).
+static func apply_bloom(environment: Environment, post: Dictionary) -> void:
+	var strength := float(post.get(KEY_BLOOM, DEFAULT_BLOOM))
+	environment.glow_enabled = strength > 0.0
+	environment.glow_intensity = strength
+	environment.glow_bloom = 0.0
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.glow_hdr_threshold = float(post.get(KEY_BLOOM_THRESHOLD, DEFAULT_BLOOM_THRESHOLD))
+	environment.glow_hdr_scale = BLOOM_HDR_SCALE
+	for level in range(BLOOM_LEVELS.size()):
+		environment.set_glow_level(level, BLOOM_LEVELS[level])
 
 
 ## Sets the colour and energy of `sun` for the sun at `elevation_deg` under `post`.

@@ -34,6 +34,15 @@ uniform float normal_up_bias : hint_range(0.0, 1.0) = 0.55;
 // Brightness gain and greening of the colour map (library leaf maps are dark olive).
 uniform float leaf_gain : hint_range(0.25, 4.0) = 1.0;
 uniform float leaf_greening : hint_range(0.0, 1.0) = 0.0;
+// A card seen edge-on fades out between these facings (|cos| of the view to the card): a plane
+// seen almost side-on drew as stray dark specks, the top-view planes of far trees most of all.
+// The crossed side cards cover each other, so a tree never fades away.
+uniform float edge_fade_start : hint_range(0.0, 1.0) = 0.08;
+uniform float edge_fade_end : hint_range(0.0, 1.0) = 0.25;
+// The same for a card's top-view plane (normal near vertical), which only helps from above: from
+// a driver's eye it showed as a flat plate through the crown, so it fades in only well above it.
+uniform float top_fade_start : hint_range(0.0, 1.0) = 0.6;
+uniform float top_fade_end : hint_range(0.0, 1.0) = 0.85;
 // Overall roughness of the leaves.
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
 
@@ -68,7 +77,14 @@ void fragment() {
 	// Mipmapping thins alpha with distance, which turns far trees to dust; keep their weight.
 	vec2 texels = UV * vec2(textureSize(albedo_map, 0));
 	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels)))));
-	float alpha = card.a * (1.0 + 0.25 * lod);
+	// The card plane's own normal from the surface's slope (the mesh normals point up for lighting),
+	// how squarely it faces the eye, and whether it is a top-view plane (1) or a side card (0).
+	vec3 plane = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	float facing = abs(dot(plane, VIEW));
+	float plane_up = step(0.9, abs((INV_VIEW_MATRIX * vec4(plane, 0.0)).y));
+	float fade_start = mix(edge_fade_start, top_fade_start, plane_up);
+	float fade_end = mix(edge_fade_end, top_fade_end, plane_up);
+	float alpha = card.a * (1.0 + 0.25 * lod) * smoothstep(fade_start, fade_end, facing);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cutoff;
 	// No alpha-to-coverage edge: it needs MSAA, and with it the cards went to the transparent pass.

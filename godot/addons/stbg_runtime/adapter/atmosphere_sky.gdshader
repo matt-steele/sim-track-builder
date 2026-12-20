@@ -28,6 +28,12 @@ uniform float viewer_altitude_m = 200.0;
 // tone mapper does not smear it).
 uniform float sun_disc_deg = 0.53;
 uniform float sun_disc_gain = 40.0;
+// Glare round the sun: a bright core that hides the disc's edge and a faint wide halo, as light
+// scatters in a lens or an eye. Widths in degrees; gains relative to the disc's.
+uniform float sun_glare_deg = 0.8;
+uniform float sun_glare_gain = 0.015;
+uniform float sun_halo_deg = 7.0;
+uniform float sun_halo_gain = 0.0003;
 // Clouds: cover 0 to 1, scale of the pattern, and their brightness relative to the sunlight.
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.3;
 uniform float cloud_scale = 1.6;
@@ -168,8 +174,9 @@ void sky() {
 		// Sun disc with limb darkening, dimmed by the air in front of it.
 		float angle = degrees(acos(clamp(dot(dir, sun), -1.0, 1.0)));
 		float r = clamp(angle / (sun_disc_deg * 0.5), 0.0, 1.0);
-		float disc = (1.0 - smoothstep(0.85, 1.0, r)) * (0.6 + 0.4 * sqrt(max(1.0 - r * r, 0.0)));
-		col += disc * sun_t * sun_irradiance * sun_disc_gain * step(0.0, dir.y + 0.01);
+		float disc = (1.0 - smoothstep(0.6, 1.0, r)) * (0.6 + 0.4 * sqrt(max(1.0 - r * r, 0.0)));
+		float glare = sun_glare_gain * exp(-pow(angle / sun_glare_deg, 2.0)) + sun_halo_gain * exp(-angle / sun_halo_deg);
+		col += (disc + glare) * sun_t * sun_irradiance * sun_disc_gain * step(0.0, dir.y + 0.01);
 		COLOR = col;
 	}
 }
