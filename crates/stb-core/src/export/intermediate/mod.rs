@@ -102,6 +102,10 @@ pub fn intermediate(
     if let Some(pit) = ground::pit_lane(editor, detail, &markers::pit_boxes(&kn5)) {
         document["pitLane"] = pit;
     }
+    // Step 7: the environment's look settings only when the track file carries them.
+    if let Some(look) = ground::look(editor) {
+        document["look"] = look;
+    }
     Ok(Intermediate {
         document,
         heights,

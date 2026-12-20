@@ -121,3 +121,20 @@ fn the_pit_lane_has_its_road_limit_and_boxes() {
     let o = open_road();
     assert!(pit_lane(&o.editor, &o.detail, &[]).is_none());
 }
+
+#[test]
+fn look_settings_come_from_the_track_file_extras_only_when_an_object() {
+    // A track without look settings has none to pass on.
+    assert!(look(&rich().editor).is_none());
+    // One with an object passes it through; any other value is ignored.
+    let mut editor = crate::editor::Editor::default();
+    let text = include_str!("../../../../../../presets/tracks/03-medium-90.stbtrack");
+    let mut save: serde_json::Value = serde_json::from_str(text).unwrap();
+    save["scenario"]["look"] = json!({"post": {"tonemap": "agx"}});
+    let doc = crate::editor::open_file(&save.to_string()).unwrap();
+    editor.open(doc, 0).unwrap();
+    assert_eq!(look(&editor), Some(json!({"post": {"tonemap": "agx"}})));
+    save["scenario"]["look"] = json!("not an object");
+    editor.open(crate::editor::open_file(&save.to_string()).unwrap(), 0).unwrap();
+    assert!(look(&editor).is_none());
+}
