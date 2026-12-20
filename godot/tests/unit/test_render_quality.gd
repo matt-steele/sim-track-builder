@@ -20,3 +20,14 @@ func test_apply_sets_one_anti_aliasing_mode() -> void:
 	RenderQuality.apply(viewport, "nonsense")
 	check(viewport.use_taa and is_equal_approx(viewport.scaling_3d_scale, 1.0), "unknown falls back to taa")
 	viewport.free()
+
+
+func test_apply_motion_blur_gives_the_camera_one_effect_and_zero_removes_it() -> void:
+	var camera := Camera3D.new()
+	var effect := RenderQuality.apply_motion_blur(camera, 0.25)
+	check(effect != null and camera.compositor != null, "effect attached")
+	check(camera.compositor.compositor_effects.size() == 1, "one effect")
+	check_near(effect.shutter, 0.25, "shutter passed on")
+	check(effect.needs_motion_vectors, "asks for motion vectors")
+	check(RenderQuality.apply_motion_blur(camera, 0.0) == null and camera.compositor == null, "zero removes it")
+	camera.free()
