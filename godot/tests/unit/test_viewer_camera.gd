@@ -99,3 +99,18 @@ func test_input_right_button_toggles_look_and_wheel_changes_speed() -> void:
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	camera._unhandled_input(wheel)
 	check_near(camera.speed, ViewerCamera.START_SPEED, "wheel down")
+
+
+func test_place_at_driver_sits_at_eye_height_looking_along_forward() -> void:
+	var camera: Camera3D = add(ViewerCamera.new())
+	camera.place_at_driver(Vector3(10.0, 5.0, 20.0), Vector3(1.0, 0.3, 0.0))
+	check_near(camera.position.y, 5.0 + ViewerCamera.DRIVER_EYE_HEIGHT_M, "eye height")
+	var look: Vector3 = -camera.basis.z
+	check_near(look.x, 1.0, "looks along +x")
+	check_near(look.y, 0.0, "level")
+
+
+func test_place_at_driver_keeps_heading_for_zero_forward() -> void:
+	var camera: Camera3D = add(ViewerCamera.new())
+	camera.place_at_driver(Vector3.ZERO, Vector3.ZERO)
+	check_near(camera.yaw, 0.0, "heading unchanged")

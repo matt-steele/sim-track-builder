@@ -15,7 +15,7 @@ const META_LATITUDE := "latitude_deg"
 const FADE_START_DEG := -2.0
 const FADE_END_DEG := 8.0
 ## Sun light energy at full strength.
-const SUN_ENERGY := 1.0
+const SUN_ENERGY := 0.9
 ## Vertical half-size of a voxel GI box, in metres.
 const VOXEL_GI_HEIGHT_M := 100.0
 ## Dot product above which the sun is treated as straight overhead (look-at needs another up).

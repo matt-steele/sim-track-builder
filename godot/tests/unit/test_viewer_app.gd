@@ -56,3 +56,13 @@ func test_dropping_a_non_package_says_what_to_drop() -> void:
 	var app: Node3D = add(ViewerApp.new())
 	app._on_files_dropped(PackedStringArray(["notes.txt"]))
 	check(app._status.text == ViewerApp.NO_PACKAGE_DROPPED, app._status.text)
+
+
+func test_start_pose_prefers_the_racing_line_then_spawns() -> void:
+	var line := {"position": [1.0, 2.0, 3.0], "forward": [0.0, 0.0, -1.0]}
+	var spawn := {"position": [9.0, 9.0, 9.0], "forward": [1.0, 0.0, 0.0]}
+	var both := ViewerApp.start_pose({"racing_line": {"samples": [line]}, "spawns": [spawn]})
+	check(both["position"] == Vector3(1.0, 2.0, 3.0), "racing line first")
+	var only_spawn := ViewerApp.start_pose({"spawns": [spawn]})
+	check(only_spawn["position"] == Vector3(9.0, 9.0, 9.0), "spawn fallback")
+	check(ViewerApp.start_pose({}).is_empty(), "nothing to start from")
