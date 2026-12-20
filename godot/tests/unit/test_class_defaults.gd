@@ -24,3 +24,8 @@ func test_make_material_uses_the_class_look_only_without_colour() -> void:
 	check(bare.albedo_color == Defaults.colour_for("bark"), "bare material takes the class colour")
 	var tinted: StandardMaterial3D = Adapter.make_material("bark", {}, {"tint": [1, 1, 1]})
 	check(tinted.albedo_color == Color(1, 1, 1), "a tint wins")
+
+
+func test_texture_gain_darkens_asphalt_only() -> void:
+	check(Defaults.texture_gain_for("asphalt") < 1.0, "asphalt gain")
+	check(is_equal_approx(Defaults.texture_gain_for("grass"), 1.0), "other classes keep 1.0")
