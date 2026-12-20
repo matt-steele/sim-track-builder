@@ -6,11 +6,32 @@ extends RefCounted
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
 
+## The ground shader's horizon fade is on by default: far ground ends in the sky's horizon colour
+## (the post block's `sky_horizon_color`, else the fog colour) at this strength, so the far edge of the
+## terrain meets the sky with no hard band. Any `lighting.ground` key overrides these defaults.
+const HORIZON_STRENGTH_DEFAULT := 0.92
+const KEY_HORIZON_COLOUR := "horizon_colour"
+const KEY_HORIZON_STRENGTH := "horizon_strength"
+
+
+## The block with the horizon defaults filled in for keys it leaves out.
+static func with_horizon_defaults(manifest: Dictionary) -> Dictionary:
+	var lighting: Dictionary = manifest.get("lighting", {})
+	var ground: Dictionary = lighting.get("ground", {}).duplicate()
+	# Prefer the sky's own horizon colour so the ground and the sky end in the same tone.
+	var colour: Variant = lighting.get("post", {}).get("sky_horizon_color", lighting.get("fog", {}).get("color", null))
+	if colour != null and not ground.has(KEY_HORIZON_COLOUR):
+		ground[KEY_HORIZON_COLOUR] = colour
+	if not ground.has(KEY_HORIZON_STRENGTH):
+		ground[KEY_HORIZON_STRENGTH] = HORIZON_STRENGTH_DEFAULT
+	return ground
+
+
 ## Sets every key of the block that names a ground-shader uniform on each ground material in
 ## `materials` (id to material); other materials and unknown keys are left alone. Returns the
 ## number of materials changed.
 static func add(manifest: Dictionary, materials: Dictionary) -> int:
-	var ground: Dictionary = manifest.get("lighting", {}).get("ground", {})
+	var ground := with_horizon_defaults(manifest)
 	var changed := 0
 	for id: Variant in materials:
 		var material: Variant = materials[id]
@@ -19,5 +40,5 @@ static func add(manifest: Dictionary, materials: Dictionary) -> int:
 			continue
 		for key: String in ground:
 			material.set_shader_parameter(key, TerrainMaterial.shader_value(ground[key]))
-		changed += 1 if not ground.is_empty() else 0
+		changed += 1
 	return changed
