@@ -4,9 +4,9 @@ extends "res://tests/unit_test.gd"
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
 
-func test_handles_ground_classes_only() -> void:
-	check(TerrainMaterial.handles("terrain") and TerrainMaterial.handles("dirt") and TerrainMaterial.handles("rock") and TerrainMaterial.handles("sand"), "ground")
-	check(not TerrainMaterial.handles("asphalt"), "asphalt is not ground")
+func test_handles_materials_that_carry_a_tile_size() -> void:
+	check(TerrainMaterial.handles({"tile_m": 8.0}), "tile size selects the shader")
+	check(not TerrainMaterial.handles({"roughness": 0.9}), "plain material is not ground")
 
 
 func test_make_passes_texture_and_known_params() -> void:

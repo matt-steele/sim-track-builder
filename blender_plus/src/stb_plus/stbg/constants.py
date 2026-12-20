@@ -83,6 +83,10 @@ MATERIAL_CLASS_WORDS = (
 )
 """(word in a material's name, material class), first match wins."""
 GENERIC_CLASS = "generic"
+GROUND_NAME_WORDS = ("horizon",)
+"""Material names that draw with the runtime's ground shader (strata, de-tiling, haze fade)."""
+GROUND_SHADER_PARAMS = {"tile_m": 8.0, "far_tile_m": 70.0}
+"""Parameters that switch the ground shader on: metres one texture tile covers, near and far."""
 """Material class when no word matches."""
 SAMPLER_SLOTS = {
     "txDiffuse": "albedo",

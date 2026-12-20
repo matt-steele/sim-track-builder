@@ -7,8 +7,8 @@ extends RefCounted
 
 ## The shader file, relative to the project.
 const SHADER_PATH := "res://addons/stbg_runtime/adapter/terrain.gdshader"
-## Material classes drawn with the terrain shader.
-const CLASSES: Array[String] = ["terrain", "dirt", "sand", "rock"]
+## A manifest material that carries this parameter asks for the ground shader (its tile size in metres).
+const SELECT_PARAM := "tile_m"
 ## Shader uniform that takes the albedo map and the one that takes the tint colour.
 const UNIFORM_ALBEDO := "albedo_tex"
 const UNIFORM_TINT := "tint"
@@ -24,9 +24,9 @@ const COLOUR_RGB := 3
 static var _shader: Shader
 
 
-## True when `material_class` is drawn with the terrain shader.
-static func handles(material_class: String) -> bool:
-	return material_class in CLASSES
+## True when a material with these `params` is drawn with the ground shader.
+static func handles(params: Dictionary) -> bool:
+	return params.has(SELECT_PARAM)
 
 
 ## A ShaderMaterial for `maps` (slot name to texture, `albedo` used) and `params`.
