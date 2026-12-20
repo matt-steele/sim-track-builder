@@ -8,6 +8,11 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::nudge::{NO_NUDGES, Nudge, Nudges, all_none};
+use super::sizes::{
+    DEFAULT_BOX_LENGTH_M, DEFAULT_BOX_WIDTH_M, DEFAULT_SLOT_LENGTH_M, DEFAULT_SLOT_WIDTH_M,
+    MAX_BOX_LENGTH_M, MAX_BOX_WIDTH_M, MAX_SLOT_LENGTH_M, MAX_SLOT_WIDTH_M, MIN_BOX_LENGTH_M,
+    MIN_BOX_WIDTH_M, MIN_SLOT_LENGTH_M, MIN_SLOT_WIDTH_M,
+};
 use crate::pit::Side;
 
 /// Most grid slots and pit boxes AC supports (`AC_START_0` to `AC_START_23`).
@@ -88,6 +93,20 @@ pub enum GridError {
     BadCount(&'static str, usize),
     /// A distance is not a number in its range.
     BadDistance(&'static str, f64),
+    /// A box is too big for the spacing beside it (T-281): `size` is longer or wider
+    /// (`what`) than `gap`, so neighbouring boxes would overlap.
+    Overlap {
+        /// Name of the size, for the sentence.
+        size: &'static str,
+        /// The size, metres.
+        size_m: f64,
+        /// Name of the spacing it must fit in.
+        gap: &'static str,
+        /// The spacing, metres.
+        gap_m: f64,
+        /// How the size exceeds it: `longer` or `wider`.
+        what: &'static str,
+    },
 }
 
 impl fmt::Display for GridError {
@@ -96,6 +115,16 @@ impl fmt::Display for GridError {
         match self {
             Self::BadCount(field, n) => write!(f, "{field} cannot be {n}"),
             Self::BadDistance(field, m) => write!(f, "{field} cannot be {m} m"),
+            Self::Overlap {
+                size,
+                size_m,
+                gap,
+                gap_m,
+                what,
+            } => write!(
+                f,
+                "The {size} ({size_m} m) is {what} than the {gap} ({gap_m} m), so the boxes would overlap."
+            ),
         }
     }
 }
@@ -119,6 +148,14 @@ pub struct GridShape {
     pub setback_m: f64,
     /// Gap between neighbouring columns, metres.
     pub column_gap_m: f64,
+    /// Length of a grid slot along the road, metres.
+    pub slot_length_m: f64,
+    /// Width of a grid slot across the road, metres.
+    pub slot_width_m: f64,
+    /// Length of a pit box beside the road, along it, metres.
+    pub box_length_m: f64,
+    /// Width of a pit box beside the road, across it, metres.
+    pub box_width_m: f64,
     /// The side of the road the pit boxes are on, when the track has no pit lane.
     pub pit_side: Side,
     /// Gap between neighbouring pit boxes, metres.
@@ -146,6 +183,10 @@ impl Default for GridShape {
             pole_side: Side::Left,
             setback_m: DEFAULT_SETBACK_M,
             column_gap_m: DEFAULT_COLUMN_GAP_M,
+            slot_length_m: DEFAULT_SLOT_LENGTH_M,
+            slot_width_m: DEFAULT_SLOT_WIDTH_M,
+            box_length_m: DEFAULT_BOX_LENGTH_M,
+            box_width_m: DEFAULT_BOX_WIDTH_M,
             pit_side: Side::Right,
             pit_spacing_m: DEFAULT_PIT_SPACING_M,
             pit_offset_m: DEFAULT_PIT_OFFSET_M,
@@ -201,6 +242,31 @@ impl GridShape {
             MIN_PIT_FIRST_M,
             MAX_PIT_FIRST_M,
         )?;
+        in_range(
+            "slotLengthM",
+            self.slot_length_m,
+            MIN_SLOT_LENGTH_M,
+            MAX_SLOT_LENGTH_M,
+        )?;
+        in_range(
+            "slotWidthM",
+            self.slot_width_m,
+            MIN_SLOT_WIDTH_M,
+            MAX_SLOT_WIDTH_M,
+        )?;
+        in_range(
+            "boxLengthM",
+            self.box_length_m,
+            MIN_BOX_LENGTH_M,
+            MAX_BOX_LENGTH_M,
+        )?;
+        in_range(
+            "boxWidthM",
+            self.box_width_m,
+            MIN_BOX_WIDTH_M,
+            MAX_BOX_WIDTH_M,
+        )?;
+        self.check_overlaps()?;
         self.slot_nudges
             .iter()
             .chain(&self.box_nudges)

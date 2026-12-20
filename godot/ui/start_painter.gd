@@ -24,14 +24,14 @@ const CHECKER_ROWS := 2
 const MIN_CHECKER_PX := 2.0
 ## Width of the plain line drawn instead of tiny checkers, pixels.
 const PLAIN_LINE_PX := 3.0
-## A grid box: the front bar's width across the road (about a car's), the legs' length
-## back from it, and the furthest the yellow position lines reach past each end, metres.
-const SLOT_WIDTH_M := 2.0
-const SLOT_LEG_M := 3.0
+## The furthest the yellow position lines reach past each end of a grid box's front bar,
+## metres. The box's own size comes from the track (a start view's `slot_size` and
+## `box_size`, as `Vector2(length, width)`), so it is saved and edited on the Grid card.
 const POSITION_LINE_M := 1.5
-## A pit box bay: its width across and its length along the road, metres (about a car's).
-const PIT_BOX_WIDTH_M := 3.0
-const PIT_BOX_LENGTH_M := 6.0
+## Sizes used when a start view carries none (a view from before the sizes were saved):
+## a grid box about a car's width with legs 3 m back, and a pit bay 6 m by 3 m.
+const FALLBACK_SLOT_SIZE := Vector2(3.0, 2.0)
+const FALLBACK_BOX_SIZE := Vector2(6.0, 3.0)
 ## Width of the slot markings, pixels, never thinner than the minimum.
 const SLOT_LINE_M := 0.2
 const MIN_SLOT_LINE_PX := 1.0
@@ -75,15 +75,16 @@ static func squares_across(left: Vector2, right: Vector2) -> int:
 ## The markings of one grid slot whose front centre is `at`, facing unit `forward`, in map
 ## metres: `bar` (the front bar's two ends), `legs` (two segments running back from its
 ## ends) and `position` (the yellow lines that carry the bar's line on past each end, as
-## on a real grid). `lateral` is the slot's signed distance left of the road's middle and
+## on a real grid). `size` is the slot's `Vector2(length, width)`: the legs run `length`
+## back and the bar is `width` across. `lateral` is the slot's signed distance left of the road's middle and
 ## `half_road` the road's half width; the yellow lines stop at the road edge outside and
 ## at the middle inside, so slots near the edge of a narrow road still draw on the road.
-static func slot_mark(at: Vector2, forward: Vector2, lateral: float, half_road: float) -> Dictionary:
+static func slot_mark(at: Vector2, forward: Vector2, lateral: float, half_road: float, size: Vector2) -> Dictionary:
 	var ahead := forward.normalized()
 	# The left of travel on a y-south map is the forward vector turned a quarter anticlockwise on screen.
 	var outward := Vector2(ahead.y, -ahead.x) * (1.0 if lateral >= 0.0 else -1.0)
-	var half_slot := SLOT_WIDTH_M / 2.0
-	var back := -ahead * SLOT_LEG_M
+	var half_slot := size.y / 2.0
+	var back := -ahead * size.x
 	var outer := at + outward * half_slot
 	var inner := at - outward * half_slot
 	var room_out := clampf(half_road - absf(lateral) - half_slot, 0.0, POSITION_LINE_M)
@@ -99,11 +100,11 @@ static func slot_mark(at: Vector2, forward: Vector2, lateral: float, half_road: 
 
 
 ## The outline of a pit box bay centred on `at`, facing unit `forward`, in map metres:
-## a closed rectangle (five points, the first repeated last) PIT_BOX_WIDTH_M across and
-## PIT_BOX_LENGTH_M along the direction of travel.
-static func box_outline(at: Vector2, forward: Vector2) -> PackedVector2Array:
-	var along := forward.normalized() * (PIT_BOX_LENGTH_M / 2.0)
-	var across := Vector2(along.y, -along.x).normalized() * (PIT_BOX_WIDTH_M / 2.0)
+## a closed rectangle (five points, the first repeated last) `size.y` across and `size.x`
+## along the direction of travel, with `size` the bay's `Vector2(length, width)`.
+static func box_outline(at: Vector2, forward: Vector2, size: Vector2) -> PackedVector2Array:
+	var along := forward.normalized() * (size.x / 2.0)
+	var across := Vector2(along.y, -along.x).normalized() * (size.y / 2.0)
 	var corners := [at + along + across, at + along - across, at - along - across, at - along + across]
 	return PackedVector2Array(corners + [corners[0]])
 
@@ -140,11 +141,13 @@ static func draw_start(canvas: CanvasItem, camera: RefCounted, start: Dictionary
 	var forward: Vector2 = start["forward"]
 	var line_px := maxf(MIN_SLOT_LINE_PX, SLOT_LINE_M * camera.scale)
 	var half_road := left.distance_to(right) / 2.0
+	var slot_size: Vector2 = start.get("slot_size", FALLBACK_SLOT_SIZE)
+	var box_size: Vector2 = start.get("box_size", FALLBACK_BOX_SIZE)
 	for bay: Dictionary in start.get("boxes", []):
-		canvas.draw_polyline(_pixels(box_outline(bay["at"], bay["forward"]), camera), PIT_BOX, line_px, antialias)
+		canvas.draw_polyline(_pixels(box_outline(bay["at"], bay["forward"], box_size), camera), PIT_BOX, line_px, antialias)
 	for slot: Dictionary in start["slots"]:
 		var lateral := lateral_of(slot["at"], left, right, forward)
-		_draw_slot(canvas, camera, slot_mark(slot["at"], slot["forward"], lateral, half_road), line_px, antialias)
+		_draw_slot(canvas, camera, slot_mark(slot["at"], slot["forward"], lateral, half_road, slot_size), line_px, antialias)
 	_draw_checkers(canvas, camera, left, right, forward)
 	_draw_badge(canvas, camera.to_view(left), count_text(start), start["grid_slots"] < start["full_slots"])
 	var finish := finish_line(start)

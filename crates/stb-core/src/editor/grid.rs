@@ -16,7 +16,7 @@ use crate::scene::MarkerLayout;
 /// Save field holding the grid design. The web app keeps it as an unknown field.
 pub const GRID_FIELD: &str = "grid";
 /// Every setting [`Document::set_grid_setting`] takes, by save name.
-pub const GRID_SETTINGS: [&str; 12] = [
+pub const GRID_SETTINGS: [&str; 16] = [
     "slots",
     "columns",
     "rowStyle",
@@ -24,7 +24,11 @@ pub const GRID_SETTINGS: [&str; 12] = [
     "rowGapM",
     "columnGapM",
     "setbackM",
+    "slotLengthM",
+    "slotWidthM",
     "boxes",
+    "boxLengthM",
+    "boxWidthM",
     "pitSide",
     "pitSpacingM",
     "pitOffsetM",

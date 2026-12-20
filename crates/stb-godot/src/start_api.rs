@@ -32,8 +32,13 @@ fn slot_list(list: &[SlotView]) -> VarArray {
     out
 }
 
+/// A pair of metres narrowed to the single precision the map draws in.
+fn narrow(pair: [f64; 2]) -> [f32; 2] {
+    pair.map(|m| m as f32)
+}
+
 /// The start/finish as `{left, right, forward, grid_slots, pit_boxes, full_slots,
-/// full_grid_m, chosen, slots, boxes}`, plus `finish_left`, `finish_right` and
+/// full_grid_m, chosen, slots, boxes, slot_size, box_size}`, plus `finish_left`, `finish_right` and
 /// `finish_forward` on a point-to-point track, whose finish line is separate.
 fn start_dict(view: &StartView) -> VarDictionary {
     // Step 1: the start line, grid and boxes.
@@ -48,6 +53,9 @@ fn start_dict(view: &StartView) -> VarDictionary {
     d.set("chosen", view.chosen);
     d.set("slots", &slot_list(&view.slots));
     d.set("boxes", &slot_list(&view.boxes));
+    // Sizes of a slot and of a pit box, as `[length, width]` metres (T-281).
+    d.set("slot_size", vector(narrow(view.slot_size)));
+    d.set("box_size", vector(narrow(view.box_size)));
     // Step 2: a point-to-point track's separate finish line.
     if let Some(finish) = view.finish {
         d.set("finish_left", vector(finish.ends[0]));

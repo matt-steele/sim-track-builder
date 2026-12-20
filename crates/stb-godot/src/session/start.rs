@@ -48,6 +48,10 @@ pub struct StartView {
     /// The separate finish line of a point-to-point track (T-071); `None` on a circuit,
     /// where the start line is also the finish.
     pub finish: Option<LineView>,
+    /// Grid slot length and width, metres (T-281).
+    pub slot_size: [f64; 2],
+    /// Length and width of a pit box beside the road, metres (T-281).
+    pub box_size: [f64; 2],
 }
 
 /// The pose and half width at lap distance `s`, between the nearest samples.
@@ -173,6 +177,7 @@ impl Session {
                 forward: forward(slot_pose),
             }
         };
+        let shape = &self.editor().document().grid().shape;
         Some(StartView {
             line: line.ends,
             forward: line.forward,
@@ -184,6 +189,8 @@ impl Session {
             slots: marks.slots.iter().map(place).collect(),
             boxes: marks.boxes.iter().map(place).collect(),
             finish: marks.finish_s.map(|s| line_across(layout, s)),
+            slot_size: [shape.slot_length_m, shape.slot_width_m],
+            box_size: [shape.box_length_m, shape.box_width_m],
         })
     }
 }
