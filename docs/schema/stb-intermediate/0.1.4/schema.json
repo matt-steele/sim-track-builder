@@ -228,6 +228,12 @@
               },
               "minItems": 3,
               "maxItems": 3
+            },
+            "sky_cloud_cover": {
+              "type": "number"
+            },
+            "sun_disc_deg": {
+              "type": "number"
             }
           }
         },
