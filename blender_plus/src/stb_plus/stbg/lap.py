@@ -149,6 +149,8 @@ def lighting(document: dict[str, Any]) -> dict[str, Any]:
     }
     if post:
         lit["post"] = post
+    # `look.fog` overrides the haze-derived fog colour and density (a sandy desert horizon).
+    lit["fog"].update(document.get("look", {}).get("fog", {}))
     water = document.get("look", {}).get("water")
     if water:
         lit["water"] = dict(water)
