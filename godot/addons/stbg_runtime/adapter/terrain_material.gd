@@ -43,7 +43,7 @@ static func make(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
 		var target := UNIFORM_ROUGHNESS if key == PARAM_ROUGHNESS else key
 		if not uniforms.has(target):
 			continue
-		material.set_shader_parameter(target, _value(params[key]))
+		material.set_shader_parameter(target, shader_value(params[key]))
 	return material
 
 
@@ -62,7 +62,7 @@ static func _uniform_names() -> Dictionary:
 
 
 ## A parameter value as a shader value: a 3 or 4 number array is a colour.
-static func _value(value: Variant) -> Variant:
+static func shader_value(value: Variant) -> Variant:
 	if value is Array and value.size() >= COLOUR_RGB:
 		var alpha: float = value[COLOUR_RGB] if value.size() > COLOUR_RGB else 1.0
 		return Color(value[0], value[1], value[2], alpha)
