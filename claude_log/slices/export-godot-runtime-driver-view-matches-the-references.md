@@ -2,7 +2,7 @@
 
 **Done when:** 144 fps (1% low at least 100) on the driver's camera benchmark at 5120x1440 on the RTX 5070, no visible vegetation pop-in, and lighting, sky, anti-aliasing and noise visibly closer to Matt's two reference images
 
-**Status:** in review (one PR, a commit per step). Measured on the RTX 5070 at 5120x1440, env-1 Temperate v021 with its legacy look keys removed: before 202 fps average, 130 1% low, after 209 average, 144 1% low (GPU p99 5.5 ms).
+**Status:** merged (PRs #555, #558; one commit per step). Measured on the RTX 5070 at 5120x1440, env-1 Temperate v021 with its legacy look keys removed: before 202 fps average, 130 1% low, after 209 average, 144 1% low (GPU p99 5.5 ms).
 
 ## What exists now
 
