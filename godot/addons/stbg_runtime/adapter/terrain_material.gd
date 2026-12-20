@@ -13,6 +13,11 @@ const SELECT_PARAM := "tile_m"
 const UNIFORM_ALBEDO := "albedo_tex"
 const UNIFORM_TINT := "tint"
 const UNIFORM_WATER_LEVEL := "water_level_m"
+## A material with a detail texture draws it tiled, over its albedo as a whole-ground macro map read
+## through the mesh's UVs: the map slot holding the detail, and the uniforms that take the macro.
+const SLOT_DETAIL := "detail_albedo"
+const UNIFORM_MACRO := "macro_tex"
+const UNIFORM_USE_MACRO := "use_macro"
 ## The manifest parameter that carries the tint, and the one that maps to the roughness uniform.
 const PARAM_TINT := "tint"
 const PARAM_ROUGHNESS := "roughness"
@@ -35,7 +40,13 @@ static func make(maps: Dictionary, params: Dictionary) -> ShaderMaterial:
 		_shader = load(SHADER_PATH) as Shader
 	var material := ShaderMaterial.new()
 	material.shader = _shader
-	if maps.has("albedo"):
+	if maps.has(SLOT_DETAIL) and maps.has("albedo"):
+		# The albedo is a macro map painted over the whole ground: never tile it (its texels would
+		# repeat as squares); tile the seamless detail and lay the macro over it by UV.
+		material.set_shader_parameter(UNIFORM_ALBEDO, maps[SLOT_DETAIL])
+		material.set_shader_parameter(UNIFORM_MACRO, maps["albedo"])
+		material.set_shader_parameter(UNIFORM_USE_MACRO, 1.0)
+	elif maps.has("albedo"):
 		material.set_shader_parameter(UNIFORM_ALBEDO, maps["albedo"])
 	# Pass through every parameter that names a shader uniform; arrays become colours.
 	var uniforms := _uniform_names()

@@ -10,6 +10,7 @@ import pytest
 from stb_plus.budgets import kn5_cost
 from stb_plus.build.export import size_report
 from stb_plus.build.kn5_export import PolishedModel
+from stb_plus.build.kn5_runoff import RUNOFF_GROUP
 from stb_plus.build.package_compose import finished_models
 from stb_plus.build.reduce import DROP_ORDER, counts, fits, reduce_to_fit
 from stb_plus.build.reduce_kn5 import (
@@ -129,6 +130,14 @@ def test_merge_leaves_the_editors_groups_and_splits_at_the_vertex_limit():
     kn5 = _kn5({"editor_g": kids, "polish_g": list(kids)}, (_material("polish_a"),))
     out = merge_meshes(kn5)
     assert len(_drawn(out)) == 4  # editor pair untouched, polish pair too big to join
+
+
+def test_merge_never_joins_the_run_off_copies():
+    """Each run-off copy must keep matching its one hidden physics mesh, so none are joined."""
+    kids = [_node("a", _mesh(0)), _node("b", _mesh(1))]
+    kn5 = _kn5({RUNOFF_GROUP: kids, "polish_g": list(kids)}, (_material("polish_a"),))
+    out = merge_meshes(kn5)
+    assert len(_drawn(out)) == 3  # the run-off pair kept, the polish pair joined
 
 
 def test_merge_keeps_far_apart_tiles_separate():

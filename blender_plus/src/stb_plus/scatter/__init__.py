@@ -11,6 +11,7 @@ it (`handoff`), so both outputs agree on where everything stands.
 """
 
 from stb_plus.scatter.bands import SPECIES, BandMix, MixLookup
+from stb_plus.scatter.biome_look import BiomeLook, biome_look_from
 from stb_plus.scatter.cards import CardView, atlas_rect, card_shape, fit_uvs, view_axes
 from stb_plus.scatter.check import scatter_problems
 from stb_plus.scatter.decal_rules import DecalKind, DecalSettings, decals_from
@@ -79,6 +80,7 @@ __all__ = [
     "YAW",
     "BandLookup",
     "BandMix",
+    "BiomeLook",
     "CardView",
     "ClassLookup",
     "DecalKind",
@@ -110,6 +112,7 @@ __all__ = [
     "Shape",
     "Site",
     "atlas_rect",
+    "biome_look_from",
     "build_grass_maps",
     "build_scatter",
     "card_shape",

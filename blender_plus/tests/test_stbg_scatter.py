@@ -15,6 +15,7 @@ import pytest
 from scatter_site import rule, settings, site
 from stb_plus.core import Mesh, Node, encode_dds, load_package, open_source
 from stb_plus.scatter import (
+    BiomeLook,
     MapGrid,
     ScatterLook,
     Shape,
@@ -70,8 +71,8 @@ def test_each_used_variant_is_a_species_with_its_mesh_and_placements() -> None:
     assert len(parts.meshes) == len(parts.instances)
 
 
-def _grass_pack():  # type: ignore[no-untyped-def]
-    """A stand-in pack with one grass rule, one variant and a 4 x 4 texture."""
+def _grass_pack(biome: BiomeLook | None = None):  # type: ignore[no-untyped-def]
+    """A stand-in pack with one grass rule, one variant, a 4 x 4 texture and `biome`."""
     config = settings(rule(variants=1))
     texture = SimpleNamespace(data=encode_dds(np.full((4, 4, 3), 90, dtype=np.uint8)))
     return SimpleNamespace(
@@ -79,6 +80,7 @@ def _grass_pack():  # type: ignore[no-untyped-def]
         looks={},
         style=SimpleNamespace(textures={config.rules[0].texture: texture}),
         shapes=lambda r: [make_shape(r.shape, v, 2.0) for v in range(r.variants)],
+        biome_look=biome or BiomeLook(),
     )
 
 
@@ -90,6 +92,22 @@ def test_grass_maps_and_vegetation_come_with_the_instances() -> None:
     assert parts.meshes[0]["role"] == "vegetation"
     assert parts.vegetation is not None
     assert all(path in parts.files for path in parts.vegetation["grass"].values())
+
+
+def test_the_packs_biome_look_rides_on_the_grass_entry() -> None:
+    """A pack's grass look reaches `vegetation.grass.look`; its ground look is carried along."""
+    biome = BiomeLook(
+        grass={"density_gain": 3.0, "blade_colour": (0.8, 0.6, 0.3)}, ground={"untile": 1.0}
+    )
+    parts = scatter_parts(
+        build_scatter(_grass_pack(biome), site()), MaterialTable(TextureFiles()), set()
+    )
+    assert parts.vegetation is not None
+    assert parts.vegetation["grass"]["look"] == {
+        "density_gain": 3.0,
+        "blade_colour": [0.8, 0.6, 0.3],
+    }
+    assert parts.biome == biome
 
 
 def test_grass_maps_are_drawn_again_on_the_terrain_grid() -> None:
@@ -184,3 +202,19 @@ def test_the_kn5s_merged_scatter_is_dropped_when_instance_sets_carry_it() -> Non
     )
     assert "grass_0" in {m["id"] for m in kept.document["meshes"]}
     assert "grass_0" not in {m["id"] for m in dropped.document["meshes"]}
+
+
+def test_the_arid_biome_look_reaches_the_handoff_under_the_tracks_own_keys() -> None:
+    """The pack's ground keys reach `lighting.ground` under the track's own and pass the schema."""
+    loaded = load_package(open_source(FIXTURE / "cholla_ridge_ac.zip"))
+    document = json.loads((FIXTURE / "cholla_ridge.stb-intermediate.json").read_text("utf-8"))
+    document.setdefault("look", {})["ground"] = {"relief_strength": 0.2}
+    models = [(m.file, m.kn5) for m in loaded.models]
+    biome = load_scatter_pack().biome_look
+    extras = Extras(scatter=build_scatter(_grass_pack(biome), site()))
+    handoff = build_handoff(loaded, models, document, extras).document
+    jsonschema.validate(handoff, SCHEMA)
+    ground = handoff["lighting"]["ground"]
+    assert ground["relief_strength"] == 0.2
+    assert ground["untile"] == biome.ground["untile"]
+    assert handoff["vegetation"]["grass"]["look"] == biome.grass_entry()

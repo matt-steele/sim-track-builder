@@ -19,6 +19,17 @@ func test_make_passes_texture_and_known_params() -> void:
 	check(material.get_shader_parameter("unknown") == null, "unknown ignored")
 
 
+func test_a_detail_texture_is_tiled_under_the_albedo_as_a_macro_map() -> void:
+	var macro := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8))
+	var detail := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8))
+	var material := TerrainMaterial.make({"albedo": macro, "detail_albedo": detail}, {"tile_m": 6.0})
+	check(material.get_shader_parameter(TerrainMaterial.UNIFORM_ALBEDO) == detail, "the detail is tiled")
+	check(material.get_shader_parameter(TerrainMaterial.UNIFORM_MACRO) == macro, "the albedo is the macro map")
+	check_near(material.get_shader_parameter(TerrainMaterial.UNIFORM_USE_MACRO), 1.0, "macro on")
+	var plain := TerrainMaterial.make({"albedo": macro}, {"tile_m": 6.0})
+	check(plain.get_shader_parameter(TerrainMaterial.UNIFORM_USE_MACRO) in [null, 0.0], "no detail, no macro")
+
+
 func test_set_waterline_sets_the_level_uniform() -> void:
 	var material := TerrainMaterial.make({}, {})
 	TerrainMaterial.set_waterline(material, 3.5)
