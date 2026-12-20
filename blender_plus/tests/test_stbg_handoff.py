@@ -322,3 +322,10 @@ def test_lighting_fog_takes_the_look_override() -> None:
     assert fog["color"] == [0.9, 0.7, 0.5]
     assert fog["density"] == pytest.approx(0.2 * lap.HAZE_TO_FOG_DENSITY)
     assert lap.lighting({"look": {}})["fog"]["color"] == lap.FOG_COLOR
+
+
+def test_lighting_carries_the_look_ground_block() -> None:
+    """`look.ground` reaches the manifest's lighting block; none leaves it out."""
+    ground = {"tint": [1.0, 0.9, 0.6]}
+    assert lap.lighting({"look": {"ground": ground}})["ground"] == ground
+    assert "ground" not in lap.lighting({"look": {}})
