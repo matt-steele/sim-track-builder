@@ -6,7 +6,7 @@
 extends RefCounted
 
 ## The shader file, relative to the project.
-const SHADER_PATH := "res://shaders/stbg_terrain.gdshader"
+const SHADER_PATH := "res://addons/stbg_runtime/adapter/terrain.gdshader"
 ## Material classes drawn with the terrain shader.
 const CLASSES: Array[String] = ["terrain", "dirt", "sand", "rock"]
 ## Shader uniform that takes the albedo map and the one that takes the tint colour.
