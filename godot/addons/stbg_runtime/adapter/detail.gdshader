@@ -21,6 +21,8 @@ uniform float albedo_ceiling : hint_range(0.05, 1.0) = 0.3;
 uniform float alpha_is_paint = 0.0;
 // Brightest paint (linear): fresh white line paint reflects about 70 %.
 uniform float paint_ceiling : hint_range(0.05, 1.0) = 0.7;
+// How far the detail colour is pulled to grey: the road's asphalt map is pinkish and would tint the lines and the road.
+uniform float detail_desaturate : hint_range(0.0, 1.0) = 0.8;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
 varying vec3 world_position;
@@ -33,6 +35,7 @@ void fragment() {
 	vec4 sampled = texture(albedo_map, UV);
 	vec3 base = sampled.rgb * tint.rgb;
 	vec3 detail = texture(detail_map, world_position.xz * detail_scale).rgb;
+	detail = mix(detail, vec3(dot(detail, vec3(0.2126, 0.7152, 0.0722))), detail_desaturate);
 	vec3 colour = base * detail * detail_magic;
 	float luminance = dot(colour, vec3(0.2126, 0.7152, 0.0722));
 	vec3 asphalt = colour * min(1.0, albedo_ceiling / max(luminance, 0.0001));
