@@ -107,3 +107,12 @@ func test_make_sky_material_seeds_from_a_procedural_sky() -> void:
 	var material := PostLook.make_sky_material(previous, {"sun_disc_deg": 2.0})
 	check(material.get_shader_parameter("sky_horizon_colour").is_equal_approx(Color(0.3, 0.4, 0.5)), "seeded")
 	check(is_equal_approx(material.get_shader_parameter("sun_disc_deg"), 2.0), "disc size")
+
+
+func test_ambient_colour_mixes_with_the_sky_ambient() -> void:
+	var environment := Environment.new()
+	PostLook.apply_ambient_colour(environment, {})
+	check(environment.ambient_light_sky_contribution == 1.0, "untouched without a colour")
+	PostLook.apply_ambient_colour(environment, {"ambient_color": [0.8, 0.5, 0.3], "ambient_sky_contribution": 0.3})
+	check(environment.ambient_light_color.is_equal_approx(Color(0.8, 0.5, 0.3)), "colour set")
+	check(is_equal_approx(environment.ambient_light_sky_contribution, 0.3), "contribution set")

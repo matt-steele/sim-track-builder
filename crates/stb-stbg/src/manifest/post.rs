@@ -85,6 +85,12 @@ pub struct PostLook {
     /// Angular diameter of the sun disc in the sky shader, degrees.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_disc_deg: Option<f64>,
+    /// Linear RGB of the flat ambient light mixed with the sky's (a warm bounce under a blue sky).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambient_color: Option<[f64; 3]>,
+    /// How much of the ambient light comes from the sky, 0 to 1 (1 is all sky, 0 all `ambient_color`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambient_sky_contribution: Option<f64>,
     /// How much distance fog tints the sky, 0 to 1 (the runtime default when absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fog_sky_affect: Option<f64>,
@@ -135,6 +141,8 @@ impl Default for PostLook {
             sun_color: None,
             sky_cloud_cover: None,
             sun_disc_deg: None,
+            ambient_color: None,
+            ambient_sky_contribution: None,
             fog_sky_affect: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,

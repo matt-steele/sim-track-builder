@@ -27,7 +27,7 @@ uniform float lower_crown_shade : hint_range(0.0, 1.0) = 0.35;
 // Height over which the shading from the lower crown fades out, metres.
 uniform float shade_height_m = 12.0;
 // Light that shines through leaves when the sun is behind them, 0 to 1.
-uniform float translucency : hint_range(0.0, 1.0) = 0.4;
+uniform float translucency : hint_range(0.0, 1.0) = 0.55;
 // Overall roughness of the leaves.
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
 
@@ -69,10 +69,12 @@ void fragment() {
 	// Tone and hue differ per tree; the lower crown sits in shade.
 	vec3 colour = card.rgb * (1.0 + tone * tone_variation);
 	colour = mix(colour, colour * vec3(1.12, 1.0, 0.82), max(hue, 0.0) * hue_variation * 2.0);
-	colour = mix(colour, colour * vec3(0.88, 1.0, 1.1), max(-hue, 0.0) * hue_variation * 2.0);
+	colour = mix(colour, colour * vec3(0.9, 1.0, 0.96), max(-hue, 0.0) * hue_variation * 2.0);
 	float shade = 1.0 - lower_crown_shade * (1.0 - smoothstep(0.0, shade_height_m, crown_height));
 	ALBEDO = colour * shade;
 	ROUGHNESS = roughness;
+	// Leaves are matte: no sky reflection (it paints blue patches on shaded needles).
+	SPECULAR = 0.0;
 	// Backlight: leaves are thin, so the sun shows through them.
 	BACKLIGHT = ALBEDO * translucency;
 }

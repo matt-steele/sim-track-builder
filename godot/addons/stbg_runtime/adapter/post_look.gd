@@ -26,6 +26,8 @@ const DEFAULT_AMBIENT_ENERGY := 0.4
 const DEFAULT_SHADOW_DISTANCE_M := 100.0
 const DEFAULT_SSAO_RADIUS_M := 1.0
 const DEFAULT_GLOW_THRESHOLD := 1.0
+## Share of ambient light taken from the sky when an ambient colour is given.
+const DEFAULT_AMBIENT_SKY_CONTRIBUTION := 0.5
 const DEFAULT_ADJUSTMENT := 1.0
 ## How much the distance fog tints the sky. Godot treats the sky as infinitely far, so at its own
 ## default (1.0) any fog paints the whole sky in the fog colour; a little keeps a haze at the horizon.
@@ -77,6 +79,7 @@ static func apply_tonemap(environment: Environment, post: Dictionary) -> void:
 ## Applies ambient light, occlusion, glow, reflections and fog passes of `post` to `environment`.
 static func apply_passes(environment: Environment, post: Dictionary) -> void:
 	environment.ambient_light_energy = float(value(post, "ambient_energy", DEFAULT_AMBIENT_ENERGY))
+	apply_ambient_colour(environment, post)
 	var forward_plus := EngineAdapter.supports_sdfgi()
 	# Ambient occlusion and reflections exist only in Forward+.
 	var ssao := float(value(post, "ssao_intensity", 0.0))
@@ -98,6 +101,15 @@ static func apply_passes(environment: Environment, post: Dictionary) -> void:
 	environment.volumetric_fog_length = float(value(post, "volumetric_fog_range_m", DEFAULT_FOG_RANGE_M))
 	if forward_plus:
 		apply_server_quality(post)
+
+
+## Mixes a flat ambient colour into the sky's ambient light when `post` gives `ambient_color`, so
+## shadows under a blue sky can take a warm bounce instead of going navy.
+static func apply_ambient_colour(environment: Environment, post: Dictionary) -> void:
+	if not post.has("ambient_color"):
+		return
+	environment.ambient_light_color = colour(post["ambient_color"])
+	environment.ambient_light_sky_contribution = float(value(post, "ambient_sky_contribution", DEFAULT_AMBIENT_SKY_CONTRIBUTION))
 
 
 ## Sets the renderer-wide occlusion quality and volumetric fog grid from `post` (these are
