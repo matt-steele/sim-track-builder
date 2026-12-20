@@ -107,7 +107,7 @@ def add_model(kn5: Kn5, position: tuple[float, float, float], target: Any) -> in
 def image_for(
     name: str, data: dict[str, bytes], images: dict[Any, Any], colour: bool = True
 ) -> Any:
-    """The decoded texture `name` as a packed image (cached in `images` by name and colour); None if absent.
+    """The decoded texture `name` as a packed image, cached by name and colour; None if absent.
 
     Rows go in top row first, so the image's first row sits at v = 0, the kn5's own
     orientation, and the kn5's UVs need no flip. `colour` False loads it as Non-Color
