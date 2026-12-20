@@ -1,54 +1,63 @@
-## Engine calls that make the grass tiers' meshes, material and multimesh nodes (STBG-15).
-## Kept apart from `engine_adapter.gd` so a Godot upgrade touching one touches one file.
+## Engine calls that make the grass field's chunk meshes, material, map textures and chunk nodes
+## (STBG-15). Kept apart from `engine_adapter.gd` so a Godot upgrade touching one touches one file.
 ## Adapter layer: depends on no other add-on layer.
 extends RefCounted
 
-## Grass: floats per instance in a coloured multimesh buffer (3x4 transform, then RGBA), the
-## distance over which a tier fades into the next, and the blade's base width in metres.
-const GRASS_FLOATS_PER_INSTANCE := 16
-const GRASS_FADE_MARGIN_M := 10.0
-const GRASS_BLADE_WIDTH_M := 0.025
-
-
-## Widths along a blade as a share of its base width, from the root up: it tapers to a point.
-const BLADE_TAPER := [1.0, 0.85, 0.55, 0.0]
 ## The grass shader, next to this script.
 const SHADER_PATH := "res://addons/stbg_runtime/adapter/grass.gdshader"
-## How far each blade segment leans from straight, so a blade has a curve (share of its height).
-const BLADE_LEAN := 0.12
-## Patch layout: the golden angle (radians) spaces blades round a sunflower spiral, each blade
-## turns a further step, and blade heights vary down to (1 - variation) of the tallest.
-const GOLDEN_ANGLE := 2.399963
-const GOLDEN_RATIO_FRACTION := 0.618034
-const PATCH_YAW_STEP := 1.3
-const PATCH_HEIGHT_VARIATION := 0.45
+## A blade's width at its root, metres: a fine lawn blade, a few millimetres.
+const BLADE_WIDTH_M := 0.003
+## Floats per blade in a layout (as in `loader/grass_field.gd`) and their places.
+const FLOATS_PER_BLADE := 6
+const AT_X := 0
+const AT_Z := 1
+const AT_YAW := 2
+const AT_DENSITY_DRAW := 3
+const AT_HEIGHT_SHARE := 4
+const AT_FLOWER_DRAW := 5
+## Vertices per blade: one triangle, root left, root right, tip.
+const VERTICES_PER_BLADE := 3
+## Where a blade leans: toward its face, by a share of its height up to this (the shader scales it).
+const LEAN_SPREAD := 1.0
+## Multiplier that turns the flower draw into an unrelated lean draw (any large non-integer).
+const LEAN_HASH := 37.13
+## The range of a map byte.
+const BYTE_MAX := 255.0
+## Headroom over the terrain's highest point in a chunk's bounds, metres (the tallest blade).
+const BOUNDS_HEADROOM_M := 0.5
 
 
-## A grass mesh of `blades` tapered, slightly curved blades of unit height. With no `spread_m`
-## they cross at the origin, turned evenly around the Y axis (one is a single blade, more make a
-## clump). With a spread they stand apart over a disc that wide, each turned and sized its own
-## way, so one instance is a patch of grass. Normals point up so blades light like the ground;
-## the blade is split in segments so wind bends it. Each vertex's UV is its blade's root (x, z),
-## so the shader can widen a blade about its own root and sway each blade on its own phase.
-static func make_grass_mesh(blades: int, spread_m: float = 0.0) -> ArrayMesh:
+## A chunk mesh of the blades in `layout` (`FLOATS_PER_BLADE` floats each): one unit-height
+## triangle per blade, `width_m` wide at its root. Each vertex carries its blade's root in UV, its
+## height share and flower draw in UV2 (floats: the flower share is small), and its density draw
+## and lean in COLOR (bytes are fine for those), which the grass shader reads. Normals point up so blades light like the ground under them.
+static func make_field_mesh(layout: PackedFloat32Array, width_m: float = BLADE_WIDTH_M) -> ArrayMesh:
+	var blades := layout.size() / FLOATS_PER_BLADE
 	var vertices := PackedVector3Array()
 	var roots := PackedVector2Array()
-	for i in range(blades):
-		# Crossed: a share of half a turn each, so the blades read from any side.
-		var yaw := PI * float(i) / float(blades)
-		var base := Vector3.ZERO
-		var tall := 1.0
-		if spread_m > 0.0:
-			# Spread: a sunflower spiral fills the disc evenly without a visible pattern.
-			var radius := spread_m * 0.5 * sqrt((float(i) + 0.5) / float(blades))
-			var angle := float(i) * GOLDEN_ANGLE
-			base = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
-			yaw = float(i) * PATCH_YAW_STEP
-			tall = 1.0 - PATCH_HEIGHT_VARIATION * fposmod(float(i) * GOLDEN_RATIO_FRACTION, 1.0)
-		var blade := _blade(Basis(Vector3.UP, yaw), base, tall)
-		vertices.append_array(blade)
-		for v in range(blade.size()):
-			roots.append(Vector2(base.x, base.z))
+	var draws := PackedVector2Array()
+	var colours := PackedColorArray()
+	vertices.resize(blades * VERTICES_PER_BLADE)
+	roots.resize(blades * VERTICES_PER_BLADE)
+	draws.resize(blades * VERTICES_PER_BLADE)
+	colours.resize(blades * VERTICES_PER_BLADE)
+	for b in range(blades):
+		var at := b * FLOATS_PER_BLADE
+		var root := Vector2(layout[at + AT_X], layout[at + AT_Z])
+		var yaw := layout[at + AT_YAW]
+		# Across the blade, half its width each way; the tip stands over the root.
+		var across := Vector2(cos(yaw), sin(yaw)) * width_m * 0.5
+		var shape := [Vector3(root.x - across.x, 0.0, root.y - across.y), Vector3(root.x + across.x, 0.0, root.y + across.y), Vector3(root.x, 1.0, root.y)]
+		# It leans toward its face (square to its width) by a share hashed from its flower draw.
+		var bend := (fposmod(layout[at + AT_FLOWER_DRAW] * LEAN_HASH, 1.0) * 2.0 - 1.0) * LEAN_SPREAD
+		var lean := Vector2(-sin(yaw), cos(yaw)) * bend
+		var colour := Color(layout[at + AT_DENSITY_DRAW], lean.x * 0.5 + 0.5, lean.y * 0.5 + 0.5)
+		for v in range(VERTICES_PER_BLADE):
+			var i := b * VERTICES_PER_BLADE + v
+			vertices[i] = shape[v]
+			roots[i] = root
+			draws[i] = Vector2(layout[at + AT_HEIGHT_SHARE], layout[at + AT_FLOWER_DRAW])
+			colours[i] = colour
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
 	normals.fill(Vector3.UP)
@@ -57,56 +66,78 @@ static func make_grass_mesh(blades: int, spread_m: float = 0.0) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = roots
+	arrays[Mesh.ARRAY_TEX_UV2] = draws
+	arrays[Mesh.ARRAY_COLOR] = colours
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
 
-## The triangles of one blade turned by `turn`, standing at `base`, `tall` units high.
-static func _blade(turn: Basis, base: Vector3, tall: float) -> PackedVector3Array:
-	var vertices := PackedVector3Array()
-	var half := GRASS_BLADE_WIDTH_M * 0.5
-	var segments := BLADE_TAPER.size() - 1
-	for s in range(segments):
-		var y0 := float(s) / float(segments)
-		var y1 := float(s + 1) / float(segments)
-		var w0: float = half * BLADE_TAPER[s]
-		var w1: float = half * BLADE_TAPER[s + 1]
-		var z0 := BLADE_LEAN * y0 * y0
-		var z1 := BLADE_LEAN * y1 * y1
-		var a := base + turn * Vector3(-w0, y0 * tall, z0 * tall)
-		var b := base + turn * Vector3(w0, y0 * tall, z0 * tall)
-		var c := base + turn * Vector3(-w1, y1 * tall, z1 * tall)
-		var d := base + turn * Vector3(w1, y1 * tall, z1 * tall)
-		vertices.append_array([a, b, c, b, d, c])
-	return vertices
+## The two textures the grass shader reads, packed so a blade costs two reads: `field_map`
+## (RGBA8: the tint, and the density in alpha) and `ground_map` (two floats: the terrain height,
+## and the blade height share). Built from `colours` (RGBA8 bytes), `density` and `heights` (a
+## byte a cell) and `ground` (a float a cell) over a `width` x `rows` grid; no mipmaps, since the
+## shader reads them per blade root.
+static func make_field_maps(colours: PackedByteArray, density: PackedByteArray, heights: PackedByteArray, ground: PackedFloat32Array, width: int, rows: int) -> Dictionary:
+	var field := colours.duplicate()
+	var packed := PackedFloat32Array()
+	packed.resize(width * rows * 2)
+	for cell in range(width * rows):
+		# Density goes in the tint's alpha; heights pair with the ground under them.
+		field[cell * 4 + 3] = density[cell]
+		packed[cell * 2] = ground[cell]
+		packed[cell * 2 + 1] = float(heights[cell]) / BYTE_MAX
+	return {
+		"field_map": ImageTexture.create_from_image(Image.create_from_data(width, rows, false, Image.FORMAT_RGBA8, field)),
+		"ground_map": ImageTexture.create_from_image(Image.create_from_data(width, rows, false, Image.FORMAT_RGF, packed.to_byte_array())),
+	}
 
 
-## The material of every grass tier: the grass shader, tinted per instance.
-static func make_grass_material() -> Material:
+## The grass material of one ring: the grass shader reading `maps` (texture by shader name, as
+## `make_field_maps` gives them) over a grid of `cells` cells of `cell_m`
+## whose first sample is at `origin` (x, y, z; y is added to the ground map's heights), with
+## blades up to `max_height_m` tall and `width_m` wide that shrink into the ground over `fade`
+## (begin, end metres from the camera) and grow out of it over `fade_in` (begin, end; an end of 0
+## means they stand from the camera out).
+static func make_field_material(maps: Dictionary, origin: Vector3, cell_m: float, cells: Vector2, max_height_m: float, width_m: float, fade: Vector2, fade_in := Vector2.ZERO) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load(SHADER_PATH)
+	for name: String in maps:
+		material.set_shader_parameter(name, maps[name])
+	material.set_shader_parameter("grid_origin", Vector2(origin.x, origin.z))
+	material.set_shader_parameter("ground_offset", origin.y)
+	material.set_shader_parameter("cell_m", cell_m)
+	material.set_shader_parameter("grid_cells", cells)
+	material.set_shader_parameter("max_height_m", max_height_m)
+	material.set_shader_parameter("blade_width_m", width_m)
+	material.set_shader_parameter("fade_begin_m", fade.x)
+	material.set_shader_parameter("fade_end_m", fade.y)
+	material.set_shader_parameter("fade_in_begin_m", fade_in.x)
+	material.set_shader_parameter("fade_in_end_m", fade_in.y)
 	return material
 
 
-## A node drawing `count` grass instances of `mesh` from `buffer` (`GRASS_FLOATS_PER_INSTANCE`
-## floats each), visible from `begin_m` to `end_m` metres from the camera and fading at both ends.
-static func make_grass_node(node_name: String, mesh: Mesh, material: Material, count: int, buffer: PackedFloat32Array, begin_m: float, end_m: float) -> MultiMeshInstance3D:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = count
-	multimesh.buffer = buffer
-	var node := MultiMeshInstance3D.new()
+## Sets each entry of `look` (shader uniform name to number, or to a list of three numbers for a
+## colour or vector) on `material`, so a preset tunes the blades with data: straw for dry country,
+## tufts for bunch grass. Returns the number of entries set.
+static func set_look(material: ShaderMaterial, look: Dictionary) -> int:
+	for key: String in look:
+		var value: Variant = look[key]
+		# Lists of three are colours or vectors in the shader; numbers pass through.
+		if value is Array and value.size() == 3:
+			value = Vector3(value[0], value[1], value[2])
+		material.set_shader_parameter(key, value)
+	return look.size()
+
+
+## A chunk node `node_name` drawing `mesh` with `material`. The shader lifts blades onto the
+## terrain, so its bounds span `heights` (lowest, highest ground) and the chunk's `side_m` square.
+static func make_chunk(node_name: String, mesh: Mesh, material: Material, side_m: float, heights: Vector2) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
 	node.name = node_name
-	node.multimesh = multimesh
+	node.mesh = mesh
 	node.material_override = material
+	node.custom_aabb = AABB(Vector3(0.0, heights.x, 0.0), Vector3(side_m, heights.y - heights.x + BOUNDS_HEADROOM_M, side_m))
 	# Grass is too small and too many to cast shadows.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_begin = begin_m
-	node.visibility_range_end = end_m
-	node.visibility_range_begin_margin = GRASS_FADE_MARGIN_M if begin_m > 0.0 else 0.0
-	node.visibility_range_end_margin = GRASS_FADE_MARGIN_M
-	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	return node

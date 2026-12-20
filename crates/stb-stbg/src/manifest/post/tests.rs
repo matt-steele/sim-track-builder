@@ -10,9 +10,10 @@ fn an_empty_block_is_the_default_look() {
 
 #[test]
 fn the_atmosphere_keys_are_optional_and_the_sky_model_is_checked() {
-    let post: PostLook =
-        serde_json::from_str(r#"{"sky_model":"gradient","turbidity":2.5,"visibility_km":20}"#)
-            .unwrap();
+    let post: PostLook = serde_json::from_str(
+        r#"{"sky_model":"gradient","turbidity":2.5,"visibility_km":20,"sun_bloom":0.4}"#,
+    )
+    .unwrap();
     assert_eq!(post.sky_model, Some(SkyModel::Gradient));
     assert_eq!(post.turbidity, Some(2.5));
     assert!(post.sun_strength.is_none() && post.altitude_m.is_none());
@@ -25,14 +26,6 @@ fn a_partial_block_keeps_the_other_defaults() {
     assert_eq!(post.tonemap, Tonemap::Agx);
     assert!((post.ssao_intensity - 2.0).abs() < f64::EPSILON);
     assert!((post.sun_energy - DEFAULT_SUN_ENERGY).abs() < f64::EPSILON);
-}
-
-#[test]
-fn ground_block_is_all_optional_and_strict() {
-    let ground: Ground = serde_json::from_str(r#"{"tint":[1.0,0.9,0.7]}"#).unwrap();
-    assert_eq!(ground.tint, Some([1.0, 0.9, 0.7]));
-    assert!(ground.horizon_colour.is_none());
-    assert!(serde_json::from_str::<Ground>(r#"{"sparkle":1}"#).is_err());
 }
 
 #[test]

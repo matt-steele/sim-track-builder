@@ -274,6 +274,16 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "description": "Meteorological visibility of the haze, kilometres."
+            },
+            "sun_bloom": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Strength of the additive bloom around the sun's brightest light; 0 turns it off."
+            },
+            "sun_bloom_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "description": "How bright the light must be before the sun bloom takes it."
             }
           }
         },
@@ -347,6 +357,85 @@
             },
             "strata_strength": {
               "type": "number"
+            },
+            "grain_strength": {
+              "type": "number"
+            },
+            "grain_hue": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "grain_hue_mix": {
+              "type": "number"
+            },
+            "grain_value": {
+              "type": "number"
+            },
+            "grain_cell_m": {
+              "type": "number"
+            },
+            "grain_contrast": {
+              "type": "number"
+            },
+            "patch_m": {
+              "type": "number"
+            },
+            "patch_contrast": {
+              "type": "number"
+            },
+            "rock_slope_start": {
+              "type": "number"
+            },
+            "rock_slope_end": {
+              "type": "number"
+            },
+            "rock_breakup": {
+              "type": "number"
+            },
+            "rock_breakup_m": {
+              "type": "number"
+            },
+            "untile": {
+              "type": "number"
+            },
+            "relief_strength": {
+              "type": "number"
+            },
+            "relief_cell_m": {
+              "type": "number"
+            },
+            "relief_gully": {
+              "type": "number"
+            },
+            "relief_shade": {
+              "type": "number"
+            },
+            "strata_relief": {
+              "type": "number"
+            },
+            "speckle_density": {
+              "type": "number"
+            },
+            "speckle_cell_m": {
+              "type": "number"
+            },
+            "speckle_start_m": {
+              "type": "number"
+            },
+            "speckle_full_m": {
+              "type": "number"
+            },
+            "speckle_colour": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         },

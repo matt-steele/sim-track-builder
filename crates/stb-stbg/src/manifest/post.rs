@@ -112,6 +112,12 @@ pub struct PostLook {
     /// Multiplier on the atmosphere sun's strength.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_strength: Option<f64>,
+    /// Strength of the additive bloom around the sun's brightest light; 0 turns it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_bloom: Option<f64>,
+    /// How bright the light must be before the sun bloom takes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sun_bloom_threshold: Option<f64>,
     /// Viewer altitude for the atmosphere, metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub altitude_m: Option<f64>,
@@ -170,6 +176,8 @@ impl Default for PostLook {
             fog_sky_affect: None,
             sky_model: None,
             turbidity: None,
+            sun_bloom: None,
+            sun_bloom_threshold: None,
             sun_strength: None,
             altitude_m: None,
             visibility_km: None,
@@ -239,38 +247,6 @@ pub struct Water {
     /// Linear RGB of the wet ground at the water's edge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wet_colour: Option<[f64; 3]>,
-}
-
-/// Ground-shader overrides for the whole environment: the tint and horizon colour that make
-/// sand read yellower or redder, and how strongly rock strata and the macro tone show.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ground {
-    /// Linear RGB multiplied into the ground texture.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tint: Option<[f64; 3]>,
-    /// Linear RGB the far ground fades to.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub horizon_colour: Option<[f64; 3]>,
-    /// How much of the horizon colour shows at the far end, 0 to 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub horizon_strength: Option<f64>,
-    /// Linear RGB of the lighter rock strata.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rock_colour_a: Option<[f64; 3]>,
-    /// Linear RGB of the darker rock strata.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rock_colour_b: Option<[f64; 3]>,
-    /// Strength of the large-scale tone variation.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub macro_strength: Option<f64>,
-    /// How strongly rock strata tint slopes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub strata_strength: Option<f64>,
-    /// Material classes (such as `terrain`) the runtime draws with the ground shader, so the tint,
-    /// shore sand band and horizon fade reach them; the package gives only `tile_m` materials the shader.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shader_classes: Option<Vec<String>>,
 }
 
 #[cfg(test)]
