@@ -308,3 +308,9 @@ def test_lighting_takes_exposure_and_post_from_the_look_settings() -> None:
     # Without look settings there is no post block and no exposure change.
     plain = lap.lighting({})
     assert plain["exposure_ev"] == 0.0 and "post" not in plain
+
+
+def test_lighting_passes_water_from_the_look_settings() -> None:
+    """`look.water` becomes the lighting block's `water`; none means no key."""
+    assert lap.lighting({"look": {"water": {"level_m": 1.0}}})["water"] == {"level_m": 1.0}
+    assert "water" not in lap.lighting({"look": {}})

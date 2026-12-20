@@ -168,6 +168,89 @@
             "exposure_ev": {
               "type": "number",
               "description": "Exposure compensation in stops (about -1.5 to -2 stops tames a bright sky); becomes the manifest's lighting.exposure_ev."
+            },
+            "instance_cell_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instance_cull_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ssao_quality": {
+              "enum": [
+                "very_low",
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "ssao_half_res": {
+              "type": "boolean"
+            },
+            "volumetric_fog_range_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "volumetric_fog_grid": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 256
+            }
+          }
+        },
+        "water": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level_m"
+          ],
+          "properties": {
+            "level_m": {
+              "type": "number"
+            },
+            "size_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "centre": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "shallow_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "deep_color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "depth_fade_m": {
+              "type": "number"
+            },
+            "wave_height_m": {
+              "type": "number"
+            },
+            "wave_length_m": {
+              "type": "number"
+            },
+            "wave_speed": {
+              "type": "number"
+            },
+            "foam_width_m": {
+              "type": "number"
             }
           }
         }
