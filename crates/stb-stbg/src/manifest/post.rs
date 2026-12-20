@@ -85,6 +85,9 @@ pub struct PostLook {
     /// Angular diameter of the sun disc in the sky shader, degrees.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sun_disc_deg: Option<f64>,
+    /// How much distance fog tints the sky, 0 to 1 (the runtime default when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fog_sky_affect: Option<f64>,
     /// Occlusion quality.
     pub ssao_quality: SsaoQuality,
     /// Draw occlusion at half resolution, which is much cheaper.
@@ -132,6 +135,7 @@ impl Default for PostLook {
             sun_color: None,
             sky_cloud_cover: None,
             sun_disc_deg: None,
+            fog_sky_affect: None,
             ssao_quality: SsaoQuality::Low,
             ssao_half_res: true,
             glow_intensity: 0.0,
