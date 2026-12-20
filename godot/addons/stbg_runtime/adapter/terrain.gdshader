@@ -10,6 +10,13 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // Ground texture (the manifest's albedo for the class) and its tint.
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
+// Whole-ground colour map over the mesh's own UVs (the macro colour the Blender stage paints for the
+// terrain), used when `use_macro` is 1. Then `albedo_tex` is the tiled detail texture and only its
+// variation about its own mean shows, so the macro sets the colour and no tile repeats the map.
+uniform sampler2D macro_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform float use_macro = 0.0;
+// How strongly the tiled detail's variation shows over the macro colour.
+uniform float detail_strength : hint_range(0.0, 2.0) = 1.0;
 // Metres one texture tile covers near the camera, and for the far (de-tiling) scale.
 uniform float tile_m = 6.0;
 uniform float far_tile_m = 53.0;
@@ -125,6 +132,11 @@ const float WARP_SCALE = 0.37;
 const float REPEAT_BREAK_TILES = 2.3;
 const float REPEAT_BREAK_STRENGTH = 0.3;
 
+// Mip level that is one texel for any detail texture (its mean colour), and the least mean used, so
+// a near-black detail cannot blow the macro colour up.
+const float DETAIL_MEAN_LOD = 16.0;
+const float DETAIL_MEAN_FLOOR = 0.02;
+
 // Triplanar planes under this weight are not sampled.
 const float PLANE_MIN_WEIGHT = 0.02;
 
@@ -159,19 +171,12 @@ vec3 triplanar(vec3 p, vec3 n, float size_m, float angle, float warp_tiles) {
 const float STRATA_COARSE_1 = 4.0;
 const float STRATA_COARSE_2 = 14.0;
 const vec3 STRATA_WEIGHTS = vec3(0.5, 0.3, 0.2);
-// Height warp of the bands, in base periods, and its horizontal cell in metres.
-const float STRATA_WARP_PERIODS = 1.0;
-const float STRATA_WARP_CELL_M = 23.0;
-
 // Rock strata at `p`: returns (band colour mix in [0, 1], world gradient of the ledge relief).
 // `footprint` is the pixel size in metres; bands finer than a pixel fade to their mean.
 vec4 rock_strata(vec3 p, float footprint) {
-	// Bands follow height, warped by a slow noise so they bend and dip like real beds.
-	vec3 warp = relief_noised(p.xz / STRATA_WARP_CELL_M);
-	float warp_m = (warp.x - 0.5) * 2.0 * STRATA_WARP_PERIODS * strata_period_m;
-	vec3 dwarp = vec3(warp.y, 0.0, warp.z) * 2.0 * STRATA_WARP_PERIODS * strata_period_m / STRATA_WARP_CELL_M;
-	float y = p.y + warp_m;
-	vec3 dy = vec3(0.0, 1.0, 0.0) + dwarp;
+	// Beds settle under gravity, so bands follow world height alone: level on every face and slope.
+	float y = p.y;
+	vec3 dy = vec3(0.0, 1.0, 0.0);
 	vec3 periods = strata_period_m * vec3(1.0, STRATA_COARSE_1, STRATA_COARSE_2);
 	float band = 0.5;
 	vec3 grad = vec3(0.0);
@@ -231,7 +236,13 @@ void fragment() {
 	// so neighbouring pixels branch together).
 	vec3 near_col = far_mix < 1.0 ? triplanar(world_pos, n, tile_m, 0.0, WARP_TILES) : vec3(0.0);
 	vec3 far_col = far_mix > 0.0 ? triplanar(world_pos, n, far_tile_m, 0.9, 0.0) : vec3(0.0);
-	vec3 ground = mix(near_col, far_col, far_mix) * tint.rgb;
+	vec3 ground = mix(near_col, far_col, far_mix);
+	if (use_macro > 0.5) {
+		// The detail's mean colour is its smallest mip; dividing by it keeps the macro's colour.
+		vec3 mean = max(textureLod(albedo_tex, vec2(0.5), DETAIL_MEAN_LOD).rgb, vec3(DETAIL_MEAN_FLOOR));
+		ground = texture(macro_tex, UV).rgb * mix(vec3(1.0), ground / mean, detail_strength);
+	}
+	ground *= tint.rgb;
 	// Brightness drift at a scale unrelated to the tile, so the near tile's repeat does not read as stamps.
 	if (far_mix < 1.0) {
 		ground *= 1.0 + (value_noise(world_pos.xz / (tile_m * REPEAT_BREAK_TILES)) - 0.5) * REPEAT_BREAK_STRENGTH;

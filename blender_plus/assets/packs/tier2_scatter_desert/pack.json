@@ -1342,7 +1342,7 @@
       "ground": {
         "grain_strength": 1.0, "grain_hue": [0.56, 0.52, 0.47], "grain_hue_mix": 1.0, "grain_value": 1.0, "grain_cell_m": 0.01, "grain_contrast": 1.2, "patch_m": 1.5, "patch_contrast": 0.3,
         "rock_colour_a": [0.62, 0.5, 0.4], "rock_colour_b": [0.48, 0.4, 0.33], "rock_slope_start": 0.16, "rock_slope_end": 0.62, "rock_breakup": 0.3, "rock_breakup_m": 30.0,
-        "untile": 1.0, "relief_strength": 0.6, "relief_cell_m": 0.5, "relief_gully": 0.8, "relief_shade": 0.35, "strata_relief": 1.0,
+        "untile": 1.0, "relief_strength": 0.6, "relief_cell_m": 0.5, "relief_gully": 0.0, "relief_shade": 0.35, "strata_relief": 1.0,
         "speckle_density": 0.4, "speckle_cell_m": 1.6, "speckle_colour": [0.27, 0.24, 0.14], "speckle_start_m": 40.0, "speckle_full_m": 90.0
       }
     },
