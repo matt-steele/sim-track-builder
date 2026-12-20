@@ -1,0 +1,19 @@
+## Unit tests for the terrain shader material: class routing, texture and parameter pass-through.
+extends "res://tests/unit_test.gd"
+
+const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
+
+
+func test_handles_ground_classes_only() -> void:
+	check(TerrainMaterial.handles("terrain") and TerrainMaterial.handles("dirt") and TerrainMaterial.handles("rock") and TerrainMaterial.handles("sand"), "ground")
+	check(not TerrainMaterial.handles("asphalt"), "asphalt is not ground")
+
+
+func test_make_passes_texture_and_known_params() -> void:
+	var texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGB8))
+	var material := TerrainMaterial.make({"albedo": texture}, {"tile_m": 9.0, "rock_colour_a": [0.1, 0.2, 0.3], "roughness": 0.5, "unknown": 7})
+	check(material.get_shader_parameter("albedo_tex") == texture, "albedo")
+	check_near(material.get_shader_parameter("tile_m"), 9.0, "tile")
+	check(material.get_shader_parameter("rock_colour_a").is_equal_approx(Color(0.1, 0.2, 0.3, 1.0)), "colour")
+	check_near(material.get_shader_parameter("roughness_value"), 0.5, "roughness maps to its uniform")
+	check(material.get_shader_parameter("unknown") == null, "unknown ignored")
