@@ -357,6 +357,35 @@
             },
             "strata_strength": {
               "type": "number"
+            },
+            "grain_strength": {
+              "type": "number"
+            },
+            "grain_hue": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "grain_hue_mix": {
+              "type": "number"
+            },
+            "grain_value": {
+              "type": "number"
+            },
+            "grain_cell_m": {
+              "type": "number"
+            },
+            "grain_contrast": {
+              "type": "number"
+            },
+            "patch_m": {
+              "type": "number"
+            },
+            "patch_contrast": {
+              "type": "number"
             }
           }
         },

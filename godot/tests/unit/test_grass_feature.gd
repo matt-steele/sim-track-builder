@@ -40,6 +40,20 @@ func test_add_builds_the_rings_round_the_camera() -> void:
 	Builder.remove_tree(SCRATCH)
 
 
+func test_add_puts_the_grass_look_on_every_ring() -> void:
+	var manifest := _manifest()
+	manifest["vegetation"]["grass"][Feature.KEY_LOOK] = {"clump_m": 0.6, "blade_gain": [1.5, 1.2, 0.6]}
+	var root := Node3D.new()
+	var errors: Array[String] = []
+	Feature.add(manifest, SCRATCH, root, WorldOrigin.at([0, 0, 0]), errors)
+	var grass: Node3D = root.get_node(Feature.GRASS_NODE_NAME)
+	var last := grass.get_child(grass.get_child_count() - 1) as MeshInstance3D
+	check(is_equal_approx(last.material_override.get_shader_parameter("clump_m"), 0.6), "tufts on the far ring")
+	check(last.material_override.get_shader_parameter("blade_gain") == Vector3(1.5, 1.2, 0.6), "straw gain")
+	root.free()
+	Builder.remove_tree(SCRATCH)
+
+
 func test_add_leaves_out_the_rings_where_nothing_grows() -> void:
 	var manifest := _manifest()
 	var density := Image.create(4, 3, false, Image.FORMAT_R8)

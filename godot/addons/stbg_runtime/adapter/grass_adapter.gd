@@ -117,6 +117,19 @@ static func make_field_material(maps: Dictionary, origin: Vector3, cell_m: float
 	return material
 
 
+## Sets each entry of `look` (shader uniform name to number, or to a list of three numbers for a
+## colour or vector) on `material`, so a preset tunes the blades with data: straw for dry country,
+## tufts for bunch grass. Returns the number of entries set.
+static func set_look(material: ShaderMaterial, look: Dictionary) -> int:
+	for key: String in look:
+		var value: Variant = look[key]
+		# Lists of three are colours or vectors in the shader; numbers pass through.
+		if value is Array and value.size() == 3:
+			value = Vector3(value[0], value[1], value[2])
+		material.set_shader_parameter(key, value)
+	return look.size()
+
+
 ## A chunk node `node_name` drawing `mesh` with `material`. The shader lifts blades onto the
 ## terrain, so its bounds span `heights` (lowest, highest ground) and the chunk's `side_m` square.
 static func make_chunk(node_name: String, mesh: Mesh, material: Material, side_m: float, heights: Vector2) -> MeshInstance3D:

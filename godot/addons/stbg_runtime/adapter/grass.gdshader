@@ -36,6 +36,13 @@ uniform float base_darken = 0.55;
 uniform float tip_lighten = 1.1;
 uniform float backlight = 0.25;
 uniform vec3 blade_gain = vec3(1.05, 1.2, 0.95);
+// A colour the blades lean to over the map's tint (straw in dry country; a mix of 0 keeps the map),
+// and a gain on the map's density (sparse rules still give a full sward where tufts stand).
+uniform vec3 blade_colour : source_color = vec3(0.6, 0.42, 0.16);
+uniform float blade_colour_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float density_gain = 1.0;
+// A gain on every ring's blade width (coarser blades for bunch grass).
+uniform float width_gain = 1.0;
 // Small flowers in the turf: the share of blades that bloom, and their colours.
 uniform float flower_share = 0.004;
 uniform vec3 flower_white : source_color = vec3(0.95, 0.95, 0.9);
@@ -47,10 +54,31 @@ uniform float lean = 0.5;
 // Wind sway at the tip, metres (0 for still turf), and its speed.
 uniform float wind_m = 0.0;
 uniform float wind_speed = 1.3;
+// Bunch grass (dry country): blades gather in tufts about `clump_m` across, covering `clump_cover`
+// of the ground, with the tallest blades at a tuft's heart. A `clump_m` of 0 keeps an even turf.
+uniform float clump_m = 0.0;
+uniform float clump_cover = 0.5;
 
 varying float along;
 varying vec3 tint;
 varying float flower;
+
+// A number in [0, 1) for a grid cell.
+float clump_hash(vec2 cell) {
+	vec3 p3 = fract(vec3(cell.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+// How much of a tuft a root at `xz` is in: 0 between tufts, 1 at a tuft's heart.
+float clump_share(vec2 xz) {
+	vec2 p = xz / clump_m;
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float n = mix(mix(clump_hash(i), clump_hash(i + vec2(1.0, 0.0)), f.x), mix(clump_hash(i + vec2(0.0, 1.0)), clump_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+	return smoothstep(1.0 - clump_cover, 1.0 - clump_cover * 0.5, n);
+}
 
 void vertex() {
 	along = clamp(VERTEX.y, 0.0, 1.0);
@@ -70,7 +98,12 @@ void vertex() {
 		field = textureLod(field_map, map_uv, 0.0);
 	}
 	float inside = step(0.0, map_uv.x) * step(map_uv.x, 1.0) * step(0.0, map_uv.y) * step(map_uv.y, 1.0);
-	float tall = ground.g * max_height_m * UV2.x * step(COLOR.r, field.a) * inside * fade;
+	float tall = ground.g * max_height_m * UV2.x * step(COLOR.r, field.a * density_gain) * inside * fade;
+	// Bunch grass: drop blades between tufts and dome each tuft (only where blades still stand).
+	if (clump_m > 0.0 && tall > 0.0) {
+		float tuft = clump_share(root.xz);
+		tall *= step(0.001, tuft) * mix(0.35, 1.0, tuft);
+	}
 	// A dropped or faded blade collapses onto its root: no area, and none of the shaping below.
 	flower = 0.0;
 	if (tall <= 0.0) {
@@ -80,7 +113,7 @@ void vertex() {
 		float pixel_m = dist / (0.5 * VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1]);
 		// 0 a plain blade, 1 a white flower, 2 a yellow one (the lower half of the draw).
 		flower = step(UV2.y, flower_share) + step(UV2.y, flower_share * 0.5);
-		float widen = max(1.0, min_width_px * pixel_m / blade_width_m) * mix(1.0, flower_widen, step(0.5, flower));
+		float widen = max(width_gain, min_width_px * pixel_m / blade_width_m) * mix(1.0, flower_widen, step(0.5, flower));
 		vec3 shape = VERTEX - vec3(root_local.x, VERTEX.y, root_local.z);
 		float sway = wind_m * along * along * sin(TIME * wind_speed + root.x * 0.3 + root.z * 0.2);
 		vec2 tilt = (COLOR.gb * 2.0 - 1.0) * lean * along * tall;
@@ -88,7 +121,7 @@ void vertex() {
 	}
 	VERTEX.y += root.y - MODEL_MATRIX[3].y;
 	NORMAL = vec3(0.0, 1.0, 0.0);
-	tint = field.rgb * blade_gain;
+	tint = mix(field.rgb * blade_gain, blade_colour, blade_colour_mix);
 }
 
 void fragment() {

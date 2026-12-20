@@ -1,8 +1,10 @@
 //! Manifest parts for lighting and the ground: sky, fog, terrain and grass maps.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
-use super::{Foliage, Ground, MaterialClass, PostLook, Water};
+use super::{Foliage, Ground, MaterialClass, Param, PostLook, Water};
 
 /// Lighting and look (STBG-FR-18). Time of day is dynamic (STBG-3 item 1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -116,4 +118,29 @@ pub struct Grass {
     pub height_map: String,
     /// Tint.
     pub color_map: String,
+    /// Optional blade look: grass shader settings by name (numbers, or RGB triples), such as
+    /// `blade_colour` and `clump_m` for dry bunch grass. Left out, the runtime's turf look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<BTreeMap<String, Param>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grass_takes_an_optional_blade_look() {
+        let plain: Grass = serde_json::from_str(
+            r#"{"density_map":"d.png","height_map":"h.png","color_map":"c.png"}"#,
+        )
+        .unwrap();
+        assert_eq!(plain.look, None);
+        let dry: Grass = serde_json::from_str(
+            r#"{"density_map":"d.png","height_map":"h.png","color_map":"c.png","look":{"clump_m":0.6,"blade_colour":[0.78,0.6,0.3]}}"#,
+        )
+        .unwrap();
+        let look = dry.look.unwrap();
+        assert_eq!(look["clump_m"], Param::Number(0.6));
+        assert_eq!(look["blade_colour"], Param::Color(vec![0.78, 0.6, 0.3]));
+    }
 }

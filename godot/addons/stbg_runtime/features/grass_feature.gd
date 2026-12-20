@@ -13,6 +13,8 @@ const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 ## Name of the node holding the field.
 const GRASS_NODE_NAME := "Grass"
 ## Seed of each ring's blade layout (any fixed numbers; distinct so the rings do not line up).
+## The grass block's optional look: grass shader uniforms set on every ring.
+const KEY_LOOK := "look"
 const RING_SEEDS := {GrassField.RING_NEAR: 11, GrassField.RING_MID: 23, GrassField.RING_FAR: 37}
 
 
@@ -35,7 +37,7 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 	var origin: Vector3 = world_origin.to_local([terrain["origin"][0], world_origin.origin[1], terrain["origin"][1]])
 	var node := GrassFieldNode.new()
 	node.name = GRASS_NODE_NAME
-	var tiers := _add_rings(node, maps, terrain, origin)
+	var tiers := _add_rings(node, maps, terrain, origin, vegetation["grass"].get(KEY_LOOK, {}))
 	root.add_child(node)
 	var total := 0
 	for count: int in tiers.values():
@@ -44,8 +46,9 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, world_origin
 
 
 ## Builds each ring's chunks under `node` (a grass field node); returns ring name to the blades
-## one square of the ring holds. A map with no grass at all gives no rings.
-static func _add_rings(node: Node3D, maps: Dictionary, terrain: Dictionary, origin: Vector3) -> Dictionary:
+## one square of the ring holds, with the grass block's `look` (shader uniforms) on every ring.
+## A map with no grass at all gives no rings.
+static func _add_rings(node: Node3D, maps: Dictionary, terrain: Dictionary, origin: Vector3, look: Dictionary) -> Dictionary:
 	var counts := {}
 	if not GrassField.has_grass(EngineAdapter.image_bytes(maps["density"])):
 		return counts
@@ -61,6 +64,7 @@ static func _add_rings(node: Node3D, maps: Dictionary, terrain: Dictionary, orig
 		var blade_width: float = ring[GrassField.KEY_WIDTH_M]
 		var mesh := GrassAdapter.make_field_mesh(GrassField.layout(ring, RING_SEEDS[name]), blade_width)
 		var material := GrassAdapter.make_field_material(textures, origin, terrain["cell_size_m"], cells, GrassField.MAX_HEIGHT_M, blade_width, Vector2(ring[GrassField.KEY_FADE_BEGIN_M], ring[GrassField.KEY_FADE_END_M]), Vector2(ring.get(GrassField.KEY_FADE_IN_BEGIN_M, 0.0), ring.get(GrassField.KEY_FADE_IN_END_M, 0.0)))
+		GrassAdapter.set_look(material, look)
 		# One node per chunk, all drawing the ring's one mesh: each is culled by its own bounds.
 		var chunks: Array[Node3D] = []
 		var grid: int = ring[GrassField.KEY_GRID]

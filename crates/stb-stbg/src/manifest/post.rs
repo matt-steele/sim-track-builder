@@ -275,6 +275,30 @@ pub struct Ground {
     /// How strongly rock strata tint slopes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strata_strength: Option<f64>,
+    /// Strength of the fine ground grain (turf, gravel), 0 to 1; 0 leaves it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_strength: Option<f64>,
+    /// Linear RGB the grained ground's hue is pulled to, at its own brightness.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_hue: Option<[f64; 3]>,
+    /// How far the hue is pulled, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_hue_mix: Option<f64>,
+    /// Brightness of grained ground against the plain ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_value: Option<f64>,
+    /// Finest grain cell, metres (the grain also shows at 4 and 16 times this).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_cell_m: Option<f64>,
+    /// Contrast of the grain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_contrast: Option<f64>,
+    /// Patch mottling cell, metres (also shown at 4 times this).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch_m: Option<f64>,
+    /// Contrast of the patch mottling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch_contrast: Option<f64>,
     /// Material classes (such as `terrain`) the runtime draws with the ground shader, so the tint,
     /// shore sand band and horizon fade reach them; the package gives only `tile_m` materials the shader.
     #[serde(default, skip_serializing_if = "Option::is_none")]

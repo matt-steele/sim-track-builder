@@ -117,6 +117,7 @@ fn named_files_and_referenced_paths_cover_every_part() {
         density_map: "maps/gd.png".into(),
         height_map: "maps/gh.png".into(),
         color_map: "maps/gc.png".into(),
+        look: None,
     };
     manifest.vegetation = Some(Vegetation { grass: Some(grass) });
     let named = named_files(&manifest);

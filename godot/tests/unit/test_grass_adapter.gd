@@ -59,3 +59,10 @@ func test_make_chunk_bounds_span_the_terrain() -> void:
 	check(node.custom_aabb.position.y == -3.0 and node.custom_aabb.size.y > 15.0 and node.custom_aabb.size.x == 4.0, "bounds %s" % [node.custom_aabb])
 	check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadows")
 	node.free()
+
+
+func test_set_look_sets_numbers_and_colours() -> void:
+	var material := Adapter.make_field_material({}, Vector3.ZERO, 1.0, Vector2(4, 4), 0.11, 0.003, Vector2(6.0, 10.0))
+	check(Adapter.set_look(material, {"clump_cover": 0.4, "blade_gain": [1.4, 1.1, 0.5]}) == 2, "two entries")
+	check(is_equal_approx(material.get_shader_parameter("clump_cover"), 0.4), "number")
+	check(material.get_shader_parameter("blade_gain") == Vector3(1.4, 1.1, 0.5), "list of three as a vector")
