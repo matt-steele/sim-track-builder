@@ -19,6 +19,8 @@ const PARAM_TINT := "tint"
 const PARAM_DETAIL_SCALE := "detail_scale"
 const PARAM_DETAIL_MAGIC := "detail_magic"
 const PARAM_DETAIL_NORMAL_SCALE := "detail_normal_scale"
+## Manifest param for the brightest colour a detail-shader surface may show.
+const PARAM_ALBEDO_CEILING := "albedo_ceiling"
 ## The detail shader, and the roughness used when a material gives none.
 const DETAIL_SHADER_PATH := "res://addons/stbg_runtime/adapter/detail.gdshader"
 const DETAIL_DEFAULT_ROUGHNESS := 0.9
@@ -126,6 +128,9 @@ static func make_detail_material(maps: Dictionary, params: Dictionary) -> Shader
 	material.set_shader_parameter("detail_magic", float(params.get(PARAM_DETAIL_MAGIC, 1.0)))
 	material.set_shader_parameter("detail_normal_scale", float(params.get(PARAM_DETAIL_NORMAL_SCALE, 1.0)))
 	material.set_shader_parameter("roughness_value", float(params.get(PARAM_ROUGHNESS, DETAIL_DEFAULT_ROUGHNESS)))
+	# A manifest may override the shader's default ceiling.
+	if params.has(PARAM_ALBEDO_CEILING):
+		material.set_shader_parameter("albedo_ceiling", float(params[PARAM_ALBEDO_CEILING]))
 	return material
 
 
