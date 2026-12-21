@@ -2,6 +2,7 @@
 //! procedural road and grass textures the first export ships with.
 
 mod barrier;
+mod cutout;
 mod dds;
 mod ground_material;
 mod ground_variation;
@@ -14,6 +15,7 @@ mod procedural;
 mod trees;
 
 pub use barrier::{armco, concrete, fence, tyres};
+pub use cutout::{cutout_mips, encode_dds_cutout};
 pub use dds::{DdsError, DdsFormat, dds_file_size, decode_dds, encode_dds, encode_dds_as};
 pub use ground_material::{GroundLook, GroundMaterial, hex_of, parse_hex};
 pub use ground_variation::{drift, flatten};
