@@ -30,8 +30,6 @@ const SHEET_V: f64 = 0.25;
 const RUBBER_V: f64 = 0.75;
 /// Metres of wall per texture repeat.
 const TILE_M: f64 = crate::wall::TYRE_TILE_M;
-/// Most vertices a metre of tyre wall may cost: AC draws it all, and a long run must stay light.
-pub(super) const MAX_VERTICES_PER_M: usize = 800;
 /// Most tyres a stack may have.
 const MAX_STACK: usize = 6;
 

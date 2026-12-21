@@ -3,6 +3,9 @@ use super::super::frame::frames;
 use super::*;
 use crate::wall::WallSection;
 
+/// Most vertices a metre of tyre wall may cost: AC draws it all, so a long run must stay light.
+const MAX_VERTICES_PER_M: usize = 800;
+
 /// Frames of a level wall `length` m long and `width` m across.
 fn level(length: i32, width: f64) -> Vec<Frame> {
     let sections: Vec<WallSection> = (0..=length)
