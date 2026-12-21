@@ -188,13 +188,13 @@ fn a_layered_barrier_is_drawn_as_rails_crash_blocks_and_standoffs() {
         ["wall_armco", "wall_standoff", "wall_crash", "wall_crashad"]
     );
     // Rails, then crash and standoffs of two layers: five collision parts, and the
-    // rails and the two standoff parts drawn as detail.
+    // rails, the crash slab and the two standoff parts drawn as detail.
     let detail = parts
         .nodes
         .iter()
         .filter(|n| n.name.starts_with(DETAIL_KEY))
         .count();
-    assert_eq!((parts.nodes.len(), detail), (8, 3));
+    assert_eq!((parts.nodes.len(), detail), (9, 4));
     assert!(parts.materials[1].alpha_tested && !parts.materials[2].alpha_tested);
     assert_eq!(parts.textures.len(), 4);
 }

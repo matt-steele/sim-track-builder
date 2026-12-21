@@ -1,5 +1,6 @@
-//! The diffusion layers' red standoffs: separate blocks along the wall with a gap
-//! between each, standing the wall's full height.
+//! The diffusion layers: the red standoffs, separate blocks along the wall with a gap
+//! between each, and the grey crash layer, one unbroken slab. Both stand the wall's
+//! full height.
 
 use super::builder::Piece;
 use super::frame::{Frame, frame_at, length_m};
@@ -19,6 +20,30 @@ const SIDE_V: f64 = 0.25;
 /// The texture position of every point of a block: plain red.
 fn red_uv(_along_m: f64, _point: (f64, f64)) -> (f64, f64) {
     (RED_U, SIDE_V)
+}
+
+/// Metres of wall per texture repeat of the crash layer.
+const CRASH_TILE_M: f64 = crate::wall::CRASH_TILE_M;
+
+/// The texture position of a crash slab: along the wall, in the middle of the side band.
+fn crash_uv(along_m: f64, _point: (f64, f64)) -> (f64, f64) {
+    (along_m / CRASH_TILE_M, SIDE_V)
+}
+
+/// The crash layer: one slab over each pair of sections, so it follows the wall's curve.
+pub(super) fn slab(frames: &[Frame]) -> Vec<Piece> {
+    frames
+        .windows(2)
+        .map(|pair| {
+            solid(
+                &pair[0],
+                &pair[1],
+                (0.0, pair[0].width_m),
+                (0.0, f64::INFINITY),
+                &crash_uv,
+            )
+        })
+        .collect()
 }
 
 /// One standoff block per pitch along `frames`, the last cut short to the wall's end.

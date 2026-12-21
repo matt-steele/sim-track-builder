@@ -13,14 +13,19 @@ fn straight(length: usize, width: f64) -> Vec<WallSection> {
 }
 
 #[test]
-fn only_the_barrier_tyres_and_standoffs_have_detail() {
+fn only_the_barrier_tyres_standoffs_and_crash_have_detail() {
     let with: Vec<WallLook> = WallLook::ALL
         .into_iter()
         .filter(|l| has_detail(*l))
         .collect();
     assert_eq!(
         with,
-        [WallLook::TyreWall, WallLook::Armco, WallLook::Standoff]
+        [
+            WallLook::TyreWall,
+            WallLook::Armco,
+            WallLook::Standoff,
+            WallLook::Crash
+        ]
     );
 }
 

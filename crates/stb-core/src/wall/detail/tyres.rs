@@ -87,12 +87,25 @@ fn bolts(frames: &[Frame]) -> Vec<Piece> {
     pieces
 }
 
+/// How much of a tyre stack shows, so how much is drawn.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Exposure {
+    /// Only the top tyre and its top: the sheet and the neighbours hide the rest.
+    Top,
+    /// Every tyre all round: a row's end, where the sides show.
+    Full,
+    /// Every tyre on the side facing this level unit vector: the wall's back row,
+    /// seen from behind the wall.
+    Facing(Vec3),
+}
+
 /// A stack of `count` tyres standing at `base`, each `tyre_m` tall. Only what shows is
-/// drawn: the sheet hides the sides and the neighbours hide each other, so a stack is
-/// its top tyre and its top; a `full` one (at a row's end, where it shows) is every tyre.
-fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) -> Piece {
+/// drawn, as `exposure` says: the sheet hides the sides and the neighbours hide each
+/// other, so most stacks are their top tyre and its top.
+fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, exposure: Exposure) -> Piece {
     let mut piece = Piece::default();
     let radius = TYRE_DIAMETER_M / 2.0;
+    let full = exposure != Exposure::Top;
     // Step 1: rings up the drawn tyres: the first tyre's foot, then each one's full
     // middle and narrow top (one tyre's top is the next one's foot, so it is kept once).
     let first = if full { 0 } else { count - 1 };
@@ -118,6 +131,12 @@ fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) ->
         for side in 0..STACK_SIDES {
             let mid = (side as f64 + 0.5) / STACK_SIDES as f64 * std::f64::consts::TAU;
             let normal = Vec3::new(mid.cos(), 0.0, mid.sin());
+            // A facing stack draws only the sides that look the way it faces.
+            if let Exposure::Facing(toward) = exposure {
+                if normal.dot(toward) <= 0.0 {
+                    continue;
+                }
+            }
             piece.quad(
                 [
                     point(pair[0], side),
@@ -165,9 +184,16 @@ pub(super) fn pieces(frames: &[Frame], height_m: f64, ground: &dyn Fn(Vec3) -> f
             let (frame, _) = frame_at(frames, s);
             let spot = frame.at(out, 0.0);
             let base = Vec3::new(spot.x, ground(spot), spot.z);
-            // Only a row's two end stacks show their sides.
+            // A row's two end stacks show their sides, and the back row its back.
             let end = k == 0 || s + 1.5 * TYRE_DIAMETER_M > total;
-            pieces.push(stack(base, (count, height_m / count as f64), s, end));
+            let exposure = if end {
+                Exposure::Full
+            } else if row + 1 == rows {
+                Exposure::Facing(frame.across)
+            } else {
+                Exposure::Top
+            };
+            pieces.push(stack(base, (count, height_m / count as f64), s, exposure));
         }
     }
     pieces
