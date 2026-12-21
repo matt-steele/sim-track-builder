@@ -51,6 +51,7 @@ from stb_plus.scatter.region import (
     choose_pack,
     load_regions,
     region_from,
+    track_biome,
     track_tags,
 )
 from stb_plus.scatter.rules import RuleError, ScatterRule, ScatterSettings, settings_from
@@ -143,6 +144,7 @@ __all__ = [
     "scene_mesh",
     "settings_from",
     "stbp_bytes",
+    "track_biome",
     "track_tags",
     "view_axes",
     "write_obj",

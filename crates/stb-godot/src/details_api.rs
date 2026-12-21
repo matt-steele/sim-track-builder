@@ -55,6 +55,34 @@ impl TrackSession {
         outcome(self.session.set_boundary_wall(on))
     }
 
+    /// The biome names a track can pick, after Auto.
+    #[func]
+    fn biomes(&self) -> PackedStringArray {
+        self.session
+            .biomes()
+            .into_iter()
+            .map(GString::from)
+            .collect()
+    }
+
+    /// The saved biome; empty is Auto.
+    #[func]
+    fn biome(&self) -> GString {
+        GString::from(&self.session.biome())
+    }
+
+    /// Picks the biome (empty for Auto). Returns an empty string, or the reason it was refused.
+    #[func]
+    fn set_biome(&mut self, name: GString) -> GString {
+        outcome(self.session.set_biome(&name.to_string()))
+    }
+
+    /// The line under the biome picker: what Auto does, or the notice for an unlisted saved biome.
+    #[func]
+    fn biome_note(&self) -> GString {
+        GString::from(&self.session.biome_note())
+    }
+
     /// The performance preset names, lightest first.
     #[func]
     fn performance_presets(&self) -> PackedStringArray {

@@ -142,3 +142,18 @@ fn the_budget_summary_follows_the_preset_and_the_overrides() {
     s.set_track_detail("maxDrawCalls", "").unwrap();
     assert!(!s.performance_budget_summary().contains("all taken"));
 }
+
+#[test]
+fn the_biome_is_auto_until_picked_and_undoes() {
+    let mut s = stadium();
+    assert_eq!(s.biomes(), ["arid", "temperate"]);
+    assert_eq!(s.biome(), "");
+    assert_eq!(s.biome_note(), stb_core::biome::AUTO_HINT);
+    s.set_biome("arid").unwrap();
+    assert_eq!(s.biome(), "arid");
+    assert!(s.undo());
+    assert_eq!(s.biome(), "");
+    // A name that is not a biome is refused and changes nothing.
+    assert!(s.set_biome("forest").is_err());
+    assert_eq!(s.biome(), "");
+}

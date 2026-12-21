@@ -25,12 +25,12 @@ from stb_plus.build import (
     without_stages,
 )
 from stb_plus.build import choices as choices_module
-from stb_plus.build.choices import preset_for
+from stb_plus.build.choices import preset_for, saved_region
 from stb_plus.cli_choices import add_choice_arguments, choice_arguments, choices_from
 from stb_plus.core import load_package
 from stb_plus.core.source import FolderSource
 from stb_plus.presets import PresetError, load_presets
-from stb_plus.scatter import Region, Regions, choose_pack, load_regions, track_tags
+from stb_plus.scatter import Region, Regions, choose_pack, load_regions, track_biome, track_tags
 from stb_plus.terrain import TerrainOptions, TerrainSources
 from test_build_kn5_export import _document
 
@@ -81,6 +81,33 @@ def test_a_document_without_details_gains_the_chosen_region_tag():
     chosen = chosen_document(bare, BuildChoices(region="arid"))
     assert track_tags(chosen) == ("arid",)
     assert bare == {"meta": {}}
+
+
+def _with_biome(document, biome):
+    chosen = _cholla()
+    chosen["meta"].setdefault("details", {})["biome"] = biome
+    return chosen
+
+
+def test_the_saved_biome_overrides_the_tags_when_the_choice_is_auto():
+    # Cholla is tagged desert; a saved Temperate biome wins over the tag.
+    regions = load_regions()
+    document = _with_biome(_cholla(), "Temperate")
+    assert track_biome(document) == "temperate"
+    chosen = chosen_document(document, BuildChoices())
+    assert choose_pack(regions, track_tags(chosen)).folder.name == "tier2_scatter_temperate"
+    # An explicit choice still beats the saved biome.
+    arid = chosen_document(document, BuildChoices(region="arid"))
+    assert choose_pack(regions, track_tags(arid)).folder.name == "tier2_scatter_desert"
+
+
+def test_no_saved_biome_or_an_unlisted_one_leaves_the_document_alone():
+    assert track_biome({}) == ""
+    assert saved_region(_cholla()) == AUTO
+    for biome in ("", "forest", 3):
+        document = _with_biome(_cholla(), biome)
+        assert saved_region(document) == AUTO
+        assert chosen_document(document, BuildChoices()) is document
 
 
 def test_unknown_choices_are_refused():
