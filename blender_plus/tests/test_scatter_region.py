@@ -22,10 +22,15 @@ from stb_plus.scatter import (
 BARE, SHRUB, GRASS, TREES, CROPS = 60, 20, 30, 10, 40
 
 
-def test_the_registry_lists_a_desert_and_a_temperate_pack_with_temperate_the_default():
+def test_the_registry_lists_four_packs_with_temperate_the_default():
     regions = load_regions()
     names = [(folder.name, region.name) for folder, region in regions.packs]
-    assert names == [("tier2_scatter_desert", "arid"), ("tier2_scatter_temperate", "temperate")]
+    assert names == [
+        ("tier2_scatter_desert", "arid"),
+        ("tier2_scatter_forest", "forest"),
+        ("tier2_scatter_tropical", "tropical"),
+        ("tier2_scatter_temperate", "temperate"),
+    ]
     assert regions.default.name == "tier2_scatter_temperate"
     assert 0 < regions.min_share <= 1
 

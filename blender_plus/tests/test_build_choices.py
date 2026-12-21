@@ -50,7 +50,7 @@ def _package(tmp_path):
 
 def test_choice_lists_come_from_the_registries():
     lists = choice_lists()
-    assert lists.regions == ("arid", "temperate")
+    assert lists.regions == ("arid", "forest", "tropical", "temperate")
     assert lists.presets == ("low", "medium", "high")
     assert lists.default_preset == load_presets().get().name
     assert [stage for stage, _ in lists.stages] == list(STAGES)
@@ -104,7 +104,7 @@ def test_the_saved_biome_overrides_the_tags_when_the_choice_is_auto():
 def test_no_saved_biome_or_an_unlisted_one_leaves_the_document_alone():
     assert track_biome({}) == ""
     assert saved_region(_cholla()) == AUTO
-    for biome in ("", "forest", 3):
+    for biome in ("", "arctic", 3):
         document = _with_biome(_cholla(), biome)
         assert saved_region(document) == AUTO
         assert chosen_document(document, BuildChoices()) is document

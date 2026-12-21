@@ -210,7 +210,8 @@ def _ground(
 ) -> _Ground:
     """The terrain, the scatter drawn on its grid, and the road grid (STBG-10)."""
     ids = [surface["id"] for surface in table]
-    terrain = terrain_parts(parts.geometry, ids, parse_look(document))
+    lawn = extras.scatter.pack.biome_look.lawn if extras.scatter is not None else None
+    terrain = terrain_parts(parts.geometry, ids, parse_look(document, lawn))
     grid = terrain.grid if terrain is not None else None
     scattered = ScatterParts()
     if extras.scatter is not None:
@@ -308,3 +309,10 @@ def _apply_biome_look(lighting: dict[str, Any], biome: Any, document: Mapping[st
         lighting["post"] = post
     # why: the pack's fog beats the haze-derived default but not the track's own `look.fog`.
     lighting["fog"] = {**lighting["fog"], **biome.fog_entry(), **look.get("fog", {})}
+    # why: the pack styles the track's own water, and gives every tree the biome's leaf look.
+    water = biome.water_entry(lighting.get("water"))
+    if water:
+        lighting["water"] = water
+    foliage = biome.foliage_entry(look.get("foliage"))
+    if foliage:
+        lighting["foliage"] = foliage

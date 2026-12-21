@@ -10,10 +10,13 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from stb_plus.core import MANIFEST, StylePack, load_pack
+from stb_plus.core.packs import EXTENDS_KEY
+from stb_plus.scatter.biome_look import KEY as BIOME_KEY
 from stb_plus.scatter.biome_look import BiomeLook, biome_look_from
 from stb_plus.scatter.decal_rules import DecalSettings, decals_from
 from stb_plus.scatter.looks import ScatterLook, looks_from
@@ -21,6 +24,7 @@ from stb_plus.scatter.models import read_obj
 from stb_plus.scatter.region import REGION_KEY, region_from
 from stb_plus.scatter.rules import (
     MODEL_SHAPE,
+    SECTION,
     RuleError,
     ScatterRule,
     ScatterSettings,
@@ -66,8 +70,10 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     Raises ValueError when the pack may not ship, and RuleError (a ValueError) when
     its rules or looks are bad or name a texture or model the pack does not have.
     """
-    style = load_pack(folder)
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    if EXTENDS_KEY in manifest:
+        return _extended(folder, manifest)
+    style = load_pack(folder)
     settings, looks = settings_from(manifest), looks_from(manifest)
     decals = decals_from(manifest)
     wanted = {r.texture for r in settings.rules} | {k.normal for k in looks.values() if k.normal}
@@ -85,6 +91,30 @@ def load_scatter_pack(folder: Path = DEFAULT_PACK) -> ScatterPack:
     pack = ScatterPack(style, settings, looks, trees, decals, biome_look_from(manifest))
     rules = tuple(_with_radii(rule, pack.shapes(rule)) for rule in settings.rules)
     return replace(pack, settings=replace(settings, rules=rules))
+
+
+def _extended(folder: Path, manifest: dict[str, Any]) -> ScatterPack:
+    """A look-only pack: the pack it `extends` (a sibling folder), with this pack's look.
+
+    The assets, rules, models and licence stay the base pack's; the biome look and the
+    region's tree choice are this pack's own. Raises RuleError when the base is missing,
+    is itself a look-only pack, or the manifest holds anything but a look and a region.
+    """
+    # Step 1: the base pack, which must hold the assets itself.
+    name = manifest[EXTENDS_KEY]
+    base_folder = folder.parent / str(name)
+    if not (base_folder / MANIFEST).is_file():
+        raise RuleError(f"{folder.name} extends {name!r}, which is not a pack here")
+    base_manifest = json.loads((base_folder / MANIFEST).read_text(encoding="utf-8"))
+    if EXTENDS_KEY in base_manifest:
+        raise RuleError(f"{folder.name} extends {name!r}, which is itself a look-only pack")
+    extra = sorted(set(manifest.get(SECTION, {})) - {BIOME_KEY})
+    if extra:
+        raise RuleError(f"a look-only pack may only set {BIOME_KEY}, got {extra}")
+    # Step 2: the base pack with this pack's look and tree choice.
+    base = load_scatter_pack(base_folder)
+    trees = REGION_KEY in manifest and region_from(manifest).replaces_trees
+    return replace(base, replaces_trees=trees, biome_look=biome_look_from(manifest))
 
 
 def _with_radii(rule: ScatterRule, shapes: list[Shape]) -> ScatterRule:

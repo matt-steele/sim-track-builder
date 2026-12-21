@@ -60,12 +60,17 @@ def _tint(value: Any) -> tuple[float, float, float]:
     return (red, green, blue)
 
 
-def parse_look(document: Mapping[str, Any]) -> GroundLook:
+def parse_look(
+    document: Mapping[str, Any], defaults: Mapping[str, Any] | None = None
+) -> GroundLook:
     """The document's `groundLook` block as a `GroundLook`; missing keys keep the defaults.
+
+    `defaults` is the biome's block (the scatter pack's `lawn`): the document's own keys win
+    over it, key by key.
 
     Raises ValueError for an amount below 0 or a scale that is not above 0.
     """
-    block = document.get(LOOK_KEY) or {}
+    block = {**dict(defaults or {}), **(document.get(LOOK_KEY) or {})}
     look = GroundLook(
         seed=int(block.get("seed", 1)),
         patch_m=float(block.get("patchM", 40.0)),

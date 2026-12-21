@@ -92,3 +92,15 @@ def test_build_texture_draws_chain_link_mips_afresh_and_needs_bc3():
     assert levels[-1][:, :, 3].max() == 0
     with pytest.raises(ValueError, match="BC3"):
         build_texture(encode(photo, [0] * 16), TextureRecipe("BC1", paint=paint))
+
+
+def test_a_look_only_pack_needs_a_base_here_and_no_assets_of_its_own(tmp_path):
+    folder = tmp_path / "look"
+    folder.mkdir()
+    (folder / "pack.json").write_text(json.dumps({"extends": "base"}))
+    assert "which is not a pack here" in pack_problems(folder)[0]
+    (tmp_path / "base").mkdir()
+    (tmp_path / "base" / "pack.json").write_text("{}")
+    assert pack_problems(folder) == []
+    (folder / "extra.dds").write_bytes(b"x")
+    assert "not allowed in a look-only pack" in pack_problems(folder)[0]

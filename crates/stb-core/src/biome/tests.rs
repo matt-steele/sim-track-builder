@@ -23,19 +23,19 @@ fn a_biome_is_found_by_name_in_any_case() {
 #[test]
 fn anything_else_is_not_a_biome() {
     assert_eq!(parse_biome(""), None);
-    assert_eq!(parse_biome("forest"), None);
+    assert_eq!(parse_biome("arctic"), None);
 }
 
 #[test]
 fn only_a_named_unknown_biome_is_unsupported() {
     assert!(!is_unsupported(AUTO_BIOME));
     assert!(!is_unsupported("arid"));
-    assert!(is_unsupported("forest"));
+    assert!(is_unsupported("arctic"));
 }
 
 #[test]
 fn the_notice_names_the_saved_biome() {
-    assert!(unsupported_notice("tropical").contains("tropical"));
+    assert!(unsupported_notice("arctic").contains("arctic"));
 }
 
 #[test]

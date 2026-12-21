@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -107,3 +109,59 @@ def test_the_temperate_pack_sets_the_ground_shader_classes_and_grade() -> None:
     assert "grass" in look.ground["shader_classes"]
     assert look.post["tonemap"] == "agx"
     assert look.post["saturation"] > 1.0
+
+
+def test_lawn_water_and_foliage_parts_are_read_and_merged() -> None:
+    """The three extra parts load, and each entry puts the track's own keys over the pack's."""
+    look = biome_look_from(
+        _manifest(
+            {
+                "lawn": {"seed": 13},
+                "water": {"depth_fade_m": 7},
+                "foliage": {"albedo_tint": [2, 2.6, 1.2]},
+            }
+        )
+    )
+    assert look.lawn_entry({"seed": 5}) == {"seed": 5}
+    assert look.lawn_entry() == {"seed": 13.0}
+    assert look.water_entry({"level_m": -4}) == {"depth_fade_m": 7.0, "level_m": -4}
+    assert look.water_entry(None) == {}
+    assert look.foliage_entry({"translucency": 0.5}) == {
+        "albedo_tint": [2.0, 2.6, 1.2],
+        "translucency": 0.5,
+    }
+    assert look.foliage_entry() == {"albedo_tint": [2.0, 2.6, 1.2]}
+
+
+def test_the_forest_and_tropical_packs_share_temperate_assets_with_their_own_look() -> None:
+    """A look-only pack is the temperate pack's assets with its own approved look."""
+    packs = Path(__file__).parents[1] / "assets/packs"
+    temperate = load_scatter_pack(packs / "tier2_scatter_temperate")
+    forest = load_scatter_pack(packs / "tier2_scatter_forest")
+    tropical = load_scatter_pack(packs / "tier2_scatter_tropical")
+    assert forest.style is temperate.style or forest.style.name == temperate.style.name
+    assert forest.settings.rules == temperate.settings.rules
+    assert forest.biome_look.post["ssao_intensity"] == 0.0
+    assert tropical.biome_look.post["saturation"] == 1.3
+    assert tropical.biome_look.foliage["albedo_tint"] == (2.0, 2.6, 1.2)
+    assert "level_m" not in tropical.biome_look.water
+
+
+def test_a_look_only_pack_must_extend_a_real_pack_and_only_set_a_look(tmp_path: Path) -> None:
+    """A missing base, a chained look-only pack and extra rules are refused."""
+    packs = Path(__file__).parents[1] / "assets/packs"
+
+    def pack(name: str, manifest: dict[str, object]) -> Path:
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / "pack.json").write_text(json.dumps(manifest))
+        return folder
+
+    with pytest.raises(RuleError, match="not a pack"):
+        load_scatter_pack(pack("a", {"extends": "nowhere"}))
+    shutil.copytree(packs / "tier2_scatter_temperate", tmp_path / "base")
+    look_only = pack("b", {"extends": "base"})
+    with pytest.raises(RuleError, match="itself a look-only"):
+        load_scatter_pack(pack("c", {"extends": look_only.name}))
+    with pytest.raises(RuleError, match="may only set"):
+        load_scatter_pack(pack("d", {"extends": "base", "scatter": {"rules": []}}))

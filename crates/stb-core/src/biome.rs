@@ -6,14 +6,14 @@
 //!
 //! The choice is saved with the track as a track detail. Auto is saved as nothing, so
 //! tracks made before the choice existed are unchanged. A save that names a biome this
-//! build has no pack for (for example Forest) still opens: the name is kept as it is, the
+//! build has no pack for (for example Arctic) still opens: the name is kept as it is, the
 //! export treats it as Auto, and the UI shows a notice.
 
 /// Save name of the biome in the track details.
 pub const BIOME_KEY: &str = "biome";
 
 /// The biomes a track can pick, in the order the picker lists them.
-pub const BIOME_NAMES: [&str; 2] = ["arid", "temperate"];
+pub const BIOME_NAMES: [&str; 4] = ["arid", "temperate", "forest", "tropical"];
 
 /// The text that stands for "pick it from the tags and land cover"; also what is saved.
 pub const AUTO_BIOME: &str = "";

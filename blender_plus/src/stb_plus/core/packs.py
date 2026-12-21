@@ -26,6 +26,8 @@ from stb_plus.core.png import read_png
 
 MANIFEST = "pack.json"
 """The manifest file of every pack."""
+EXTENDS_KEY = "extends"
+"""Manifest key of a look-only pack: the sibling pack whose assets and rules it borrows."""
 ALLOWED_LICENCES = ("CC0-1.0",)
 """SPDX ids a pack may carry (NFR-5: CC0 or similarly permissive)."""
 LUMA = np.array([0.2126, 0.7152, 0.0722])
@@ -68,6 +70,8 @@ def pack_problems(folder: Path) -> list[str]:
         manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         return [f"{folder.name}: no readable {MANIFEST} ({error})"]
+    if EXTENDS_KEY in manifest:
+        return _look_only_problems(folder, manifest)
     problems = []
     if manifest.get("licence") not in ALLOWED_LICENCES:
         problems.append(f"{folder.name}: licence {manifest.get('licence')!r} is not allowed")
@@ -87,6 +91,25 @@ def pack_problems(folder: Path) -> list[str]:
     for path in sorted(folder.iterdir()):
         if path.name != MANIFEST and path.name not in listed:
             problems.append(f"{folder.name}: {path.name} is not listed in {MANIFEST}")
+    return problems
+
+
+def _look_only_problems(folder: Path, manifest: dict[str, Any]) -> list[str]:
+    """What is wrong with a look-only pack: it must extend a pack here and hold only its manifest.
+
+    Its assets and licence are the base pack's, which `pack_problems` checks on its own.
+    """
+    # Step 1: the pack it extends must be a sibling folder with a manifest.
+    problems = []
+    base = folder.parent / str(manifest[EXTENDS_KEY])
+    if not (base / MANIFEST).is_file():
+        problems.append(f"{folder.name}: extends {manifest[EXTENDS_KEY]!r}, which is not a pack here")
+    # Step 2: no asset of its own, so nothing ships unlisted.
+    problems.extend(
+        f"{folder.name}: {path.name} is not allowed in a look-only pack"
+        for path in sorted(folder.iterdir())
+        if path.name != MANIFEST
+    )
     return problems
 
 

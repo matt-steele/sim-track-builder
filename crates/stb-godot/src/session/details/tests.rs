@@ -146,7 +146,7 @@ fn the_budget_summary_follows_the_preset_and_the_overrides() {
 #[test]
 fn the_biome_is_auto_until_picked_and_undoes() {
     let mut s = stadium();
-    assert_eq!(s.biomes(), ["arid", "temperate"]);
+    assert_eq!(s.biomes(), ["arid", "temperate", "forest", "tropical"]);
     assert_eq!(s.biome(), "");
     assert_eq!(s.biome_note(), stb_core::biome::AUTO_HINT);
     s.set_biome("arid").unwrap();
@@ -154,6 +154,6 @@ fn the_biome_is_auto_until_picked_and_undoes() {
     assert!(s.undo());
     assert_eq!(s.biome(), "");
     // A name that is not a biome is refused and changes nothing.
-    assert!(s.set_biome("forest").is_err());
+    assert!(s.set_biome("arctic").is_err());
     assert_eq!(s.biome(), "");
 }

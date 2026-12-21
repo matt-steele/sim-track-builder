@@ -65,7 +65,7 @@ impl std::fmt::Display for DetailError {
             Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
             Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
             Self::BadPreset => write!(f, "the preset is low, medium or high"),
-            Self::BadBiome => write!(f, "the biome is auto, arid or temperate"),
+            Self::BadBiome => write!(f, "the biome is auto, arid, temperate, forest or tropical"),
             Self::BadOverride(error) => write!(f, "{error}"),
             Self::BadSwitch => write!(f, "a switch is either {SWITCH_ON} or {SWITCH_OFF}"),
             Self::BadTags => write!(
