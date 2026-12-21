@@ -43,7 +43,7 @@ Validate, ingest open data, build base geometry (headless Blender), edges and fu
 
 ## KN5 writer: a change from the PDF
 
-The PDF assumed the pipeline would reuse "the repository's existing writer". The writer is Rust (`stb-core`, `kn5`, under a proprietary licence, see open question 7) and is not a library this project may link. **Decision: the visual `.kn5` is written by this project's own writer, tested against the fixtures' `.kn5` files** (the format is documented in `claude_log/AC1_FORMAT_NOTES.md` upstream). Physics `.kn5` and `data/` files are copied from the editor's export.
+The PDF assumed the pipeline would reuse "the repository's existing writer". The writer is Rust (`stb-core`, `kn5`, under a proprietary licence, see open question 7) and is not a library this project may link. **Decision: the visual `.kn5` is written by this project's own writer, tested against the fixtures' `.kn5` files** (the format is documented in `claude_log/archive/AC1_FORMAT_NOTES.md` upstream). Physics `.kn5` and `data/` files are copied from the editor's export.
 
 ## First spike
 

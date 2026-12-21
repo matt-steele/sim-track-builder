@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Helpers for naming slices the way people talk about the product. A slice is named
-# "<Feature>: <outcome>", where the feature comes from claude_log/features.txt, so the
+# "<Feature>: <outcome>", where the feature comes from claude_log/archive/features.txt, so the
 # same words appear in the tracker, the slice note, the thread and the PR titles.
 # Sourced by scripts/slice.sh and scripts/tests/test-slice.sh.
 
 # The handoff folder, the feature list in it, and where slice notes and their form live.
-SLICE_LOG_DIR="${SLICE_LOG_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log}"
+SLICE_LOG_DIR="${SLICE_LOG_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log/archive}"
 SLICE_FEATURES_FILE="${SLICE_FEATURES_FILE:-$SLICE_LOG_DIR/features.txt}"
 SLICE_NOTES_SUBDIR=slices
 SLICE_TEMPLATE=TEMPLATE.md

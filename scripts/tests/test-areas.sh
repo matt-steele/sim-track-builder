@@ -27,7 +27,7 @@ assert_fails() {
 }
 
 test_areas_for_paths() {
-  assert_eq "areas core only" "" "$(printf 'crates/stb-core/src/kerb.rs\nclaude_log/DECISIONS.md\nscripts/pr-stack.sh\n' | areas_for_paths)"
+  assert_eq "areas core only" "" "$(printf 'crates/stb-core/src/kerb.rs\nclaude_log/archive/DECISIONS.md\nscripts/pr-stack.sh\n' | areas_for_paths)"
   assert_eq "areas godot project" godot "$(echo godot/ui/main.gd | areas_for_paths)"
   assert_eq "areas godot bridge" godot "$(echo crates/stb-godot/src/kerb_api.rs | areas_for_paths)"
   assert_eq "areas godot runner" godot "$(echo scripts/run-godot-tests.sh | areas_for_paths)"
@@ -47,17 +47,17 @@ test_areas_for_paths() {
 
 test_rust_needed() {
   assert_eq "rust code" true "$(echo crates/stb-core/src/kerb.rs | rust_needed)"
-  assert_eq "rust log notes only" false "$(printf 'claude_log/DECISIONS.md\nclaude_log/slices/kerbs.md\n' | rust_needed)"
+  assert_eq "rust log notes only" false "$(printf 'claude_log/archive/DECISIONS.md\nclaude_log/archive/slices/kerbs.md\n' | rust_needed)"
   assert_eq "rust top-level docs" false "$(printf 'CLAUDE.md\nREADME.md\n' | rust_needed)"
   assert_eq "rust track polish only" false "$(printf 'blender_plus/src/a.py\n.github/workflows/blender-plus.yml\n' | rust_needed)"
   # A script test reads the slice note form, and features.txt is not a note.
-  assert_eq "rust note form" true "$(echo claude_log/slices/TEMPLATE.md | rust_needed)"
+  assert_eq "rust note form" true "$(echo claude_log/archive/slices/TEMPLATE.md | rust_needed)"
   assert_eq "rust embedded presets" true "$(echo blender_plus/presets/presets.json | rust_needed)"
   assert_eq "rust other blender file" false "$(echo blender_plus/src/stb_plus/cli.py | rust_needed)"
-  assert_eq "rust feature list" true "$(echo claude_log/features.txt | rust_needed)"
+  assert_eq "rust feature list" true "$(echo claude_log/archive/features.txt | rust_needed)"
   # A markdown file inside the code still counts, as does one code file among notes.
   assert_eq "rust crate readme" true "$(echo crates/README.md | rust_needed)"
-  assert_eq "rust mixed" true "$(printf 'claude_log/DECISIONS.md\nscripts/pr-stack.sh\n' | rust_needed)"
+  assert_eq "rust mixed" true "$(printf 'claude_log/archive/DECISIONS.md\nscripts/pr-stack.sh\n' | rust_needed)"
 }
 
 test_changed_paths() {

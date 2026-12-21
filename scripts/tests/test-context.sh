@@ -65,6 +65,14 @@ test_context_essentials() {
     "$(context_essentials "$work/PROJECT_CONTEXT.md")"
 }
 
+test_context_requirements() {
+  local file="$work/REQUIREMENTS.md"
+  printf '# Reqs\n- TP-FR-45 Blender only polishes.\n- TRK-1 A layout.\n' >"$file"
+  assert_eq "requirements by id" "- TP-FR-45 Blender only polishes." "$(context_requirements "$file" tp-fr-45)"
+  assert_eq "requirements none" "" "$(context_requirements "$file" nomatch)"
+  assert_eq "requirements missing file" "" "$(context_requirements "$work/absent.md" TRK)"
+}
+
 test_context_status() {
   local file="$work/PROJECT_CONTEXT.md"
   assert_eq "status one word" "- **Walls**: concrete and Armco." "$(context_status "$file" walls)"
@@ -118,7 +126,7 @@ test_context_slice_decisions() {
   assert_eq "choices by name and text" "$(printf 'kerbs-profiles: **2026-12-18: Red and white.** Why: AC look.\nkerbs-profiles: **2026-12-18: Armco later.**\npit-wall: **2026-12-18: Kerb at the exit.**')" "$out"
   assert_eq "choices no match" "" "$(context_slice_decisions "$work" tunnel)"
   assert_eq "choices cut" "pit-wall: **2026 [...]" "$(CONTEXT_CHOICE_CHARS=16 context_slice_decisions "$work" concrete)"
-  assert_eq "choices capped" "[2 more matching choices; grep claude_log/decisions]" "$(CONTEXT_CHOICES_SHOWN=1 context_slice_decisions "$work" kerb | tail -1)"
+  assert_eq "choices capped" "[2 more matching choices; grep claude_log/archive/decisions]" "$(CONTEXT_CHOICES_SHOWN=1 context_slice_decisions "$work" kerb | tail -1)"
   rm -r "$work/decisions"
 }
 

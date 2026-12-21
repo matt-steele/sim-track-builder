@@ -8,7 +8,7 @@
 //!
 //! This module is the T-054 spike's prototype: it replaces `Terrain3D`, whose
 //! clipmap renderer would draw a different surface from the one we export.
-//! See `claude_log/DECISIONS.md`.
+//! See `claude_log/archive/DECISIONS.md`.
 
 mod blend;
 pub mod brush;

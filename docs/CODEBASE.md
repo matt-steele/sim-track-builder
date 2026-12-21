@@ -3,7 +3,7 @@
 For an engineer new to Sim Track Builder (STB). After reading this you can build the project, run its
 tests, find where a feature lives, and follow a track from the editor to the files a simulator loads.
 This page is a map; the rules for changing code are in the root [`CLAUDE.md`](../CLAUDE.md), and the
-project's living context is in [`claude_log/`](../claude_log/) (query it with `scripts/context.sh <word>`).
+project's living context is in [`claude_log/archive/`](../claude_log/archive/) (query it with `scripts/context.sh <word>`).
 
 ## 1. What it is
 
@@ -113,11 +113,11 @@ UI values (defaults, ranges, ids) come from the Rust extension and are never cop
 | `docs/` | `schema/` (editor-to-Blender contract), `stbg/` (the `.stbg` spec), `shaders/AC_MAPPING.md`, `RELEASING.md`, `TESTING-THE-APP.md` (for testers) |
 | `scripts/` | Chores (`check-all.sh`, `slice.sh`, `open-pr.sh`, `pr-stack.sh`, `context.sh`) and their libraries in `scripts/lib/` |
 | `presets/` | Track presets, shared with the legacy web app |
-| `claude_log/` | Handoff log: status, decisions, slice notes, designs, AC1 format notes |
+| `claude_log/archive/` | Frozen history: status, decisions, slice notes, designs, AC1 format notes |
 
 ### Where does a feature live?
 
-1. Find the feature's name in `claude_log/features.txt`, or search `scripts/context.sh <word>`.
+1. Find the feature's name in `claude_log/archive/features.txt`, or search `scripts/context.sh <word>`.
 2. Its **logic** is the matching `stb-core` module, or a file in `crates/stb-core/src/editor/` for how it is
    edited (for example kerbs: `kerb.rs` for the geometry, `editor/kerbs.rs` and `editor/kerb_state.rs` for edits).
 3. Its **bridge** is `crates/stb-godot/src/<feature>_api.rs`, which only converts types.
@@ -130,7 +130,7 @@ UI values (defaults, ranges, ids) come from the Rust extension and are never cop
 | Format | Written by | Read by | Spec |
 | --- | --- | --- | --- |
 | `.stbtrack` | the editor (File > Save), `stb-core::editor::file` | the editor, `stb-export layout`, Blender packets | Envelope `stb-file` v1 holding a `stb-track` save (v2); shared with the legacy web app. See `editor/file.rs`. |
-| AC track folder | `stb-core::export` | AC, Formula Libre, `stb-validate` | `<id>.kn5`, `models.ini`, `data/` (`surfaces.ini`, `map.ini`, `lighting.ini`, ...), `ai/fast_lane.ai` and the pit lane, `ui/` (json, outline, preview), `map.png`. Byte-level notes: [`claude_log/AC1_FORMAT_NOTES.md`](../claude_log/AC1_FORMAT_NOTES.md). |
+| AC track folder | `stb-core::export` | AC, Formula Libre, `stb-validate` | `<id>.kn5`, `models.ini`, `data/` (`surfaces.ini`, `map.ini`, `lighting.ini`, ...), `ai/fast_lane.ai` and the pit lane, `ui/` (json, outline, preview), `map.png`. Byte-level notes: [`claude_log/archive/AC1_FORMAT_NOTES.md`](../claude_log/archive/AC1_FORMAT_NOTES.md). |
 | `.kn5` v6 | `stb-core::kn5` | AC, `stb-validate`, Track Polish | Same notes file. Collision meshes are named by surface, as in Mugello's `01ROAD1`. |
 | `stb-intermediate` JSON | `stb-core::export::intermediate` | Track Polish (`blender_plus/`) | [`docs/schema/stb-intermediate/`](schema/stb-intermediate/README.md). Versioned folders (newest 0.1.5); a published schema is never edited. The editor's layout plus the resolved road, a height grid and an optional aerial photo. |
 | Blender packet | `stb-export blender`, File > Export > Blender Toolkit | Track Polish | The intermediate JSON, height grid `.bin`, the AC folder zipped, the save, a README and `SHA256SUMS`. |
