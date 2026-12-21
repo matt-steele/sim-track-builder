@@ -16,6 +16,8 @@ In `stb-core`, `layout` builds element layouts and `editor` is the top-down edit
 
 ## Develop
 
+A map of the whole repository is in the [codebase guide](../docs/CODEBASE.md).
+
 Install Rust with [rustup](https://rustup.rs); `rust-toolchain.toml` picks the pinned version.
 
 ```sh

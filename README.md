@@ -13,6 +13,8 @@ It is a static React + Vite + TypeScript app with no backend. It installs as a P
 
 ## Desktop app (in progress)
 
+New to the code? Start with the [codebase guide](docs/CODEBASE.md): build and test, module map, data formats, export order and CI gates.
+
 The tool is moving to a standalone Godot 4.8 app with a Rust core. The Rust crates live in [`crates/`](crates/README.md); this web app stays as the reference until milestone M3 reaches parity.
 
 ## Where it came from
