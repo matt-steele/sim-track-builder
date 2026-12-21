@@ -18,6 +18,11 @@ def test_the_desert_pack_loads_with_a_texture_for_every_rule():
     # The desert's trees stand in the editor's tree bands, in place of its green cards.
     assert [r.kind for r in pack.settings.rules if r.in_bands] == ["tree"]
     assert pack.replaces_trees is True
+    # The trees follow each band's species mix (T-284): quiver trees stand for the
+    # pine share (tall trunk, layered crown), the searsia trees for the broadleaf share.
+    tree = next(r for r in pack.settings.rules if r.kind == "tree")
+    assert tree.species == ("pine", "pine", "broadleaf", "broadleaf")
+    assert len(tree.species) == tree.variants
     for rule in pack.settings.rules:
         assert pack.tile_m(rule.texture) > 0
         # A merged mesh stops drawing by its centre's distance: chunks stay short.

@@ -1332,6 +1332,12 @@
         ],
         "classes": [],
         "bands": true,
+        "species": [
+          "pine",
+          "pine",
+          "broadleaf",
+          "broadleaf"
+        ],
         "landformWeights": {
           "cliff": 0.1,
           "scree": 0.5
