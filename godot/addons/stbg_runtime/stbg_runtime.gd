@@ -8,6 +8,8 @@ const PackageReader := preload("res://addons/stbg_runtime/loader/package_reader.
 const TrackBuilder := preload("res://addons/stbg_runtime/features/track_builder.gd")
 const WorldOrigin := preload("res://addons/stbg_runtime/loader/world_origin.gd")
 const SceneCost := preload("res://addons/stbg_runtime/features/scene_cost.gd")
+const FeedbackFeature := preload("res://addons/stbg_runtime/features/feedback_feature.gd")
+const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
 const RuntimeBudget := preload("res://addons/stbg_runtime/loader/runtime_budget.gd")
 
 
@@ -34,3 +36,18 @@ static func budget_problems(result: Dictionary, tier: String = RuntimeBudget.DEF
 	if result["root"] == null:
 		return []
 	return RuntimeBudget.overruns(result["stats"]["cost"], tier)
+
+
+## Binds a live session's sim feedback to the road of a loaded track (STBG-29): the rubber and wear
+## layers of `source` (the extension's `StbgFeedback`, or any object `FeedbackFeature` reads) show
+## on every road material of `result`'s scene. Returns the feature, to `refresh()` as often as the
+## picture should change, or null when the scene has no road material. The caller keeps it alive.
+static func bind_feedback(result: Dictionary, source: Object) -> RefCounted:
+	if result["root"] == null:
+		return null
+	var roads := Adapter.road_materials(result["root"])
+	if roads.is_empty():
+		return null
+	var feature := FeedbackFeature.new(source)
+	feature.bind_roads(roads)
+	return feature

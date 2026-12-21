@@ -13,7 +13,7 @@ const ROAD_LAYER_STRENGTH := 1.0
 const WIND_HEIGHT_M := 2.0
 
 var _source: Object
-var _road: ShaderMaterial
+var _roads: Array[ShaderMaterial] = []
 var _grass: ShaderMaterial
 var _foliage: ShaderMaterial
 var _textures := {}
@@ -28,7 +28,13 @@ func _init(source: Object) -> void:
 
 ## Shows rubber and wear on `road` (a material using `detail.gdshader`).
 func bind_road(road: ShaderMaterial) -> void:
-	_road = road
+	bind_roads([road])
+
+
+## Shows rubber and wear on every material of `roads` (each using `detail.gdshader`), as a loaded
+## track's road meshes may use several (STBG-29).
+func bind_roads(roads: Array[ShaderMaterial]) -> void:
+	_roads = roads.duplicate()
 	_textures.clear()
 	_images.clear()
 	refresh_road()
@@ -51,7 +57,7 @@ func refresh() -> void:
 ## Uploads the current rubber and wear layers; the first call makes each texture, later calls
 ## update it in place.
 func refresh_road() -> void:
-	if _road == null:
+	if _roads.is_empty():
 		return
 	for channel: String in Adapter.ROAD_MAP_UNIFORM:
 		var image := Adapter.make_layer_image(_source.layer_texels(_source.call(channel + "_id")))
@@ -62,7 +68,8 @@ func refresh_road() -> void:
 			Adapter.update_layer_texture(_textures[channel], image)
 			continue
 		_textures[channel] = Adapter.make_layer_texture(image)
-		Adapter.bind_road_layer(_road, channel, _textures[channel], ROAD_LAYER_STRENGTH)
+		for road in _roads:
+			Adapter.bind_road_layer(road, channel, _textures[channel], ROAD_LAYER_STRENGTH)
 
 
 ## Sets the blades' sway from the wind now.

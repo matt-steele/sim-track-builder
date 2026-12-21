@@ -98,3 +98,31 @@ func test_the_bridge_reports_dust_by_class_and_slide() -> void:
 	check(session.dust("asphalt", 10.0) < 0.5 and session.dust("asphalt", 10.0) > 0.0, "asphalt raises little")
 	check_near(session.dust("lava", 10.0), 0.0, "unknown class")
 	check_near(session.dust("sand", 0.0), 0.0, "no slide")
+
+
+## A stand-in source: a 2 x 1 layer of fixed texels per channel, no wind.
+class FakeSource:
+	extends RefCounted
+
+	func rubber_id() -> int:
+		return 0
+
+	func wear_id() -> int:
+		return 1
+
+	func layer_texels(_id: int) -> Dictionary:
+		return {"columns": 2, "rows": 1, "r8": PackedByteArray([10, 200])}
+
+	func wind(_position: Vector3, _height: float) -> Vector3:
+		return Vector3.ZERO
+
+
+func test_bind_roads_shows_one_texture_on_every_road_material() -> void:
+	var first := _road()
+	var second := _road()
+	var feature := Feature.new(FakeSource.new())
+	feature.bind_roads([first, second] as Array[ShaderMaterial])
+	var rubber: ImageTexture = first.get_shader_parameter("rubber_map")
+	check(rubber != null and second.get_shader_parameter("rubber_map") == rubber, "shared rubber texture")
+	check_near(second.get_shader_parameter("wear_strength"), 1.0, "wear on the second road")
+	check(_peak(feature, "rubber") == 200, "texels uploaded")

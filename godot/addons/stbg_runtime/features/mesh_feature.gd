@@ -72,6 +72,8 @@ static func _place(entry: Dictionary, scene: Node3D, materials: Dictionary, grou
 	var holder := Node3D.new()
 	holder.name = entry["id"]
 	holder.position = _offset(entry)
+	# The role stays on the holder, so a live session can find the road to bind feedback to (STBG-29).
+	holder.set_meta(Adapter.ROLE_META, entry.get("role", ""))
 	chunk.add_child(holder)
 	# Visual meshes are re-parented out of the imported scene so it can be freed.
 	for instance in _mesh_instances(scene):
