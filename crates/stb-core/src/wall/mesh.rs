@@ -5,6 +5,7 @@
 //! foot is sunk a little below the lower side of the ground, so no gap shows where
 //! the ground slopes across the wall.
 
+use super::WallKind;
 use super::path::WallSection;
 use crate::kn5::{Mesh, Vertex};
 use crate::math::Vec3;
@@ -12,14 +13,53 @@ use crate::mesh::ground_mesh;
 
 /// How far the wall's foot goes below the ground, metres.
 pub const WALL_SINK_M: f64 = 0.3;
-/// Metres of wall per texture repeat, along it and up it.
-pub const WALL_TILE_M: f64 = 2.0;
+/// Metres of wall per texture repeat, along it and up it, for kinds without their own.
+pub const WALL_TILE_M: f64 = super::spec::DEFAULT_TILE_M;
+/// Share of a banded texture's height the side faces use (the top face uses the rest).
+const BAND_SHARE: f64 = 0.5;
 /// Vertices each cross-section adds: two per face for three faces.
 const VERTICES_PER_SECTION: usize = 6;
 /// Vertices of the two end caps.
 const CAP_VERTICES: usize = 8;
 /// Straight up.
 const UP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
+
+/// How a wall kind's texture lies on its faces.
+#[derive(Debug, Clone, Copy)]
+struct UvMap {
+    /// Metres per repeat along the wall (and up it, when not banded).
+    tile_m: f64,
+    /// Whether the texture's top half is the sides and its bottom half the top face.
+    banded: bool,
+}
+
+impl UvMap {
+    /// The mapping of `kind`'s texture.
+    fn of(kind: WallKind) -> Self {
+        Self {
+            tile_m: kind.tile_m(),
+            banded: kind.banded(),
+        }
+    }
+
+    /// Texture v of a side face point `drop_m` below the top of a face `full_m` tall.
+    fn side_v(self, drop_m: f64, full_m: f64) -> f64 {
+        if self.banded {
+            BAND_SHARE * drop_m / full_m
+        } else {
+            drop_m / self.tile_m
+        }
+    }
+
+    /// Texture v of a top face point `across_m` from its far edge, on a top `width_m` wide.
+    fn top_v(self, across_m: f64, width_m: f64) -> f64 {
+        if self.banded {
+            BAND_SHARE + (1.0 - BAND_SHARE) * across_m / width_m
+        } else {
+            across_m / self.tile_m
+        }
+    }
+}
 
 /// One cross-section stood on the ground: its four corners.
 #[derive(Debug, Clone, Copy)]
@@ -83,35 +123,28 @@ fn quad(vertices: &[Vertex], indices: &mut Vec<u16>, corners: [usize; 4], normal
 }
 
 /// The three long faces for `corners`: per face, each section's two vertices.
-fn faces(corners: &[Corners], vertices: &mut Vec<Vertex>, indices: &mut Vec<u16>) {
+fn faces(map: UvMap, corners: &[Corners], vertices: &mut Vec<Vertex>, indices: &mut Vec<u16>) {
     for face in 0..3 {
         let first = vertices.len();
         for c in corners {
-            let (n, along) = (inward(c), c.along_m / WALL_TILE_M);
+            let (n, along) = (inward(c), c.along_m / map.tile_m);
             let tangent = n.cross(UP);
-            // Each face: its two edges, with the texture's v measured down from the top.
+            let side = c.near.1.y - c.near.0.y;
+            let width = (c.near.1 - c.far.1).length();
+            // Each face: its two edges and the texture's v at each, measured down
+            // from the top (sides) or across from the far edge (top).
             let (p, q, normal, v) = match face {
-                0 => (
-                    c.near.1,
-                    c.near.0,
-                    n,
-                    (c.near.1.y - c.near.0.y) / WALL_TILE_M,
-                ),
+                0 => (c.near.1, c.near.0, n, (0.0, map.side_v(side, side))),
                 1 => (
                     c.far.1,
                     c.near.1,
                     UP,
-                    (c.near.1 - c.far.1).length() / WALL_TILE_M,
+                    (map.top_v(0.0, width), map.top_v(width, width)),
                 ),
-                _ => (
-                    c.far.1,
-                    c.far.0,
-                    n * -1.0,
-                    (c.far.1.y - c.far.0.y) / WALL_TILE_M,
-                ),
+                _ => (c.far.1, c.far.0, n * -1.0, (0.0, map.side_v(side, side))),
             };
-            vertices.push(vertex(p, normal, (along, 0.0), tangent));
-            vertices.push(vertex(q, normal, (along, v), tangent));
+            vertices.push(vertex(p, normal, (along, v.0), tangent));
+            vertices.push(vertex(q, normal, (along, v.1), tangent));
         }
         for k in 0..corners.len() - 1 {
             let a = first + 2 * k;
@@ -122,11 +155,12 @@ fn faces(corners: &[Corners], vertices: &mut Vec<Vertex>, indices: &mut Vec<u16>
 }
 
 /// An end cap over `c`, facing `outward` (away from the wall).
-fn cap(c: &Corners, outward: Vec3, vertices: &mut Vec<Vertex>, indices: &mut Vec<u16>) {
+fn cap(map: UvMap, c: &Corners, outward: Vec3, vertices: &mut Vec<Vertex>, indices: &mut Vec<u16>) {
     let first = vertices.len();
     let tangent = inward(c);
-    let width = (c.near.0 - c.far.0).length() / WALL_TILE_M;
-    let height = (c.near.1.y - c.near.0.y) / WALL_TILE_M;
+    let width = (c.near.0 - c.far.0).length() / map.tile_m;
+    let full = c.near.1.y - c.near.0.y;
+    let height = map.side_v(full, full);
     vertices.push(vertex(c.near.1, outward, (0.0, 0.0), tangent));
     vertices.push(vertex(c.near.0, outward, (0.0, height), tangent));
     vertices.push(vertex(c.far.1, outward, (width, 0.0), tangent));
@@ -139,11 +173,12 @@ fn cap(c: &Corners, outward: Vec3, vertices: &mut Vec<Vertex>, indices: &mut Vec
     );
 }
 
-/// The meshes of a wall over `sections`, `height_m` tall, standing on the ground
+/// The meshes of a `kind` wall over `sections`, `height_m` tall, standing on the ground
 /// that `ground` gives, using material `material`, each under `limit` vertices.
 /// Fewer than two sections make no wall.
 #[must_use]
 pub fn wall_meshes(
+    kind: WallKind,
     sections: &[WallSection],
     height_m: f64,
     ground: &dyn Fn(Vec3) -> f64,
@@ -153,6 +188,7 @@ pub fn wall_meshes(
     if sections.len() < 2 {
         return Vec::new();
     }
+    let map = UvMap::of(kind);
     let corners: Vec<Corners> = sections
         .iter()
         .map(|s| stand(s, height_m, ground))
@@ -165,11 +201,12 @@ pub fn wall_meshes(
         let last = (first + per - 1).min(corners.len() - 1);
         let chunk = &corners[first..=last];
         let (mut vertices, mut indices) = (Vec::new(), Vec::new());
-        faces(chunk, &mut vertices, &mut indices);
+        faces(map, chunk, &mut vertices, &mut indices);
         // Caps only at the wall's real ends.
         if first == 0 {
             let back = chunk[0].near.0 - chunk[1].near.0;
             cap(
+                map,
                 &chunk[0],
                 Vec3::new(back.x, 0.0, back.z).normalized(),
                 &mut vertices,
@@ -180,6 +217,7 @@ pub fn wall_meshes(
             let k = chunk.len() - 1;
             let ahead = chunk[k].near.0 - chunk[k - 1].near.0;
             cap(
+                map,
                 &chunk[k],
                 Vec3::new(ahead.x, 0.0, ahead.z).normalized(),
                 &mut vertices,

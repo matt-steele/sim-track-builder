@@ -33,13 +33,13 @@ fn each_edit_is_an_undo_step_and_the_layout_holds_still() {
     let id = add(&mut ed, 1_000);
     ed.set_wall_kind(&id, WallKind::TyreWall, 3_000).unwrap();
     ed.set_wall_side(&id, Side::Right, 5_000).unwrap();
-    ed.set_wall_height(&id, 1.2, 7_000).unwrap();
+    ed.set_wall_height(&id, 1.5, 7_000).unwrap();
     ed.set_wall_offset(&id, 4.0, 9_000).unwrap();
     ed.move_wall_end(&id, WallEnd::End, 200.0, 11_000).unwrap();
     let w = ed.document().walls()[0].clone();
     assert_eq!(
         (w.kind, w.side, w.height_m, w.offset_m),
-        (WallKind::TyreWall, Side::Right, 1.2, 4.0)
+        (WallKind::TyreWall, Side::Right, 1.5, 4.0)
     );
     assert_eq!(w.end.fraction, 0.5);
     ed.remove_wall(&id, 13_000).unwrap();

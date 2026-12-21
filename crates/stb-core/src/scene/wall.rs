@@ -3,8 +3,8 @@
 //!
 //! Every wall mesh is both drawn and a collision mesh named with the `WALL` key
 //! (`01WALL1`), which AC knows built in: a car that hits it stops as at a wall,
-//! and its wheels never treat it as ground. The catch fence material is
-//! alpha-tested, so the gaps between its wires show through; Armco is solid rails.
+//! and its wheels never treat it as ground. The Armco and catch fence materials are
+//! alpha-tested, so the gaps under the rails and between the wires show through.
 
 use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
@@ -60,7 +60,7 @@ pub fn wall_image(kind: WallKind, side: u32) -> Image {
 /// Whether `kind`'s texture has see-through parts, so its material is alpha-tested.
 #[must_use]
 pub fn is_cut_out(kind: WallKind) -> bool {
-    matches!(kind, WallKind::CatchFence)
+    matches!(kind, WallKind::Armco | WallKind::CatchFence)
 }
 
 /// The `.kn5` material for `kind`'s walls, sampling its texture. The 3D preview can
@@ -128,8 +128,14 @@ pub(super) fn wall_parts(
     for (w, wall) in walls.iter().enumerate() {
         let index = kinds.iter().position(|k| *k == wall.kind).unwrap_or(0);
         let material = first_material + index as i32;
-        let meshes: Vec<Mesh> =
-            wall_meshes(&wall.sections, wall.height_m, &on_ground, material, limit);
+        let meshes: Vec<Mesh> = wall_meshes(
+            wall.kind,
+            &wall.sections,
+            wall.height_m,
+            &on_ground,
+            material,
+            limit,
+        );
         for mut mesh in meshes {
             // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
             mesh.visible = !wall.hidden;

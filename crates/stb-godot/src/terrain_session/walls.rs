@@ -160,6 +160,7 @@ impl TerrainSession {
                 // Stand on the shown ground; fall back to the point's own height.
                 let ground = |p: Vec3| self.shown.as_ref().map_or(p.y, |g| g.sample(p.x, p.z));
                 wall_meshes(
+                    wall.kind,
                     &wall.sections,
                     wall.height_m,
                     &ground,

@@ -35,27 +35,41 @@ fn concrete_and_tyres_are_solid_and_their_greys_differ() {
 }
 
 #[test]
-fn tyres_are_round_with_dark_holes_and_stagger_row_to_row() {
-    let t = tyres(256);
-    // Row 0's first tyre is centred at (43, 32) (85 px a tyre, 64 px a row): its
-    // hole is dark and its tread, further out, is lighter.
-    assert!(pixel(&t, 43 + 28, 32)[0] > pixel(&t, 43, 32)[0]);
-    // Row 1 is shifted half a tyre: its tyre is centred at (85, 96), and the spot
-    // straight below row 0's centre, (43, 96), is a dark gap between tyres.
-    assert!(pixel(&t, 85 + 28, 96)[0] > pixel(&t, 43, 96)[0]);
-    assert!(pixel(&t, 43, 96)[0] < 10);
+fn tyre_wall_sides_are_dark_sheet_with_bolts_and_seams() {
+    let t = tyres(512);
+    // The side band is the top half: sheet is near-black, a bolt head (at 0.3 m along,
+    // a fifth of the way down; 128 px a metre, 256 px of band) is light, a seam dark.
+    let (bolt_x, bolt_y) = (38, 51);
+    assert!(pixel(&t, bolt_x, bolt_y)[0] > 100);
+    assert!(pixel(&t, bolt_x + 20, bolt_y)[0] < 40);
+    assert!(pixel(&t, 0, 100)[0] < pixel(&t, 20, 100)[0]);
 }
 
 #[test]
-fn armco_is_solid_rails_with_no_gaps_and_no_posts() {
-    // 80 px is eight rails of 10 px.
-    let a = armco(80);
-    // Every pixel is opaque, down the whole height and across.
-    assert_eq!(clear_share(&a), 0.0);
-    // Rails repeat: the same row a rail lower is the same grey, anywhere across.
-    assert_eq!(pixel(&a, 3, 2), pixel(&a, 70, 12));
-    // The W profile varies within a rail.
-    assert_ne!(pixel(&a, 3, 1), pixel(&a, 3, 3));
+fn tyre_wall_top_is_staggered_round_tyres_with_dark_holes() {
+    let t = tyres(512);
+    // The top band is the bottom half, 4 m along by 2 m across (128 px a metre along,
+    // 128 px a metre across it). Row 0's first tyre is centred 0.333 m along and
+    // 0.25 m across: its hole is dark and its tread, further out, lighter.
+    let (cx, cy) = (43, 256 + 32);
+    assert!(pixel(&t, cx + 25, cy)[0] > pixel(&t, cx, cy)[0] + 10);
+    // Row 1 is shifted half a tyre: its tyre is centred 0.667 m along, 0.75 m across,
+    // so straight below row 0's centre is a dark gap between tyres.
+    assert!(pixel(&t, 85 + 25, 256 + 96)[0] > pixel(&t, cx, 256 + 96)[0] + 10);
+}
+
+#[test]
+fn armco_is_three_ribbed_rails_a_post_and_clear_below() {
+    // 120 px a repeat of 3 m: 40 px a metre, so a rail is 10 px and three are 30 px.
+    let a = armco(120);
+    // The rails are solid across, top to bottom; below them only the post shows.
+    assert_eq!(pixel(&a, 60, 2)[3], 255);
+    assert_eq!(pixel(&a, 60, 28)[3], 255);
+    assert_eq!(pixel(&a, 60, 60)[3], 0);
+    assert_eq!(pixel(&a, 1, 60)[3], 255);
+    // Rails repeat and have ribs.
+    assert!(pixel(&a, 60, 3)[0].abs_diff(pixel(&a, 60, 13)[0]) < 40);
+    assert_ne!(pixel(&a, 60, 1), pixel(&a, 60, 4));
 }
 
 #[test]

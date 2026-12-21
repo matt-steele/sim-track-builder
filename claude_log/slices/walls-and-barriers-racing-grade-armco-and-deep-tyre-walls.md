@@ -6,7 +6,7 @@
 
 ## What exists now
 
-Armco is a stack of ridged steel rails, 0.25 m each (three at the default 0.75 m), edge to edge with no gap, and no longer alpha-tested. A tyre wall is 2.1 m thick (four rows) and its texture is staggered round tyres with dark holes, so the top and face both read as stacked tyres. Both are textures on the existing box mesh: `texture/barrier.rs`, `WallKind::thickness_m` in `wall/spec.rs`, `scene/wall.rs`.
+Round 2 (Matt's feedback from AC): the Armco kind shows as "Metal barrier" (saved key stays `armco`). It is bare galvanised steel in three ribbed rail sections 0.25 m each, 0.9 m high, with a post and splice plate every 3 m (10 ft); the gap under the rails shows the post (alpha-tested). A tyre wall is 2.0 m thick and 1.2 m high: the sides are black urethane sheet in 2 m panels with bolts, and the top face shows staggered tyres with dark holes. The tyre texture has two bands (sides on top, top face below) and the mesh maps each face into its band (`WallKind::tile_m`, `WallKind::banded`, `wall/mesh.rs`). Textures: `texture/barrier.rs`.
 
 ## Follow-ups
 
