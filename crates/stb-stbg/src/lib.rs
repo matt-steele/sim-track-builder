@@ -18,6 +18,7 @@
 
 pub mod check;
 pub mod cli;
+pub mod feedback;
 pub mod files;
 pub mod finding;
 pub mod handoff;
