@@ -23,7 +23,7 @@ def swept_read(planned, part):
 def placed_read(planned, part):
     """What the placed group makes of `part`: here one upright quad per spot on the face."""
     frame = planned.frame
-    spots = np.arange(frame.s[0] + part.spacing_m / 2.0, frame.s[-1], part.spacing_m)
+    spots = np.arange(frame.s[0] + part.spacing_m * part.phase, frame.s[-1], part.spacing_m)
     face = np.stack([np.interp(spots, frame.s, frame.face[:, k]) for k in range(3)], axis=1)
     bottom, top = np.interp(spots, frame.s, frame.bottom), np.interp(spots, frame.s, frame.top)
     corners = []

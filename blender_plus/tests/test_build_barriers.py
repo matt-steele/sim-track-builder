@@ -18,7 +18,10 @@ from stb_plus.build.barrier_parts import (
     KINDS,
     SECTIONS,
     STEEL,
+    TYRE_FACING_GAP_M,
     TYRE_RADIUS_M,
+    TYRE_ROW_PITCH_M,
+    TYRE_ROWS,
     TYRES,
 )
 from stb_plus.build.barrier_reads import fit_barriers
@@ -185,7 +188,7 @@ def test_every_part_draws_with_what_it_is_made_of():
         "catchFence": {FENCE, STEEL},
     }
     depths = {kind: max(p.depth_m for p in parts) for kind, parts in KINDS.items()}
-    assert depths["tyreWall"] == pytest.approx(2.0 * TYRE_RADIUS_M)
+    assert depths["tyreWall"] == pytest.approx(2.0)
     assert depths["concrete"] == pytest.approx(0.4)
 
 
@@ -208,9 +211,14 @@ def test_each_part_tells_its_group_what_to_build():
     assert part_values(back, "left", 1.0)["Flip"] == 1.0
     assert part_values(back, "right", 1.0)["Flip"] == 0.0
     assert part_values(posts, "right", 0.5) == {
-        "Shape": 0.0, "Spacing": 3.0, "Along": 0.1, "Near": 0.06, "Far": 0.21, "Tile": 0.5,
+        "Shape": 0.0, "Spacing": 3.0, "Along": 0.1, "Near": 0.06, "Far": 0.21,
+        "Tile": 0.5, "Phase": 0.5,
     }  # fmt: skip
-    assert part_values(KINDS["tyreWall"][0], "left", 1.0)["Shape"] == 1.0
+    assert part_values(KINDS["tyreWall"][1], "left", 1.0)["Shape"] == 1.0
+    # Rows alternate their first stack by half a spacing, and a facing is swept.
+    phases = [part_values(r, "left", 1.0)["Phase"] for r in KINDS["tyreWall"][1:]]
+    assert phases == [0.5, 1.0, 0.5, 1.0]
+    assert part_values(KINDS["tyreWall"][0], "left", 1.0)["Section"] == 4.0
 
 
 def test_unknown_kind_is_refused():
@@ -231,7 +239,8 @@ def test_empty_stretches_are_skipped_and_short_placed_parts_build_nothing():
     plan = _plan([wall(sRange=[30.0, 40.0]), wall(id="w2", kind="tyreWall", sRange=[1.0, 1.2])])
     assert (plan.report.barriers, plan.report.skipped) == (1, 1)
     meshes, report = fit_barriers(plan, scene_reads(plan))
-    assert meshes == []
+    # The short wall's rows of stacks build nothing; only its plain facing remains.
+    assert [m.name for m in meshes] == ["polish_barrier_w2_facing_0"]
     assert report.passed
 
 
@@ -258,9 +267,9 @@ def test_long_placed_parts_split_into_chunks(monkeypatch):
     monkeypatch.setattr(reads_module, "EDGE_CHUNK_M", 5.0)
     plan = _plan([wall(kind="tyreWall", sRange=[1.0, 21.0])], straight_document(count=12))
     (planned,) = plan.frames
-    read = placed_read(planned, planned.parts[0])
+    read = placed_read(planned, planned.parts[1])
     meshes, _ = fit_barriers(plan, [read])
-    assert [m.name for m in meshes] == [f"polish_barrier_w1_{i}" for i in range(4)]
+    assert [m.name for m in meshes] == [f"polish_barrier_w1_tyres_0_{i}" for i in range(4)]
     assert sum(len(m.triangles) for m in meshes) == len(read.triangles)
     for mesh in meshes:
         assert mesh.triangles.max() == len(mesh.positions) - 1
@@ -269,9 +278,14 @@ def test_long_placed_parts_split_into_chunks(monkeypatch):
 def test_the_scatter_keeps_clear_of_the_face_and_how_deep_the_parts_reach():
     plan = _plan([wall(kind="tyreWall")])
     points = keepout_points(plan)
-    assert set(np.round(points[:, 1], 6)) == {-9.0, round(-9.0 - 2.0 * TYRE_RADIUS_M, 6)}
+    # The face, then the far side of each of the four rows of stacks.
+    fars = {
+        round(-9.0 - TYRE_FACING_GAP_M - k * TYRE_ROW_PITCH_M - 2.0 * TYRE_RADIUS_M, 6)
+        for k in range(TYRE_ROWS)
+    }
+    assert set(np.round(points[:, 1], 6)) == {-9.0, *fars}
     # Stations and mid-chords along the wall, at each depth.
-    assert len(points) == 2 * (2 * len(plan.frames[0].frame.s) - 1)
+    assert len(points) == (1 + TYRE_ROWS) * (2 * len(plan.frames[0].frame.s) - 1)
     assert keepout_points(None).shape == (0, 2)
     assert keepout_points(_plan([wall(sRange=[30.0, 40.0])])).shape == (0, 2)
 
