@@ -15,6 +15,8 @@ fn build(kind: WallKind, y: f64) -> WallBuild {
                 along_m: f64::from(i),
             })
             .collect(),
+        layers: 0,
+        ad: false,
         hidden: false,
     }
 }
@@ -164,4 +166,37 @@ fn a_hidden_wall_keeps_its_collision_name_but_is_not_drawn() {
         })
         .collect();
     assert_eq!(drawn, vec![("01WALL1", true), ("02WALL2", false)]);
+}
+
+#[test]
+fn a_layered_barrier_is_drawn_as_rails_crash_blocks_and_standoffs() {
+    let mut wall = build(WallKind::Armco, 0.0);
+    wall.layers = 2;
+    wall.ad = true;
+    // Its sections are as thick as the barrier and its layers.
+    let thick = wall.thickness_m();
+    for s in &mut wall.sections {
+        s.far = Vec3::new(s.far.x, s.far.y, s.near.z + thick);
+    }
+    assert!((wall.thickness_m() - (0.3 + 2.0 * LAYER_DEPTH_M)).abs() < 1e-9);
+    let parts = wall_parts(&[wall], &level(0.0), 3, 60_000);
+    let names: Vec<&str> = parts.materials.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["wall_armco", "wall_standoff", "wall_crash", "wall_crashad"]
+    );
+    // Rails, then crash and standoffs of two layers: five parts.
+    assert_eq!(parts.nodes.len(), 5);
+    assert!(parts.materials[1].alpha_tested && !parts.materials[2].alpha_tested);
+    assert_eq!(parts.textures.len(), 4);
+}
+
+#[test]
+fn diffusion_looks_have_names_images_and_cut_outs() {
+    assert_eq!(wall_texture_name(WallLook::Standoff), "wall_standoff.dds");
+    assert!(is_cut_out(WallLook::Standoff));
+    assert!(!is_cut_out(WallLook::Crash));
+    for look in [WallLook::Standoff, WallLook::Crash, WallLook::CrashAd] {
+        assert_eq!(wall_image(look, 16).width(), 16);
+    }
 }

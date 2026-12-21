@@ -9,7 +9,12 @@ const UnitSpin := preload("res://ui/unit_spin.gd")
 ## Words shown in the card.
 const TITLE_TEXT := "Wall %d"
 const LENGTH_TEXT := "%s long"
-const HINT_TEXT := "The gap is from the road edge to the wall's face. Changing the kind resets the height to that kind's usual one. Delete removes the wall."
+const HINT_TEXT := "The gap is from the road edge to the wall's face. Changing the kind resets the height to that kind's usual one. Energy diffusion layers put red standoffs and grey crash blocks in front of a metal barrier. Delete removes the wall."
+## Words for the energy diffusion layers (the urethane lining of a metal barrier).
+const LAYERS_NONE_TEXT := "No energy diffusion layers"
+const LAYER_ONE_TEXT := "1 energy diffusion layer"
+const LAYERS_TEXT := "%d energy diffusion layers"
+const AD_TEXT := "Advertising on the outer layer"
 ## The sides, as the core names them, and their words.
 const SIDES := ["left", "right"]
 const SIDE_LABELS := ["Left of the road", "Right of the road"]
@@ -24,6 +29,10 @@ var kind_picker := OptionButton.new()
 var side_picker := OptionButton.new()
 var height_spin: SpinBox = UnitSpin.new()
 var offset_spin: SpinBox = UnitSpin.new()
+## How many energy diffusion layers a metal barrier has, and whether the outer one
+## carries the advertising surface. Both show for a metal barrier beside the road only.
+var layers_picker := OptionButton.new()
+var ad_check := CheckBox.new()
 ## The gap's row, which a wall drawn on the map hides (it is not beside the road).
 var offset_row: HBoxContainer
 var remove_button := Button.new()
@@ -50,6 +59,14 @@ func _build() -> void:
 	add_child(_row("Height", height_spin, TrackSession.wall_min_height(), TrackSession.wall_max_height(), HEIGHT_STEP_M, set_height))
 	offset_row = _row("Gap from road", offset_spin, 0.0, TrackSession.wall_max_offset(), OFFSET_STEP_M, set_gap)
 	add_child(offset_row)
+	layers_picker.add_item(LAYERS_NONE_TEXT)
+	for count in range(1, TrackSession.wall_max_layers() + 1):
+		layers_picker.add_item(LAYER_ONE_TEXT if count == 1 else LAYERS_TEXT % count)
+	layers_picker.item_selected.connect(set_layers)
+	add_child(layers_picker)
+	ad_check.text = AD_TEXT
+	ad_check.toggled.connect(set_ad)
+	add_child(ad_check)
 	remove_button.text = "Remove wall"
 	remove_button.pressed.connect(func() -> void: wall_panel.remove_selected())
 	add_child(remove_button)
@@ -97,6 +114,16 @@ func set_gap(value: float) -> bool:
 	return report(session.set_wall_offset(wall_id(), value))
 
 
+## Gives the selected metal barrier `index` energy diffusion layers.
+func set_layers(index: int) -> bool:
+	return report(session.set_wall_layers(wall_id(), index, ad_check.button_pressed))
+
+
+## Puts the advertising surface on, or takes it off, the selected barrier's outer layer.
+func set_ad(on: bool) -> bool:
+	return report(session.set_wall_layers(wall_id(), layers_picker.selected, on))
+
+
 func refresh() -> void:
 	# Shown only while a wall is selected.
 	var wall: Dictionary = wall_panel.selected_view(session.walls())
@@ -115,3 +142,9 @@ func refresh() -> void:
 	side_picker.select(SIDES.find(wall["side"]))
 	height_spin.show_metric(wall["height"])
 	offset_spin.show_metric(wall["offset"])
+	# Only a metal barrier beside the road can have layers; the ad needs a layer to sit on.
+	var lined: bool = wall["kind"] == "armco" and not free
+	layers_picker.visible = lined
+	ad_check.visible = lined and wall["layers"] > 0
+	layers_picker.select(wall["layers"])
+	ad_check.set_pressed_no_signal(wall["ad"])

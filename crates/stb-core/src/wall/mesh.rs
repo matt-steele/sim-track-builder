@@ -5,7 +5,7 @@
 //! foot is sunk a little below the lower side of the ground, so no gap shows where
 //! the ground slopes across the wall.
 
-use super::WallKind;
+use super::look::WallLook;
 use super::path::WallSection;
 use crate::kn5::{Mesh, Vertex};
 use crate::math::Vec3;
@@ -34,11 +34,11 @@ struct UvMap {
 }
 
 impl UvMap {
-    /// The mapping of `kind`'s texture.
-    fn of(kind: WallKind) -> Self {
+    /// The mapping of `look`'s texture.
+    fn of(look: WallLook) -> Self {
         Self {
-            tile_m: kind.tile_m(),
-            banded: kind.banded(),
+            tile_m: look.tile_m(),
+            banded: look.banded(),
         }
     }
 
@@ -173,12 +173,13 @@ fn cap(map: UvMap, c: &Corners, outward: Vec3, vertices: &mut Vec<Vertex>, indic
     );
 }
 
-/// The meshes of a `kind` wall over `sections`, `height_m` tall, standing on the ground
+/// The meshes of a wall drawn as `look` (a [`WallKind`](super::WallKind) stands for its
+/// own look) over `sections`, `height_m` tall, standing on the ground
 /// that `ground` gives, using material `material`, each under `limit` vertices.
 /// Fewer than two sections make no wall.
 #[must_use]
 pub fn wall_meshes(
-    kind: WallKind,
+    look: impl Into<WallLook>,
     sections: &[WallSection],
     height_m: f64,
     ground: &dyn Fn(Vec3) -> f64,
@@ -188,7 +189,7 @@ pub fn wall_meshes(
     if sections.len() < 2 {
         return Vec::new();
     }
-    let map = UvMap::of(kind);
+    let map = UvMap::of(look.into());
     let corners: Vec<Corners> = sections
         .iter()
         .map(|s| stand(s, height_m, ground))

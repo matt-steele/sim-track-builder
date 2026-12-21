@@ -10,8 +10,10 @@ use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Texture};
 use crate::math::Vec3;
-use crate::texture::{Image, armco, concrete, encode_dds, fence, tyres};
-use crate::wall::{WallKind, WallSection, wall_meshes};
+use crate::texture::{Image, armco, concrete, crash, crash_ad, encode_dds, fence, standoff, tyres};
+use crate::wall::{
+    LAYER_DEPTH_M, WallKind, WallLook, WallPart, WallSection, split_wall, wall_meshes,
+};
 
 /// Side of the wall textures, pixels (2 m of wall, so about 8 mm a pixel).
 pub const WALL_TEXTURE_SIDE: u32 = 256;
@@ -35,48 +37,64 @@ pub struct WallBuild {
     pub height_m: f64,
     /// Its cross-sections, at the road edge's height (the ground replaces it).
     pub sections: Vec<WallSection>,
+    /// Energy diffusion layers in front of a metal barrier (0 for any other wall).
+    pub layers: u8,
+    /// Whether the outermost layer carries a generic advertising surface.
+    pub ad: bool,
     /// Whether it is collision only: solid to a car but not drawn (the boundary wall,
     /// T-217). A wall the user places is always drawn.
     pub hidden: bool,
 }
 
-/// The texture file name of `kind`'s material (`wall_tyrewall.dds`).
-#[must_use]
-pub fn wall_texture_name(kind: WallKind) -> String {
-    format!("wall_{}.dds", kind.name().to_ascii_lowercase())
-}
-
-/// The image `kind` is textured with, `side` pixels square.
-#[must_use]
-pub fn wall_image(kind: WallKind, side: u32) -> Image {
-    match kind {
-        WallKind::Concrete => concrete(side),
-        WallKind::TyreWall => tyres(side),
-        WallKind::Armco => armco(side),
-        WallKind::CatchFence => fence(side),
+impl WallBuild {
+    /// How thick the wall is across, metres: its kind's and its layers'.
+    #[must_use]
+    pub fn thickness_m(&self) -> f64 {
+        self.kind.thickness_m() + f64::from(self.layers) * LAYER_DEPTH_M
     }
 }
 
-/// Whether `kind`'s texture has see-through parts, so its material is alpha-tested.
+/// The texture file name of `look`'s material (`wall_tyrewall.dds`). A wall kind
+/// stands for its own look.
 #[must_use]
-pub fn is_cut_out(kind: WallKind) -> bool {
-    matches!(kind, WallKind::Armco | WallKind::CatchFence)
+pub fn wall_texture_name(look: impl Into<WallLook>) -> String {
+    format!("wall_{}.dds", look.into().name().to_ascii_lowercase())
 }
 
-/// The `.kn5` material for `kind`'s walls, sampling its texture. The 3D preview can
+/// The image `look` is textured with, `side` pixels square.
+#[must_use]
+pub fn wall_image(look: impl Into<WallLook>, side: u32) -> Image {
+    match look.into() {
+        WallLook::Concrete => concrete(side),
+        WallLook::TyreWall => tyres(side),
+        WallLook::Armco => armco(side),
+        WallLook::CatchFence => fence(side),
+        WallLook::Standoff => standoff(side),
+        WallLook::Crash => crash(side),
+        WallLook::CrashAd => crash_ad(side),
+    }
+}
+
+/// Whether `look`'s texture has see-through parts, so its material is alpha-tested.
+#[must_use]
+pub fn is_cut_out(look: impl Into<WallLook>) -> bool {
+    look.into().cut_out()
+}
+
+/// The `.kn5` material for `look`'s walls, sampling its texture. The 3D preview can
 /// read the same material, so what it draws matches the export.
 #[must_use]
-pub fn wall_material(kind: WallKind) -> Material {
-    // Concrete and tyres are matte, like the grass; steel shines a little.
-    let steel = matches!(kind, WallKind::Armco | WallKind::CatchFence);
-    let look = MaterialLook {
+pub fn wall_material(look: impl Into<WallLook>) -> Material {
+    let look = look.into();
+    // Concrete, tyres and urethane are matte, like the grass; steel shines a little.
+    let shading = MaterialLook {
         name: "wall",
-        specular: if steel { STEEL_SPECULAR } else { 0.0 },
+        specular: if look.steel() { STEEL_SPECULAR } else { 0.0 },
         ..GRASS_LOOK
     };
-    let mut m = material(&look, Some(&wall_texture_name(kind)));
-    m.name = format!("wall_{}", kind.name().to_ascii_lowercase());
-    if is_cut_out(kind) {
+    let mut m = material(&shading, Some(&wall_texture_name(look)));
+    m.name = format!("wall_{}", look.name().to_ascii_lowercase());
+    if is_cut_out(look) {
         m.alpha_tested = true;
         m.properties.retain(|p| p.name != ALPHA_REF_PROPERTY);
         m.properties
@@ -85,11 +103,19 @@ pub fn wall_material(kind: WallKind) -> Material {
     m
 }
 
-/// The wall kinds `walls` use, each once, in [`WallKind::ALL`] order.
-fn kinds_used(walls: &[WallBuild]) -> Vec<WallKind> {
-    WallKind::ALL
+/// The drawn parts of each wall in `walls`, in order.
+fn parts_of(walls: &[WallBuild]) -> Vec<Vec<WallPart>> {
+    walls
+        .iter()
+        .map(|w| split_wall(w.kind, w.layers, w.ad, &w.sections))
+        .collect()
+}
+
+/// The looks the wall `parts` use, each once, in [`WallLook::ALL`] order.
+fn looks_used(parts: &[Vec<WallPart>]) -> Vec<WallLook> {
+    WallLook::ALL
         .into_iter()
-        .filter(|k| walls.iter().any(|w| w.kind == *k))
+        .filter(|l| parts.iter().flatten().any(|p| p.look == *l))
         .collect()
 }
 
@@ -112,30 +138,37 @@ pub(super) fn wall_parts(
     first_material: i32,
     limit: usize,
 ) -> WallParts {
-    let kinds = kinds_used(walls);
+    let drawn = parts_of(walls);
+    let looks = looks_used(&drawn);
     let mut parts = WallParts::default();
-    for kind in &kinds {
-        parts.materials.push(wall_material(*kind));
+    for look in &looks {
+        parts.materials.push(wall_material(*look));
         parts.textures.push(Texture {
             kind: TEXTURE_KIND,
-            name: wall_texture_name(*kind),
-            data: encode_dds(&wall_image(*kind, WALL_TEXTURE_SIDE)),
+            name: wall_texture_name(*look),
+            data: encode_dds(&wall_image(*look, WALL_TEXTURE_SIDE)),
         });
     }
     // Each point stands on the ground layer nearest the road edge's height.
     let on_ground = |p: Vec3| ground.nearest_height(p).unwrap_or(p.y);
     let mut number = 0;
     for (w, wall) in walls.iter().enumerate() {
-        let index = kinds.iter().position(|k| *k == wall.kind).unwrap_or(0);
-        let material = first_material + index as i32;
-        let meshes: Vec<Mesh> = wall_meshes(
-            wall.kind,
-            &wall.sections,
-            wall.height_m,
-            &on_ground,
-            material,
-            limit,
-        );
+        // Each part of the wall (a layered barrier has several) has its own material.
+        let meshes: Vec<Mesh> = drawn[w]
+            .iter()
+            .flat_map(|part| {
+                let index = looks.iter().position(|l| *l == part.look).unwrap_or(0);
+                let material = first_material + index as i32;
+                wall_meshes(
+                    part.look,
+                    &part.sections,
+                    wall.height_m,
+                    &on_ground,
+                    material,
+                    limit,
+                )
+            })
+            .collect();
         for mut mesh in meshes {
             // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
             mesh.visible = !wall.hidden;

@@ -1,5 +1,6 @@
 //! Unit tests for the parent module.
 use super::*;
+use crate::wall::WallKind;
 
 /// Sections of a wall along +x from 0 to `length` m, its road side at z = 0 and its
 /// far face at z = 0.5, one per metre, on the level.

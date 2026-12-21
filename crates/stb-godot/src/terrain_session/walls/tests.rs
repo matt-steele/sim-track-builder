@@ -1,10 +1,10 @@
 //! Unit tests for the parent module.
 use super::*;
 use stb_core::track::Frame;
-use stb_core::wall::WallSection;
+use stb_core::wall::{WallKind, WallLook, WallSection};
 
 /// A straight wall 100 m long along +X, `offset` m from the line z = 0, at height `y`.
-fn wall(kind: WallKind, y: f64) -> WallBuild {
+pub(super) fn wall(kind: WallKind, y: f64) -> WallBuild {
     let sections = (0..=10)
         .map(|i| {
             let x = f64::from(i) * 10.0;
@@ -19,6 +19,8 @@ fn wall(kind: WallKind, y: f64) -> WallBuild {
         kind,
         height_m: 1.0,
         sections,
+        layers: 0,
+        ad: false,
         hidden: false,
     }
 }
@@ -50,7 +52,7 @@ fn a_wall_stands_on_its_own_height_before_any_ground_exists() {
     s.set_walls(vec![wall(WallKind::Concrete, 2.0)]);
     let walls = s.wall_arrays();
     assert_eq!(walls.len(), 1);
-    assert_eq!(walls[0].kind, WallKind::Concrete);
+    assert_eq!(walls[0].kind, WallLook::Concrete);
     let (lo, hi) = y_range(&walls[0].arrays);
     assert!((f64::from(lo) - (2.0 - stb_core::wall::WALL_SINK_M)).abs() < 1e-4);
     assert!((f64::from(hi) - 3.0).abs() < 1e-4);
@@ -79,7 +81,7 @@ fn a_wall_stands_on_the_shown_ground_and_keeps_its_kind() {
     ]);
     let walls = s.wall_arrays();
     assert_eq!(walls.len(), 2);
-    assert_eq!(walls[1].kind, WallKind::TyreWall);
+    assert_eq!(walls[1].kind, WallLook::TyreWall);
     let (_, hi) = y_range(&walls[0].arrays);
     assert!(
         hi < 1.5,
@@ -113,11 +115,7 @@ fn walls_placed_in_the_editor_are_drawn_standing_on_the_ground() {
     terrain.set_walls(session.editor().wall_builds().unwrap());
     let walls = terrain.wall_arrays();
     assert!(!walls.is_empty());
-    assert!(
-        walls
-            .iter()
-            .all(|w| w.kind == stb_core::wall::WallKind::Armco)
-    );
+    assert!(walls.iter().all(|w| w.kind == WallLook::Armco));
 }
 
 #[test]
@@ -162,8 +160,8 @@ fn a_pit_bridge_is_drawn_as_concrete_beside_the_walls() {
     s.set_pit(Some(lane.clone()));
     let arrays = s.wall_arrays();
     // The user's wall first, then the bridge in concrete, at its own height.
-    assert_eq!(arrays[0].kind, WallKind::Armco);
-    assert_eq!(arrays[1].kind, WallKind::Concrete);
+    assert_eq!(arrays[0].kind, WallLook::Armco);
+    assert_eq!(arrays[1].kind, WallLook::Concrete);
     assert_eq!(y_range(&arrays[1].arrays), (5.0, 6.0));
     // No bridge, no extra mesh.
     lane.structure.clear();
@@ -205,7 +203,7 @@ fn a_road_over_itself_draws_its_bridge_as_concrete_walls() {
     s.set_road_structure((Bridge::default(), Tunnel::default()));
     let drawn = s.wall_arrays();
     assert!(!drawn.is_empty());
-    assert!(drawn.iter().all(|w| w.kind == WallKind::Concrete));
+    assert!(drawn.iter().all(|w| w.kind == WallLook::Concrete));
 }
 
 #[test]
@@ -222,7 +220,7 @@ fn a_tunnel_under_the_bridge_adds_concrete_walls_and_a_roof() {
     s.set_road_structure((Bridge::default(), tunnel));
     let closed = s.wall_arrays();
     assert!(closed.len() > open);
-    assert!(closed.iter().all(|w| w.kind == WallKind::Concrete));
+    assert!(closed.iter().all(|w| w.kind == WallLook::Concrete));
     s.set_road_structure((Bridge::default(), Tunnel::default()));
     assert_eq!(s.wall_arrays().len(), open);
 }
@@ -257,7 +255,7 @@ fn placed_structures_draw_as_concrete_boxes_on_the_ground() {
     let walls = s.wall_arrays();
     // Three tiers and one box, all concrete, none of them real walls.
     assert_eq!(walls.len(), GRANDSTAND_TIERS + 1);
-    assert!(walls.iter().all(|w| w.kind == WallKind::Concrete));
+    assert!(walls.iter().all(|w| w.kind == WallLook::Concrete));
     // The building stands 8 m tall on ground at 0 m, sunk a little.
     let (lo, hi) = y_range(&walls[GRANDSTAND_TIERS].arrays);
     assert!((f64::from(lo) + stb_core::scenery::STRUCTURE_SINK_M).abs() < 0.05);
