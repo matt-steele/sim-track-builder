@@ -10,7 +10,9 @@ use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Texture};
 use crate::math::Vec3;
-use crate::texture::{Image, armco, concrete, encode_dds, fence, tyres};
+use crate::texture::{
+    DdsFormat, Image, armco, concrete, encode_dds, encode_dds_cutout, fence, tyres,
+};
 use crate::wall::{WallKind, WallSection, wall_meshes};
 
 /// Side of the wall textures, pixels (2 m of wall, so about 8 mm a pixel).
@@ -23,6 +25,8 @@ const ALPHA_CUTOFF: f32 = 0.5;
 const TEXTURE_KIND: i32 = 1;
 /// Material property holding the alpha test's cut-off.
 const ALPHA_REF_PROPERTY: &str = "ksAlphaRef";
+/// Top of the 0 to 255 alpha range the cut-off is scaled to.
+const ALPHA_MAX: f32 = 255.0;
 /// Steel's highlight: a little shine on Armco and fence wire.
 const STEEL_SPECULAR: f32 = 0.3;
 
@@ -61,6 +65,22 @@ pub fn wall_image(kind: WallKind, side: u32) -> Image {
 #[must_use]
 pub fn is_cut_out(kind: WallKind) -> bool {
     matches!(kind, WallKind::Armco | WallKind::CatchFence)
+}
+
+/// `kind`'s texture as the `.kn5` embeds it. A cut-out one (Armco, catch fence) is BC3
+/// with mips that keep the cut-off coverage, so its gaps do not speckle at a distance;
+/// the others are plain uncompressed.
+#[must_use]
+pub fn wall_dds(kind: WallKind) -> Vec<u8> {
+    let image = wall_image(kind, WALL_TEXTURE_SIDE);
+    if is_cut_out(kind) {
+        // The side is a whole number of 4-pixel blocks, so BC3 always takes it; the
+        // uncompressed file is the fallback.
+        if let Ok(dds) = encode_dds_cutout(&image, DdsFormat::Bc3, ALPHA_CUTOFF * ALPHA_MAX) {
+            return dds;
+        }
+    }
+    encode_dds(&image)
 }
 
 /// The `.kn5` material for `kind`'s walls, sampling its texture. The 3D preview can
@@ -119,7 +139,7 @@ pub(super) fn wall_parts(
         parts.textures.push(Texture {
             kind: TEXTURE_KIND,
             name: wall_texture_name(*kind),
-            data: encode_dds(&wall_image(*kind, WALL_TEXTURE_SIDE)),
+            data: wall_dds(*kind),
         });
     }
     // Each point stands on the ground layer nearest the road edge's height.
