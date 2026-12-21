@@ -28,8 +28,7 @@ Assetto Corsa. The repository is public: never commit secrets, private links, th
 | Chore | Command |
 | --- | --- |
 | Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--list` to see gates) |
-| Name a slice, start its note | `scripts/slice.sh check "<Feature>: <outcome>"`, then `scripts/slice.sh new "<name>" "<done when>" "<ticket ids>"` |
-| Log a reversible choice | `scripts/slice.sh decision "<name>" "<choice>.** Alternatives: ... Why: ..."` |
+| Check a slice name (optional) | `scripts/slice.sh check "<Feature>: <outcome>"` |
 | Open a PR with the required body | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
 | Stack status, sync, retarget, merge | `scripts/pr-stack.sh status\|sync\|retarget\|merge ...` |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
@@ -52,7 +51,8 @@ Use these instead of hand-written `gh api` calls: they are tested and refuse uns
 A slice is `<Feature>: <outcome>` (for example `Pit lane: reverse direction`), with a one-line "done when".
 
 1. Check the Issue's status first; never work one marked duplicate, superseded or dropped.
-2. `scripts/slice.sh new` creates the note (in `claude_log/archive/slices/`); the "done when" also tops the first PR.
+2. State the "done when" in the thread; it also tops the first PR (`open-pr.sh --done-when`).
 3. Small stacked PRs titled `<Feature>: <outcome> (N/M): <what>`, each with "Merge after #N".
 4. Run `scripts/check-all.sh`, review your own diff, open PRs with `scripts/open-pr.sh`, hand them to the reviewer.
-5. Log reversible choices with `scripts/slice.sh decision`; put the final state in the last PR. Merge commits only.
+5. Write reversible choices (choice, alternatives, why) and the final state in the PR body; the last PR carries the
+   slice's final state. Merge commits only. `scripts/slice.sh` stays available but nothing requires it.
