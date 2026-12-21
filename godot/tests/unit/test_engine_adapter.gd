@@ -209,3 +209,24 @@ func test_asphalt_detail_material_reads_paint_from_alpha_other_classes_do_not() 
 	var land := Adapter.make_material("terrain", maps, params) as ShaderMaterial
 	check(is_equal_approx(road.get_shader_parameter("alpha_is_paint"), 1.0), "road paints")
 	check(is_equal_approx(land.get_shader_parameter("alpha_is_paint"), 0.0), "land does not")
+
+
+func test_surface_positions_and_uv2_work_or_report_a_headless_renderer() -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	mesh.surface_set_material(0, material)
+	var uv2 := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN])
+	if mesh.surface_get_arrays(0).is_empty():
+		# The headless renderer keeps no geometry: both report it rather than guess.
+		check(Adapter.surface_positions(mesh, 0).is_empty(), "no positions headless")
+		check(not Adapter.set_surface_uv2(mesh, 0, uv2), "not written headless")
+		return
+	check(Adapter.surface_positions(mesh, 0).size() == 3, "three vertices")
+	check(not Adapter.set_surface_uv2(mesh, 0, PackedVector2Array([Vector2.ZERO])), "wrong length refused")
+	check(Adapter.set_surface_uv2(mesh, 0, uv2), "written")
+	check(mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] == uv2, "uv2 stored")
+	check(mesh.surface_get_material(0) == material, "material kept")

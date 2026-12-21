@@ -187,6 +187,39 @@ static func make_multimesh(mesh: Mesh, count: int, transforms: PackedFloat32Arra
 	return multimesh
 
 
+## The vertex positions of `mesh`'s surface `surface`; empty when the renderer keeps no geometry
+## (the dummy renderer of a headless run).
+static func surface_positions(mesh: ArrayMesh, surface: int) -> PackedVector3Array:
+	var arrays := mesh.surface_get_arrays(surface)
+	if arrays.is_empty():
+		return PackedVector3Array()
+	return arrays[Mesh.ARRAY_VERTEX]
+
+
+## Gives surface `surface` of `mesh` the second texture coordinates `uv2` (one per vertex),
+## keeping every surface's geometry and material. Returns false, changing nothing, when the
+## renderer keeps no geometry or `uv2` does not match the vertices.
+static func set_surface_uv2(mesh: ArrayMesh, surface: int, uv2: PackedVector2Array) -> bool:
+	var kept: Array[Array] = []
+	var materials: Array[Material] = []
+	# Step 1: read every surface, since a surface cannot be replaced alone.
+	for i in range(mesh.get_surface_count()):
+		var arrays := mesh.surface_get_arrays(i)
+		if arrays.is_empty():
+			return false
+		kept.append(arrays)
+		materials.append(mesh.surface_get_material(i))
+	if uv2.size() != kept[surface][Mesh.ARRAY_VERTEX].size():
+		return false
+	kept[surface][Mesh.ARRAY_TEX_UV2] = uv2
+	# Step 2: put them back in the same order with their materials.
+	mesh.clear_surfaces()
+	for i in range(kept.size()):
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kept[i])
+		mesh.surface_set_material(i, materials[i])
+	return true
+
+
 ## A static collision body for `mesh`, tagged with the physics `surface_id` it stands on.
 static func make_collision_body(mesh: Mesh, surface_id: String) -> StaticBody3D:
 	var body := StaticBody3D.new()

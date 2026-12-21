@@ -9,6 +9,7 @@ const AppState := preload("res://ui/app_state.gd")
 
 const Config := preload("res://visual/visual_config.gd")
 const Runner := preload("res://visual/visual_runner.gd")
+const RubberShot := preload("res://visual/rubber_shot.gd")
 const TrackRenderer := preload("res://visual/track_renderer.gd")
 const UiShots := preload("res://visual/ui_shots.gd")
 
@@ -33,6 +34,7 @@ func _run() -> void:
 		var shots: Dictionary = await UiShots.take(self)
 		for name in shots:
 			failures += _report(Runner.check_picture(name, shots[name], options, Config.UI_MAX_BAD_FRACTION))
+		failures += await _check_rubber(options)
 	print("VISUAL ", "FAILED (%d)" % failures if failures > 0 else "OK")
 	quit(1 if failures > 0 else 0)
 
@@ -49,6 +51,20 @@ func _check_track(track_dir: String, options: Dictionary) -> int:
 		var name := "%s_%s" % [Runner.track_id(track_dir), view]
 		failures += _report(Runner.check_picture(name, pictures[view], options, Config.TRACK_MAX_BAD_FRACTION))
 	return failures
+
+
+## Draws the road with and without rubber (STBG-27), checks both pictures and that the rubber
+## shows; returns the number of failures. Skipped when the extension is not loaded.
+func _check_rubber(options: Dictionary) -> int:
+	var pictures: Dictionary = await RubberShot.take(self)
+	if pictures.is_empty():
+		return 0
+	var failures := 0
+	for name in pictures:
+		failures += _report(Runner.check_picture(name, pictures[name], options, Config.TRACK_MAX_BAD_FRACTION))
+	if not RubberShot.shows_rubber(pictures):
+		return failures + _report({"ok": false, "message": "no rubber shows on the road"})
+	return failures + _report({"ok": true, "message": "rubber shows on the road"})
 
 
 ## Prints one result line; returns 1 for a failure, else 0.

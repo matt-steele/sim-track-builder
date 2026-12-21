@@ -88,3 +88,13 @@ func test_the_road_shader_declares_the_uniforms_the_feature_sets() -> void:
 	Feature.new(_session()).bind_road(road)
 	for uniform: String in ["rubber_map", "wear_map", "rubber_strength", "wear_strength"]:
 		check(road.shader.code.contains("uniform") and road.shader.code.contains(uniform), "shader declares %s" % uniform)
+
+
+func test_the_bridge_reports_dust_by_class_and_slide() -> void:
+	var session := _session()
+	# Sand kicks up its full dust on a long slide, asphalt little, and an unknown class none.
+	check_near(session.dust("sand", 10.0), 1.0, "sand, long slide")
+	check_near(session.dust("sand", 1.0), 0.5, "sand, short slide")
+	check(session.dust("asphalt", 10.0) < 0.5 and session.dust("asphalt", 10.0) > 0.0, "asphalt raises little")
+	check_near(session.dust("lava", 10.0), 0.0, "unknown class")
+	check_near(session.dust("sand", 0.0), 0.0, "no slide")

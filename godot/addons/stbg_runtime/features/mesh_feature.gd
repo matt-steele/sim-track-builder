@@ -5,6 +5,7 @@ extends RefCounted
 
 const Merger := preload("res://addons/stbg_runtime/features/mesh_merger.gd")
 const Adapter := preload("res://addons/stbg_runtime/adapter/engine_adapter.gd")
+const RoadUv2 := preload("res://addons/stbg_runtime/features/road_uv2.gd")
 const PackagePath := preload("res://addons/stbg_runtime/loader/package_path.gd")
 
 ## Name of the group node that holds a mesh's collision body.
@@ -12,8 +13,9 @@ const COLLISION_SUFFIX := "_collision"
 
 
 ## Adds every manifest mesh to its chunk node in `chunks` (chunk id to `Node3D`). Meshes that
-## cannot be read are added to `errors`. Returns `{"meshes": int, "bodies": int}` counts.
-static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, materials: Dictionary, errors: Array[String]) -> Dictionary:
+## cannot be read are added to `errors`. `road` is `RoadUv2.prepare`'s result, empty for no UV2.
+## Returns `{"meshes": int, "bodies": int}` counts.
+static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, materials: Dictionary, errors: Array[String], road: Dictionary = {}) -> Dictionary:
 	var counts := {"meshes": 0, "bodies": 0}
 	var groups := _lod_groups(manifest)
 	var merger := Merger.new()
@@ -31,6 +33,9 @@ static func add_all(manifest: Dictionary, folder: String, chunks: Dictionary, ma
 			merger.add(entry, _offset(entry), _mesh_instances(scene), chunk, materials)
 			counts["meshes"] += 1
 		elif entry["render"]:
+			if RoadUv2.wants(entry, road):
+				# The road reads rubber and wear at track-space UV2 (STBG-27).
+				RoadUv2.apply(_mesh_instances(scene), road, chunk.position + _offset(entry))
 			_place(entry, scene, materials, groups, chunk)
 			counts["meshes"] += 1
 		scene.free()

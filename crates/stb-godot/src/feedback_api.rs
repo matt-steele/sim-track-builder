@@ -106,6 +106,17 @@ impl StbgFeedback {
         result.is_ok()
     }
 
+    /// How much dust (0 to 1) a tyre sliding `slip_m` metres on a surface of manifest class
+    /// `surface_class` raises; 0 for an unknown class, which has nothing to raise.
+    #[func]
+    fn dust(&self, surface_class: GString, slip_m: f64) -> f64 {
+        let raised = self
+            .session
+            .dust(&surface_class.to_string(), slip_m as f32)
+            .unwrap_or(0.0);
+        f64::from(raised)
+    }
+
     /// The rubber or wear layer as `{columns, rows, r8: PackedByteArray}`; empty for another id.
     #[func]
     fn layer_texels(&self, id: GString) -> VarDictionary {
