@@ -10,4 +10,4 @@
 
 ## Follow-ups
 
-- Painted bands stopping at walls: the Blender painted bands were removed (`run-off-remove-painted-bands`); no band code was found to fix. Asked the coordinator which bands are meant.
+- The "painted bands stop at walls" clause is obsolete: the tracker row says it is moot after #103 (painted bands removed). TP-120 is not in the repository and the code had no spur sink, so this slice builds it.
