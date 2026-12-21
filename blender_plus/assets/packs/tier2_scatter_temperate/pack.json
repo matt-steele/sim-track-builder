@@ -455,7 +455,7 @@
     {
       "name": "tree_a",
       "file": "tree_a.obj",
-      "sha256": "b35e1ba1220056f033a060fd5e95819e6667b021aae193a67a6e174ade065f84",
+      "sha256": "c3005b87b3c0b7a443906d6cf31b7538e1f210866082a985d2c6a0c66ab8c441",
       "source": {
         "asset": "island_tree_02",
         "author": "Rico Cilliers, Rob Tuytel",
@@ -467,7 +467,7 @@
     {
       "name": "tree_b",
       "file": "tree_b.obj",
-      "sha256": "19c9025b007342f2d3431937264566730666f8f329f3564d0b68ba43ab7d7dd1",
+      "sha256": "77f9edd23d82d6ebb92ad567a1c5326861e769b4f6a6a21c6edcefe15f528278",
       "source": {
         "asset": "island_tree_03",
         "author": "Rico Cilliers, Rob Tuytel",
@@ -479,7 +479,7 @@
     {
       "name": "tree_c",
       "file": "tree_c.obj",
-      "sha256": "9bc13cedc5935a4fd0372869fed9bde20c2bf433f2c32bc201f8edb265c9b9f9",
+      "sha256": "68da5aae8560ded3be94140eabb28a4457bb0e393eb0025862ad75d84ea019ab",
       "source": {
         "asset": "tree_small_02",
         "author": "Rico Cilliers",
@@ -491,7 +491,7 @@
     {
       "name": "tree_d",
       "file": "tree_d.obj",
-      "sha256": "f806a7971bbbdfa6b01a357167b48b83d1d541df1dfa875cb65595acacf8bc31",
+      "sha256": "2a1c943747d642c133be07140d5e0532cc6b3d2372b40dc73ed489b7a841f0d8",
       "source": {
         "asset": "island_tree_01",
         "author": "Rico Cilliers, Rob Tuytel",
@@ -1066,6 +1066,7 @@
         ],
         "top": true,
         "topLiftShare": 0.75,
+        "levelPlanes": false,
         "alphaRef": 0.5,
         "tint": null,
         "models": [
@@ -1380,6 +1381,16 @@
         }
       }
     ],
+    "biomeLook": {
+      "ground": {
+        "tint": [0.66, 0.8, 0.5], "horizon_colour": [0.68, 0.76, 0.82], "horizon_strength": 0.85, "macro_strength": 0.4,
+        "shader_classes": ["terrain", "grass"]
+      },
+      "post": {
+        "tonemap": "agx", "tonemap_white": 6.0, "ssao_intensity": 1.0, "ssao_radius_m": 1.0, "sky_cloud_cover": 0.45,
+        "glow_intensity": 0.2, "glow_threshold": 1.1, "instance_cull_m": 180.0, "saturation": 1.15
+      }
+    },
     "looks": [
       {
         "texture": "rock",

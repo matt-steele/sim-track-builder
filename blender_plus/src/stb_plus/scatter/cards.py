@@ -29,6 +29,9 @@ SIDES = np.array([[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], dtype=np.int64)
 NORMAL_DEPTH = 0.5
 """How far below the base, as a share of the plant's height, its normals point away from."""
 
+LEVEL_PLANE_NORMAL_Y = 0.9
+"""A triangle whose geometric normal has |y| at or above this lies level (a top plane)."""
+
 Rect = tuple[float, float, float, float]
 """An atlas rectangle (u0, v0, u1, v1), v down (Direct3D): v0 is its top row."""
 
@@ -125,3 +128,33 @@ def _plane(view: CardView) -> tuple[np.ndarray, np.ndarray]:
     )
     corners[:, 1] = view.lift_m
     return corners, uvs
+
+
+def drop_level_planes(shape: Shape) -> Shape:
+    """`shape` without its level triangles (the top planes), unused vertices removed.
+
+    Why: a level plane is a thin sliver seen from a driver's eye height, and its
+    alpha-tested edge shows as a horizontal streak through a tree band and as dashes
+    against the sky. Trees are seen from the ground, so they go without the plane.
+    Returns `shape` itself when it has no level triangle; raises ValueError when
+    every triangle is level, which would leave nothing to draw.
+    """
+    triangles = shape.triangles
+    corners = shape.positions[triangles]
+    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    length = np.linalg.norm(normal, axis=1)
+    # Zero-area triangles have no normal; they are not level, so they stay.
+    level = np.abs(normal[:, 1]) >= LEVEL_PLANE_NORMAL_Y * np.maximum(length, np.finfo(float).tiny)
+    level &= length > 0.0
+    if not level.any():
+        return shape
+    kept = triangles[~level]
+    if not len(kept):
+        raise ValueError("every triangle is level, so no plane would remain")
+    used, inverse = np.unique(kept, return_inverse=True)
+    return Shape(
+        shape.positions[used],
+        inverse.reshape(-1, 3).astype(np.int64),
+        shape.uvs[used],
+        None if shape.normals is None else shape.normals[used],
+    )

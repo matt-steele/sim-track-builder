@@ -191,6 +191,8 @@ def card_atlas(recipe: dict[str, Any], work: Path, pack: Path) -> dict[str, Shap
             if normals is not None:
                 rendered = folder / f"{model['name']}_{view}_normal.png"
                 normals[top : top + cell_h, left : left + cell_w] = read_png(rendered.read_bytes())
+            if view >= len(recipe["turnsDeg"]) and not recipe.get("levelPlanes", True):
+                continue  # why: the top view stays in the atlas (cell numbering) but gets no plane
             views.append(card_view(recipe, info, view, rect))
         shapes[model["name"]] = card_shape(views)
     if recipe.get("tint"):
