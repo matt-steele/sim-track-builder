@@ -2,7 +2,7 @@
 
 **Done when:** Material parameters, track-space rubber and wear textures, the wind field and the engine-free channel interface exist and are tested in CI (STBG-19)
 
-**Status:** merged (PR #N)
+**Status:** merged (PR #581)
 
 ## What exists now
 
