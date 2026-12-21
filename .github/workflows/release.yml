@@ -4,6 +4,7 @@
 # macOS .dmg, Linux AppImage, all unsigned) and attaches everything with SHA256SUMS.txt to a DRAFT GitHub
 # release. Publishing the draft stays a person's step on the Releases page.
 #
+# Pushes to main build the same way as a dry run (installers kept 14 days as artifacts).
 # Pull requests that touch the release scripts run the same build and checks as a
 # dry run (archives uploaded as run artifacts, nothing published). "Run workflow"
 # on the Actions tab does the same for any branch. See docs/RELEASING.md.
@@ -12,6 +13,9 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    # Every merge to main also builds and checks the installers (T-285); nothing is
+    # published, the files are kept as short-lived run artifacts.
+    branches: [main]
   pull_request:
     paths:
       - .github/workflows/release.yml
