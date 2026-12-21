@@ -1,10 +1,11 @@
 """The build's kerbs step, and hiding the relief tiles once they are baked.
 
-`edges_step` adds the kerb objects (made by the kerb node group, `blender.kerbs`),
-reads them back into the plan with their fit report and the physics they cover
-(`stb_plus.build.with_kerbs`), so the kn5 ships the kerbs the `.blend` holds, and adds a relief tile for each edge material in use, for the bake
-step's high-to-low bake (`edge_relief`). `hide_tiles` hides those tiles afterwards: they
-sit 10 km below the track and only serve the bake.
+`edges_step` adds the kerb objects (made by the kerb node group, `blender.kerbs`), reads
+them back into the plan with their fit report and the physics they cover
+(`stb_plus.build.with_kerbs`), so the kn5 ships the kerbs the `.blend` holds, and adds a
+relief tile for each edge material in use, for the bake step's high-to-low bake
+(`edge_relief`). `hide_tiles` hides those tiles afterwards: they sit 10 km below the
+track and only serve the bake.
 """
 
 from __future__ import annotations

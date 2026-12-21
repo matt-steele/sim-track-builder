@@ -203,7 +203,6 @@ def test_track_scatter_takes_land_cover(tmp_path):
     assert all(plan.scatter.counts[kind] <= count for kind, count in alone.items())
 
 
-
 def test_with_terrain_the_scatter_also_stands_on_the_terrain(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_document(), package)

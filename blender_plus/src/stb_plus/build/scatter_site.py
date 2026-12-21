@@ -91,7 +91,6 @@ def track_scatter(
     return regional_scatter((), scatter_site(grid, meshes, extras))
 
 
-
 def wall_points(triangles: np.ndarray) -> np.ndarray:
     """(k, 2) plan points every WALL_STEP_M or closer along every triangle edge, snapped."""
     if not len(triangles):

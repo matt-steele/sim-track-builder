@@ -52,8 +52,7 @@ def cover_problems(edges: list[EdgeMesh], hidden: list[PhysicsMesh]) -> list[str
     """Hidden KERB meshes that the written kerbs do not cover."""
     covered = set(covered_kerbs(edges, [m for m in hidden if m.surface == KERB_SURFACE]))
     return [
-        f"physics mesh {m.node.name} is hidden but not covered "
-        f"({UNCOVERED_SLACK_M2} m2 slack)"
+        f"physics mesh {m.node.name} is hidden but not covered ({UNCOVERED_SLACK_M2} m2 slack)"
         for m in hidden
         if m.node.name not in covered
     ]

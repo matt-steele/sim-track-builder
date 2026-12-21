@@ -1,10 +1,11 @@
 """The kerbs in the `.blend`: their collection, objects and materials.
 
 The kerbs are made by the kerb node group (`blender.kerbs`), one object each; `edge_step`
-runs it. Barriers are not made here: the editor builds them (T-291). Each material shows the same pack textures the kn5
-embeds: the diffuse as base colour (and alpha for the chain-link fence), the normal
-map as normals. DDS textures use DirectX conventions, so the material flips v (DDS
-rows run top down) and the normal map's green channel (Blender expects OpenGL).
+runs it. Barriers are not made here: the editor builds them (T-291). Each material shows
+the same pack textures the kn5 embeds: the diffuse as base colour (and alpha for the
+chain-link fence), the normal map as normals. DDS textures use DirectX conventions, so
+the material flips v (DDS rows run top down) and the normal map's green channel
+(Blender expects OpenGL).
 """
 
 from __future__ import annotations

@@ -9,7 +9,6 @@ from builders import DummySpec, MeshSpec, kn5_bytes, package_files, sample_tree,
 from stb_plus.build import (
     EDGE_GROUP,
     EdgeBuild,
-    build_edges,
     edge_check,
     edge_problems,
     export_package,
