@@ -54,11 +54,12 @@ PLACED_CONTRACT: tuple[GroupInput, ...] = (
     GroupInput("Far", "VALUE", 0.01, 10.0, (ARMCO_POST[2],)),
     GroupInput("Sides", "INT", 3.0, 64.0, (float(TYRE_SIDES),)),
     GroupInput("Tile", "VALUE", 0.01, 100.0, (DEFAULT_TILE_M,)),
+    GroupInput("Phase", "VALUE", 0.0, 2.0, (0.5,)),
 )
 """The placed group's inputs in order.
 
 `Geometry` is the frame; `Shape` indexes `SHAPES` (a box post, or a tyre stack of
-`Sides` sides). One stands every `Spacing` metres, the first half a spacing in, each
+`Sides` sides). One stands every `Spacing` metres, the first `Phase` spacings in, each
 `Along` long (a box) and reaching from `Near` to `Far` behind the face, foot to top.
 """
 PLACED_OUTPUTS: dict[str, str] = {"Geometry": "GEOMETRY", "stb_s": "FLOAT"}
@@ -90,4 +91,5 @@ def part_values(part: SweptPart | PlacedPart, side: str, tile_m: float) -> dict[
         "Near": near,
         "Far": far,
         "Tile": tile_m,
+        "Phase": part.phase,
     }

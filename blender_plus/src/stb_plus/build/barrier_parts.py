@@ -24,26 +24,48 @@ import numpy as np
 FOOT = 1000.0
 """A section's down value meaning "at the physics wall's foot" (deeper than any wall)."""
 _W_BEAM = [[0.0, 0.0], [0.05, 0.08], [0.0, 0.155], [0.05, 0.23], [0.0, 0.31]]
+ARMCO_BEAM_HEIGHT_M = 0.31
+"""Height of one W-beam section."""
+ARMCO_BEAMS = 3
+"""W-beam sections stacked edge to edge from the top: a racing barrier, about 3 ft high."""
 ARMCO_THICKNESS_M = 0.004
 """Thickness of the armco rail's steel."""
+
+
+def _stacked_beams(count: int) -> np.ndarray:
+    """`count` W-beams butted edge to edge from the top, as one closed section.
+
+    The front runs from the lowest beam's foot up to the top, the back from the top down,
+    so the stack reads as one rail with a joint line where each beam meets the next.
+    """
+    front: list[list[float]] = []
+    for k in reversed(range(count)):
+        offset = k * ARMCO_BEAM_HEIGHT_M
+        beam = [[o, d + offset] for o, d in _W_BEAM[::-1]]
+        # A beam's top is the next beam's foot: keep that point once.
+        front.extend(beam if not front else beam[1:])
+    back = [[o + ARMCO_THICKNESS_M, d] for o, d in front[::-1]]
+    return np.array([*front, *back], dtype=np.float64)
+
+
 FENCE_GAP_M = 0.01
 """Gap between the fence's front panel and its back panel, so they never coincide."""
 SECTIONS: dict[str, np.ndarray] = {
     "concrete": np.array(
         [[0.0, FOOT], [0.0, 0.05], [0.05, 0.0], [0.30, 0.0], [0.35, 0.05], [0.40, FOOT]]
     ),
-    "armco": np.array(
-        [*_W_BEAM[::-1], *[[o + ARMCO_THICKNESS_M, d] for o, d in _W_BEAM]], dtype=np.float64
-    ),
+    "armco": _stacked_beams(ARMCO_BEAMS),
     "fence": np.array([[0.0, FOOT], [0.0, 0.0]]),
     "fence_back": np.array([[FENCE_GAP_M, FOOT], [FENCE_GAP_M, 0.0]]),
+    "sheet": np.array([[0.0, FOOT], [0.0, 0.0]]),
 }
 """Sections by name, in the order of the swept group's `Section` input.
 
 Concrete: upright face, chamfered top, a back that leans out to a 0.4 m foot. Armco:
-a W-beam rail at the top of the wall, front from its foot up, then the back down.
+three W-beam rails stacked from the top of the wall, front from the foot up, then the back down.
 Fence: one upright panel from the foot to the top, seen from the road; its back panel
-sits `FENCE_GAP_M` behind, seen from behind (coincident panels render black).
+sits `FENCE_GAP_M` behind, seen from behind (coincident panels render black). Sheet: the
+tyre wall's plain upright facing, from the foot to the top.
 """
 SHAPES = ("box", "tyre")
 """Placed shapes, in the order of the placed group's `Shape` input."""
@@ -59,18 +81,24 @@ TYRES = "polish_tyres"
 """Material of tyre stacks."""
 FENCE = "polish_fence"
 """Material of catch fence panels (chain link, alpha tested)."""
-ARMCO_POST_SPACING_M = 2.0
-"""Distance between armco posts."""
+ARMCO_POST_SPACING_M = 3.0
+"""Distance between armco posts (10 ft)."""
 ARMCO_POST = (0.1, 0.06, 0.21)
 """Armco post: length along, and its near and far side outward of the face."""
 FENCE_POST_SPACING_M = 3.0
 """Distance between catch fence posts."""
 FENCE_POST = (0.08, 0.01, 0.09)
 """Catch fence post: length along, and its near and far side outward of the face."""
-TYRE_STACK = (2.0 * TYRE_RADIUS_M, 0.0, 2.0 * TYRE_RADIUS_M)
-"""Tyre stack: a tyre's width along, touching the face, one width deep."""
+TYRE_ROWS = 4
+"""Rows of tyre stacks across a tyre wall, every other one shifted half a stack along."""
 TYRE_SPACING_M = 2.0 * TYRE_RADIUS_M + 0.02
-"""Distance between tyre stacks: a tyre's width plus a small gap."""
+"""Distance between tyre stacks along a row: a tyre's width plus a small gap."""
+TYRE_ROW_PITCH_M = 0.46
+"""Distance between rows: less than a tyre's width, as shifted stacks nest between."""
+TYRE_FACING_GAP_M = 0.02
+"""Gap between the urethane facing and the first row, so the two never coincide."""
+TYRE_PHASES = (0.5, 1.0)
+"""A row's first stack, in spacings from the wall's start: even rows and odd rows."""
 
 
 @dataclass(frozen=True)
@@ -90,18 +118,33 @@ class SweptPart:
 
 @dataclass(frozen=True)
 class PlacedPart:
-    """A shape of `SHAPES` stood every `spacing_m`; `size` is (along, near, far) in metres."""
+    """A shape of `SHAPES` stood every `spacing_m`, the first `phase` spacings in.
+
+    `size` is (along, near, far) in metres.
+    """
 
     part: str
     material: str
     spacing_m: float
     shape: str
     size: tuple[float, float, float]
+    phase: float = 0.5
 
     @property
     def depth_m(self) -> float:
         """How far behind the face the part reaches."""
         return self.size[2]
+
+
+def _tyre_rows() -> tuple[PlacedPart, ...]:
+    """The tyre wall's rows of stacks, nearest the road first, alternate rows shifted."""
+    rows = []
+    for row in range(TYRE_ROWS):
+        near = TYRE_FACING_GAP_M + row * TYRE_ROW_PITCH_M
+        size = (2.0 * TYRE_RADIUS_M, near, near + 2.0 * TYRE_RADIUS_M)
+        phase = TYRE_PHASES[row % len(TYRE_PHASES)]
+        rows.append(PlacedPart(f"tyres_{row}", TYRES, TYRE_SPACING_M, "tyre", size, phase))
+    return tuple(rows)
 
 
 KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
@@ -110,7 +153,7 @@ KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
         SweptPart("rail", STEEL, "armco"),
         PlacedPart("posts", STEEL, ARMCO_POST_SPACING_M, "box", ARMCO_POST),
     ),
-    "tyreWall": (PlacedPart("", TYRES, TYRE_SPACING_M, "tyre", TYRE_STACK),),
+    "tyreWall": (SweptPart("facing", TYRES, "sheet"), *_tyre_rows()),
     "catchFence": (
         SweptPart("fence", FENCE, "fence"),
         SweptPart("fence_back", FENCE, "fence_back", back=True),

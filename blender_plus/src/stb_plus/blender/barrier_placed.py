@@ -3,12 +3,12 @@
 `placed_group` builds `PLACED_GROUP` to `PLACED_CONTRACT` (`stb_plus.build`). Its
 geometry input is the wall's frame, one point per station on the face line carrying the
 frame's vectors and heights (`FRAME_ATTRIBUTES`). It stands a shape every `Spacing`
-metres along the frame, the first half a spacing in: the frame is read at each spot's
-distance along (linearly between stations, by sampling a curve laid out by distance),
-and the shape stands on the foot there, turned to the outward direction, as tall as the
-top. A shape is a box post (`Along` long) or a tyre stack (`Sides` sides), reaching from
-`Near` to `Far` behind the face, with no bottom; its UVs are in texture repeats of `Tile`
-metres, and each vertex keeps its spot's distance along (`stb_s`).
+metres along the frame, the first `Phase` spacings in (half by default): the frame is
+read at each spot's distance along (linearly between stations, by sampling a curve laid
+out by distance), and the shape stands on the foot there, turned to the outward
+direction, as tall as the top. A shape is a box post (`Along` long) or a tyre stack
+(`Sides` sides), reaching from `Near` to `Far` behind the face, with no bottom; its UVs
+are in texture repeats of `Tile` metres, and each vertex keeps its spot's distance along (`stb_s`).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def _spots(tree: bpy.types.NodeTree, given: Socket) -> Socket:
     # Step 1: the frame's first and last distances, and how many spacings fit between.
     frame = given["Geometry"]
     first, last = (_frame_s(tree, frame, end) for end in (0, 1))
-    half = math_node(tree, "MULTIPLY", given["Spacing"], 0.5)
+    half = math_node(tree, "MULTIPLY", given["Spacing"], given["Phase"])
     room = math_node(tree, "SUBTRACT", math_node(tree, "SUBTRACT", last, first), half)
     count = math_node(
         tree,

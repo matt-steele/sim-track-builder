@@ -27,7 +27,14 @@ from stb_plus.build import (
     SweptRead,
     contract_differences,
 )
-from stb_plus.build.barrier_parts import FENCE_GAP_M, TYRE_RADIUS_M, TYRE_SIDES
+from stb_plus.build.barrier_parts import (
+    FENCE_GAP_M,
+    KINDS,
+    TYRE_FACING_GAP_M,
+    TYRE_RADIUS_M,
+    TYRE_ROW_PITCH_M,
+    TYRE_SIDES,
+)
 from stb_plus.build.barrier_reads import fit_barriers
 from stb_plus.build.barriers import FREE_REACH_M, BarrierPlan, BarrierReport, WallFrame
 from stb_plus.build.edge_look import default_edge_look, tile_m
@@ -156,19 +163,26 @@ def test_a_section_stops_at_the_station_reach() -> None:
     assert (FACE_Z - read.points[:, :, 2]).max() == pytest.approx(0.2, abs=1e-5)
 
 
-@pytest.mark.parametrize(("kind", "part", "spacing", "reach"), [
-    ("armco", "posts", 2.0, (0.06, 0.21)),
-    ("catchFence", "posts", 3.0, (0.01, 0.09)),
-    ("tyreWall", "", 2.0 * TYRE_RADIUS_M + 0.02, (0.0, 2.0 * TYRE_RADIUS_M)),
+_TYRE_SPACING = 2.0 * TYRE_RADIUS_M + 0.02
+_ROW_1 = TYRE_FACING_GAP_M + TYRE_ROW_PITCH_M
+
+
+@pytest.mark.parametrize(("kind", "part", "spacing", "stand"), [
+    ("armco", "posts", 3.0, (0.06, 0.21, 0.5)),
+    ("catchFence", "posts", 3.0, (0.01, 0.09, 0.5)),
+    ("tyreWall", "tyres_0", _TYRE_SPACING, (TYRE_FACING_GAP_M, TYRE_FACING_GAP_M + 0.6, 0.5)),
+    ("tyreWall", "tyres_1", _TYRE_SPACING, (_ROW_1, _ROW_1 + 0.6, 1.0)),
 ])  # fmt: skip
 def test_placed_shapes_stand_at_the_spacing_from_foot_to_top(
-    kind: str, part: str, spacing: float, reach: tuple[float, float]
+    kind: str, part: str, spacing: float, stand: tuple[float, float, float]
 ) -> None:
+    # `stand` is where the shape reaches behind the face (near, far) and its phase.
+    reach, phase = stand[:2], stand[2]
     read = read_barrier(_built(kind)[part])
     assert isinstance(read, PlacedRead)
-    # The first half a spacing in, then every spacing, none past the last station.
+    # The first `phase` spacings in, then every spacing, none past the last station.
     last = FIRST_S + STATIONS - 1
-    expected = np.arange(FIRST_S + spacing / 2.0, last, spacing)
+    expected = np.arange(FIRST_S + spacing * phase, last, spacing)
     assert np.unique(read.s.round(4)) == pytest.approx(expected, abs=1e-4)
     assert read.positions[:, 1].min() == pytest.approx(FOOT, abs=1e-5)
     assert read.positions[:, 1].max() == pytest.approx(TOP, abs=1e-5)
@@ -194,7 +208,7 @@ def test_placed_shapes_stand_at_the_spacing_from_foot_to_top(
 
 def test_a_tyre_stack_has_its_sides_and_a_capped_top() -> None:
     frame = replace(_frame(stations=2), s=np.array([FIRST_S, FIRST_S + 0.5]))
-    read = read_barrier(_built("tyreWall", frame)[""])
+    read = read_barrier(_built("tyreWall", frame)["tyres_0"])
     assert isinstance(read, PlacedRead)
     # One stack: its sides, and the top's n-gon as triangles.
     assert len(read.triangles) == 2 * TYRE_SIDES + TYRE_SIDES - 2
@@ -209,11 +223,12 @@ def test_a_tyre_stack_has_its_sides_and_a_capped_top() -> None:
 
 def test_a_wall_too_short_for_a_shape_builds_none_but_is_built() -> None:
     frame = replace(_frame(stations=2), s=np.array([FIRST_S, FIRST_S + 0.2]))
-    read = read_barrier(_built("tyreWall", frame)[""])
+    read = read_barrier(_built("tyreWall", frame)["tyres_0"])
     assert isinstance(read, PlacedRead)
     assert read.triangles.shape == (0, 3)
     meshes, report = fit_barriers(_plan("tyreWall", frame), [read])
-    assert (meshes, report.passed) == ([], True)
+    # Built but empty: only the wall's other parts (its facing, three more rows) are unread.
+    assert (meshes, report.unread) == ([], len(KINDS["tyreWall"]) - 1)
 
 
 def test_the_read_back_parts_ship_and_an_unbuilt_one_fails() -> None:
