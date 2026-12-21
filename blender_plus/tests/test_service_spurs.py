@@ -11,7 +11,15 @@ import pytest
 from stb_plus.scatter import GroundProbe
 from stb_plus.service import SETTINGS, Posts, ServiceBuild, SpurSite, with_spurs
 from stb_plus.service.ribbon import cross_sections
-from stb_plus.service.spurs import candidates, post_spur, spur_free, spur_plan, spurs, try_spur
+from stb_plus.service.spurs import (
+    candidates,
+    post_spur,
+    spur_free,
+    spur_plan,
+    spurs,
+    try_spur,
+    tucked,
+)
 
 ROAD = np.stack([np.linspace(-50.0, 50.0, 51), np.full(51, 20.0)], axis=1)
 """A straight service road along z = 20, points every 2 m."""
@@ -85,8 +93,10 @@ def test_try_spur_lays_a_spur_and_refuses_a_steep_climb():
     spur = try_spur(ROAD, (POST, 1.5, np.array([0.0, 20.0])), _site(), SETTINGS)
     assert spur is not None
     assert spur.section.shape == (*spur.line.shape[:1], SETTINGS.columns + 2, 3)
-    gap = spur.section[:, 1:-1, 1]
+    gap = spur.section[:-1, 1:-1, 1]
     assert gap.min() == pytest.approx(SETTINGS.lift_m)
+    # The last row sinks under the service road's surface (no coplanar overlap strip).
+    assert spur.section[-1, 1:-1, 1].max() == pytest.approx(-SETTINGS.spur_tuck_m)
     # A 30% grade (the slope limit allows it, the grade limit does not).
     steep = replace(SETTINGS, max_slope=1.0)
     ramp = _site(ground=_sheet(200.0, tilt_z=0.3))
@@ -124,3 +134,13 @@ def test_with_spurs_appends_pieces_meshes_and_narrower_half_widths():
     ground = GroundProbe(_sheet(200.0))
     assert out.problems(ground, GroundProbe(np.zeros((0, 3, 3)))) == []
     assert ServiceBuild((), (), ()).half_widths.shape == (0,)
+
+
+def test_tucked_sinks_only_the_last_rows_road_vertices():
+    section = np.zeros((3, SETTINGS.columns + 2, 3))
+    section[..., 1] = SETTINGS.lift_m
+    out = tucked(section, SETTINGS)
+    assert (out[:-1] == section[:-1]).all()
+    assert (out[-1, [0, -1]] == section[-1, [0, -1]]).all()
+    assert out[-1, 1:-1, 1] == pytest.approx(-SETTINGS.spur_tuck_m)
+    assert section[-1, 1, 1] == SETTINGS.lift_m
