@@ -1,6 +1,6 @@
 """Reader for AC1 `.kn5` model files (version 6), with no Blender dependency.
 
-The layout follows sim-track-builder's `claude_log/AC1_FORMAT_NOTES.md`: a header,
+The layout follows sim-track-builder's `claude_log/archive/AC1_FORMAT_NOTES.md`: a header,
 textures, materials, then a depth-first node tree. Every node keeps the exact bytes
 of its own record (`Node.raw`), so a writer can pass physics meshes through
 byte-for-byte without re-encoding them.

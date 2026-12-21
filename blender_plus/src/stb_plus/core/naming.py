@@ -1,6 +1,6 @@
 """AC1 node-name rules: which meshes are physics, which surface they use, which are markers.
 
-From sim-track-builder's `claude_log/AC1_FORMAT_NOTES.md`: a collision mesh is named
+From sim-track-builder's `claude_log/archive/AC1_FORMAT_NOTES.md`: a collision mesh is named
 `<digits><SURFACE KEY><anything>` and is physical only when the digits are above 0;
 `AC_*` names are gameplay dummies (grid slots, pit boxes, timing gates).
 """

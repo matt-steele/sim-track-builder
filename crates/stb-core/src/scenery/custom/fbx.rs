@@ -1,7 +1,7 @@
 //! The FBX loader (T-275), reading ASCII and binary FBX with the `ufbx` crate. It was
 //! chosen over the pure-Rust `fbxcel` (binary only, no unit or axis handling) and over
 //! Godot's own importer (not engine-free, so not unit testable); the choice is logged in
-//! `claude_log/decisions/`. `ufbx` converts units and axes for us and triangulates.
+//! `claude_log/archive/decisions/`. `ufbx` converts units and axes for us and triangulates.
 
 mod material;
 

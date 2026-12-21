@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Names a slice the way people talk about the product, and starts its note.
-# A slice is "<Feature>: <outcome>", with the feature taken from claude_log/features.txt.
+# A slice is "<Feature>: <outcome>", with the feature taken from claude_log/archive/features.txt.
 # The same name goes in the tracker's Slice column, the thread, the note's file name and
 # every PR title of the slice: "<Feature>: <outcome> (N/M): <what this PR does>".
 # Usage: scripts/slice.sh features                      list the features
@@ -12,7 +12,7 @@
 set -euo pipefail
 # Work from the repository root so the paths printed are the ones to commit.
 cd "$(dirname "$0")/.."
-export SLICE_LOG_DIR="${SLICE_LOG_DIR:-claude_log}"
+export SLICE_LOG_DIR="${SLICE_LOG_DIR:-claude_log/archive}"
 # shellcheck source=scripts/lib/slice.sh
 . scripts/lib/slice.sh
 

@@ -1,93 +1,58 @@
 # Working in this repository
 
-Sim Track Builder: a Godot 4.8 app with a Rust core that authors tracks for Formula Libre
-and Assetto Corsa. The repository is public: never commit secrets, private links, thread
-URLs or machine details.
+Sim Track Builder (STB): a Godot 4.8 app with a Rust core that authors tracks for Formula Libre and
+Assetto Corsa. The repository is public: never commit secrets, private links, thread URLs or machine details.
 
-## Start here (do this instead of reading all of claude_log)
+## Orient yourself (read these, nothing else first)
 
-```sh
-scripts/context.sh                 # the rules for every task, plus an index of what exists
-scripts/context.sh kerb T-020      # the rules, plus only the status, decisions and notes on your topic
-```
+1. `REQUIREMENTS.md`: what we build and why. Every task cites requirement ids (TRK, SURF, MESH, EXP, AI, ENV,
+   VIZ, PREF, NFR, TP-FR, STBG-FR). Check where a request fits before building; change an existing
+   requirement rather than adding one, and ask Matt before adding a new one.
+2. `docs/ARCHITECTURE.md`: layers, export pipeline, gates. `docs/CODEBASE.md` is the detailed map.
+3. GitHub Issues: the open work, each with its requirement ids and Matt's original words.
+4. `scripts/context.sh <word or id>`: requirement lines plus any older notes on a topic.
+   `claude_log/archive/` is frozen history (decisions, slice notes, designs, `AC1_FORMAT_NOTES.md`).
+   Search it, never read it whole. Binary format work: read `AC1_FORMAT_NOTES.md`.
+5. Changing `blender_plus/`: read `blender_plus/CLAUDE.md`. Its old process docs are deprecated.
 
-`claude_log/PROJECT_CONTEXT.md` and the frozen `DECISIONS.md` are long. Read them whole only when the
-task is about the log itself. For binary format work also read `claude_log/AC1_FORMAT_NOTES.md`.
+## Keep the context small
 
-## Keep the context small (cache reads are most of our token use)
+- Never `cat` whole logs, CI output or command output. Use `grep -n`, `sed -n`, `Read` with offset and limit,
+  and `| tail -30` on builds. Do not re-read a file you just edited; re-run only what failed.
+- Use the chore scripts below; they print a few lines. Run a long gate (`check-all.sh`, about 30 minutes in
+  full) in the background and end the turn rather than polling it.
+- After 3 CI fix loops, write a checkpoint in the slice note and ask for a fresh thread.
 
-Every turn re-reads the whole conversation so far, so what enters the context early is paid
-for again on every later turn. A big read near the start of a thread costs more than a big read at the end.
-
-- Ask `scripts/context.sh` for one or two specific words (a ticket id beats `pit`). It cuts each
-  decision and slice note and shows the latest matches; open a file only for the entry you need.
-- Never `cat` or read whole logs, `DECISIONS.md`, `PROJECT_CONTEXT.md`, CI logs or command output.
-  Use `grep -n`, `sed -n 'a,bp'`, `Read` with offset/limit, and `| tail -30` on builds and tests.
-- Use the chore scripts below (`check-all.sh`, `ci-failures.sh`): they print a few lines. Do not run
-  raw `cargo test` or `gh run view --log` and read the lot.
-- Re-run only what failed. Do not re-read a file you just edited.
-- Start a long gate (`check-all.sh`, about 30 minutes in full) with `run_in_background` and write the PR
-  body and slice note meanwhile, or end the turn; do not watch it with sleeps or repeated checks.
-- Do not fetch or paste screenshots and images unless the task needs to see them.
-- A thread that has run a long time, or needed 3 CI fix loops, should write its slice note and hand over
-  to a fresh thread (`claude_log/threads/README.md`) rather than carry its history forward.
-  Standing threads keep their handoff notes in the project files, not in this repository.
-
-## Track Polish (`blender_plus/`)
-
-The Blender stage that polishes exports was merged in from `stb-blender_plus` on 18 Dec 2026, history kept. Read `blender_plus/CLAUDE.md` for its code rules before changing anything under it. Its process docs (`docs/PROCESS.md`, `log/`, its `pr.sh`, `slice.sh`, `context.sh` and `deliver.sh`) are deprecated: this file's flow and `claude_log/` cover it. Its gates join `scripts/check-all.sh` as the `blender` gate when its files change. The plan: File > Export runs it headless (Blender ground truth, then the kn5 package or the .stbg tool); see requirements TP-FR-41 to TP-FR-47.
-
-## Commands (one per chore; each prints a few lines, not a log)
+## Commands
 
 | Chore | Command |
 | --- | --- |
-| Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--list` to see the gates). The Godot and web gates are added by themselves when the branch changes their files. |
-| Name a slice and start its note | `scripts/slice.sh check "<Feature>: <outcome>"`, then `scripts/slice.sh new "<name>" "<done when>" "<ticket ids>"` (`scripts/slice.sh features` lists the features) |
+| Run the CI gates before pushing | `scripts/check-all.sh` (`--fast` while iterating, `--list` to see gates) |
+| Name a slice, start its note | `scripts/slice.sh check "<Feature>: <outcome>"`, then `scripts/slice.sh new "<name>" "<done when>" "<ticket ids>"` |
 | Log a reversible choice | `scripts/slice.sh decision "<name>" "<choice>.** Alternatives: ... Why: ..."` |
-| Open a PR with the required body parts | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
-| See where a PR stack stands and what to do next | `scripts/pr-stack.sh status <pr>...` (bottom first) |
-| Accept an intended visual change | Tick `- [x] Changes the picture` in the PR body and re-run the visual job; look at the diffs in the `visual-checks` artifact |
-| Time an edit in the editor (best of 10, headless) | `scripts/time-edit.sh <godot> [track.stbtrack]` |
+| Open a PR with the required body | `scripts/open-pr.sh --base <branch> --title "<Feature>: <outcome> (1/3): ..." --body body.md --done-when "..." [--after N]` |
+| Stack status, sync, retarget, merge | `scripts/pr-stack.sh status\|sync\|retarget\|merge ...` |
 | Why is CI red? | `scripts/ci-failures.sh <pr>` |
-| Carry a fix up a stack of branches | `scripts/pr-stack.sh sync <branch>...` |
-| Retarget the next PR after a merge (reviewer) | `scripts/pr-stack.sh retarget <pr>...` |
-| Merge a green PR with a merge commit (reviewer) | `scripts/pr-stack.sh merge <pr>` |
+| Time an editor edit | `scripts/time-edit.sh <godot> [track.stbtrack]` |
 
-Use these rather than hand-written `gh api` calls: they are tested, they ignore the
-optional macOS checks, and they refuse unsafe steps (merging a red or stacked PR).
+Use these instead of hand-written `gh api` calls: they are tested and refuse unsafe steps.
 
-## Rules that CI enforces
+## Rules CI enforces
 
-- Every function has a unit test: Rust (100% function coverage, 90% lines), GDScript
-  (`godot/tests/unit/test_<script>.gd`) and shell (`scripts/tests/test-<lib>.sh` has a
-  `test_<function>` for each library function).
-- Doc comments on every item, step-by-step comments in bodies, functions under 50 lines,
-  files at most 250 code lines, clippy pedantic, `cargo fmt`. No hard-coded values.
-- Godot bridge files are named `*_api.rs` and only convert types; they are exempt from
-  Rust coverage by that name (`scripts/coverage.sh`). Logic goes in engine-free modules.
-- No pictures are committed. CI compares the editor and track pictures with the same pictures drawn
-  from the PR's base commit (kept from main, or drawn then for a stacked PR). A change that alters the
-  picture on purpose ticks `- [x] Changes the picture` in its PR body; differences are then reported
-  but pass. The control picture must always fail.
-- Never skip or disable a test to get green.
-- macOS jobs run on main and on a manual run of the Rust workflow, not on pull requests. Runs on main are never cancelled. The legacy web app's jobs are skipped unless web files changed (`scripts/changed-areas.sh`).
+- Every function has a unit test: Rust (100% function and 90% line coverage), GDScript
+  (`godot/tests/unit/test_<script>.gd`), shell (`scripts/tests/test-<lib>.sh`, a `test_<function>` each).
+- Doc comments on every item, step-by-step comments in bodies, functions under 50 lines, files at most
+  250 code lines, clippy pedantic, `cargo fmt`. No hard-coded values: constants or config.
+- Godot bridge files are named `*_api.rs` and only convert types. Logic goes in engine-free modules.
+- No pictures are committed. The visual job compares against the PR's base; an intended change ticks
+  `- [x] Changes the picture` in the PR body. Never skip or disable a test to get green.
 
 ## Flow for a slice
 
-Work is named Milestone > Feature > Slice > PR (`claude_log/WORK_UNITS.md`). A slice is
-`<Feature>: <outcome>`, for example `Pit lane: reverse direction`, never a bare letter.
+A slice is `<Feature>: <outcome>` (for example `Pit lane: reverse direction`), with a one-line "done when".
 
-0. Check the slice's tickets in the tracker first. Never work a ticket whose Status is `Duplicate`,
-   `Superseded` or `Dropped`: follow its "Duplicate of / superseded by" pointer, or stop and tell
-   the coordinator (`claude_log/WORK_UNITS.md`).
-1. Name the slice and state a one-line "done when": `scripts/slice.sh new "<name>" "<done when>" "<tickets>"`
-   creates its note in `claude_log/slices/`. The "done when" also goes at the top of the first PR.
-2. Small stacked PRs titled `<Feature>: <outcome> (N/M): <what>`, each with "Merge after #N" (the script adds it).
-   A session that may push only its own branch opens one PR, with one commit per step.
-3. Run `scripts/check-all.sh`, review your own diff for bugs, then open the PRs. The `ship-slice` skill
-   (`.claude/skills/`) lists every command from here to the merge.
-4. Log reversible choices in the slice's own file with `scripts/slice.sh decision "<name>" "<choice>.**
-   Alternatives: ... Why: ..."` (writes `claude_log/decisions/<slug>.md`; `DECISIONS.md` is frozen). Keep the slice's note current in the same stack, and write
-   its final state (`merged (PRs #N)`, follow-ups) in the last PR: no wrap-up PR after the merge.
-   Do not add to the Status list or Changelog in `PROJECT_CONTEXT.md`.
-5. Merge commits only. Branches delete themselves on merge.
+1. Check the Issue's status first; never work one marked duplicate, superseded or dropped.
+2. `scripts/slice.sh new` creates the note (in `claude_log/archive/slices/`); the "done when" also tops the first PR.
+3. Small stacked PRs titled `<Feature>: <outcome> (N/M): <what>`, each with "Merge after #N".
+4. Run `scripts/check-all.sh`, review your own diff, open PRs with `scripts/open-pr.sh`, hand them to the reviewer.
+5. Log reversible choices with `scripts/slice.sh decision`; put the final state in the last PR. Merge commits only.
