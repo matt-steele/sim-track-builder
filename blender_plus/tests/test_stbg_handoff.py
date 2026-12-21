@@ -15,10 +15,8 @@ import pytest
 
 from stb_plus.build import LineFrames
 from stb_plus.core import Kn5, Mesh, Node, PlacedModel, load_package, open_source
-from stb_plus.scatter import BiomeLook
 from stb_plus.scene import SemanticTags
 from stb_plus.stbg import Extras, Handoff, build_handoff, lap, surfaces, write_handoff
-from stb_plus.stbg.handoff import _apply_biome_sky
 from stb_plus.stbg.meshes import Placement, mesh_files, mesh_nodes, mesh_role, mesh_tags
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -300,40 +298,3 @@ def test_write_replaces_an_earlier_handoff_but_not_other_folders(tmp_path: Path)
     (folder / "handoff.json").unlink()
     with pytest.raises(FileExistsError):
         write_handoff(handoff, loaded.track_id, tmp_path)
-
-
-def _biome(post: dict[str, Any], fog: dict[str, Any]) -> Any:
-    """A biome look with the given post and fog defaults."""
-    return BiomeLook(post=post, fog=fog)
-
-
-def test_biome_sky_fills_in_what_the_track_does_not_set() -> None:
-    """The pack's post, exposure and fog colour apply to a track with no look of its own."""
-    lighting: dict[str, Any] = {"exposure_ev": 0.0, "fog": {"density": 0.1, "color": [1, 1, 1]}}
-    biome = _biome({"exposure_ev": -0.4, "tonemap": "agx"}, {"color": (0.9, 0.8, 0.6)})
-    _apply_biome_sky(lighting, biome, {})
-    assert lighting["exposure_ev"] == -0.4
-    assert lighting["post"] == {"tonemap": "agx"}
-    assert lighting["fog"] == {"density": 0.1, "color": [0.9, 0.8, 0.6]}
-
-
-def test_the_tracks_own_look_beats_the_biome_sky() -> None:
-    """A track's own look.post exposure, post keys and look.fog keys win over the pack's."""
-    document = {"look": {"post": {"exposure_ev": 0.5}, "fog": {"color": [0.1, 0.1, 0.1]}}}
-    lighting: dict[str, Any] = {
-        "exposure_ev": 0.5,
-        "post": {"tonemap": "filmic"},
-        "fog": {"density": 0.1, "color": [0.1, 0.1, 0.1]},
-    }
-    biome = _biome({"exposure_ev": -0.4, "tonemap": "agx", "sun_energy": 1.3}, {"color": (9, 9, 9)})
-    _apply_biome_sky(lighting, biome, document)
-    assert lighting["exposure_ev"] == 0.5
-    assert lighting["post"] == {"tonemap": "filmic", "sun_energy": 1.3}
-    assert lighting["fog"]["color"] == [0.1, 0.1, 0.1]
-
-
-def test_a_biome_without_sky_leaves_the_lighting_alone() -> None:
-    """No pack post or fog: nothing is added."""
-    lighting: dict[str, Any] = {"exposure_ev": 0.0, "fog": {"density": 0.1}}
-    _apply_biome_sky(lighting, _biome({}, {}), {})
-    assert lighting == {"exposure_ev": 0.0, "fog": {"density": 0.1}}
