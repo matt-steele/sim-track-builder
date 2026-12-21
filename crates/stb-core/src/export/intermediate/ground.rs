@@ -3,6 +3,7 @@
 use serde_json::{Map, Value, json};
 
 use super::numbers::{DIRECTION_DIGITS, DISTANCE_DIGITS, POSITION_DIGITS, point, round, vec3};
+use crate::biome::BIOME_KEY;
 use crate::editor::Editor;
 use crate::editor::ExportDetail;
 use crate::ground::{ImportedGround, TerrainCurve};
@@ -167,6 +168,10 @@ pub fn details(editor: &Editor) -> Value {
         PERFORMANCE_PRESET_KEY.to_owned(),
         json!(details.preset_name()),
     );
+    // The biome goes only when one is picked, so Auto exports as before.
+    if !details.biome.is_empty() {
+        picked.insert(BIOME_KEY.to_owned(), json!(details.biome));
+    }
     if !details.performance_overrides.is_empty() {
         picked.insert(OVERRIDES_KEY.to_owned(), all[OVERRIDES_KEY].clone());
     }

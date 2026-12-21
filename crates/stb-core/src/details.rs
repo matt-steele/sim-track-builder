@@ -8,6 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::biome::{AUTO_BIOME, BIOME_KEY, parse_biome};
 use crate::export::ExportSpec;
 use crate::performance::{
     DEFAULT_PRESET, OverrideError, PERFORMANCE_PRESET_KEY, PerformanceOverrides, override_field,
@@ -39,65 +40,6 @@ pub const SWITCH_ON: &str = "on";
 /// The text of a switch that is off.
 pub const SWITCH_OFF: &str = "off";
 
-/// One editable detail: its save name, label and a hint of what to type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DetailField {
-    /// Save name, passed back to [`TrackDetails::set`].
-    pub name: &'static str,
-    /// Label for the UI.
-    pub label: &'static str,
-    /// Greyed-out text shown while the field is empty, saying what it falls back to.
-    pub hint: &'static str,
-    /// True for the one field that may run over several lines.
-    pub multiline: bool,
-}
-
-/// Every detail the user can edit, in the order the UI lists them.
-pub const DETAIL_FIELDS: [DetailField; 7] = [
-    DetailField {
-        name: "displayName",
-        label: "Display name",
-        hint: "The file's name",
-        multiline: false,
-    },
-    DetailField {
-        name: "country",
-        label: "Country",
-        hint: "Unknown",
-        multiline: false,
-    },
-    DetailField {
-        name: "city",
-        label: "City",
-        hint: "Unknown",
-        multiline: false,
-    },
-    DetailField {
-        name: "description",
-        label: "Description",
-        hint: "Track made with Sim Track Builder",
-        multiline: true,
-    },
-    DetailField {
-        name: "tags",
-        label: "Tags (comma separated)",
-        hint: "circuit",
-        multiline: false,
-    },
-    DetailField {
-        name: "author",
-        label: "Author",
-        hint: "Left out",
-        multiline: false,
-    },
-    DetailField {
-        name: "version",
-        label: "Version",
-        hint: "Left out",
-        multiline: false,
-    },
-];
-
 /// Why a detail could not be set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DetailError {
@@ -109,6 +51,8 @@ pub enum DetailError {
     BadTags,
     /// A switch was set to something other than [`SWITCH_ON`] or [`SWITCH_OFF`].
     BadSwitch,
+    /// A biome that is not one of [`crate::biome::BIOME_NAMES`].
+    BadBiome,
     /// A performance preset that is not one of [`crate::performance::PRESET_NAMES`].
     BadPreset,
     /// A performance override that is not a whole number in its range.
@@ -121,6 +65,7 @@ impl std::fmt::Display for DetailError {
             Self::Unknown(name) => write!(f, "the track has no detail `{name}`"),
             Self::TooLong(label) => write!(f, "{label} is longer than {MAX_TEXT_CHARS} characters"),
             Self::BadPreset => write!(f, "the preset is low, medium or high"),
+            Self::BadBiome => write!(f, "the biome is auto, arid or temperate"),
             Self::BadOverride(error) => write!(f, "{error}"),
             Self::BadSwitch => write!(f, "a switch is either {SWITCH_ON} or {SWITCH_OFF}"),
             Self::BadTags => write!(
@@ -157,6 +102,8 @@ pub struct TrackDetails {
     pub export_folder: String,
     /// Whether the export leaves out the boundary wall round the land (T-091); it has one by default.
     pub no_boundary_wall: bool,
+    /// The biome the export dresses the land with; empty means Auto (see [`crate::biome`]).
+    pub biome: String,
     /// The export performance preset; empty means [`DEFAULT_PRESET`].
     pub performance_preset: String,
     /// The custom overrides of the preset's numbers; none set means the preset's own.
@@ -221,6 +168,7 @@ impl TrackDetails {
             EXPORT_ID_KEY => self.export_id.clone(),
             EXPORT_FOLDER_KEY => self.export_folder.clone(),
             BOUNDARY_WALL_KEY => switch_text(!self.no_boundary_wall).to_owned(),
+            BIOME_KEY => self.biome.clone(),
             PERFORMANCE_PRESET_KEY => self.preset_name().to_owned(),
             other if override_field(other).is_some() => self
                 .performance_overrides
@@ -254,6 +202,10 @@ impl TrackDetails {
             }
             BOUNDARY_WALL_KEY => {
                 self.no_boundary_wall = !parse_switch(text)?;
+                return Ok(());
+            }
+            BIOME_KEY => {
+                self.set_biome(text)?;
                 return Ok(());
             }
             PERFORMANCE_PRESET_KEY => {
@@ -294,6 +246,16 @@ impl TrackDetails {
         Ok(())
     }
 
+    /// Picks the biome `text` names; empty is Auto, which is saved as nothing.
+    fn set_biome(&mut self, text: &str) -> Result<(), DetailError> {
+        self.biome = if text == AUTO_BIOME {
+            String::new()
+        } else {
+            parse_biome(text).ok_or(DetailError::BadBiome)?.to_owned()
+        };
+        Ok(())
+    }
+
     /// True when every field is empty, so a save needs not hold them.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -325,6 +287,9 @@ impl TrackDetails {
         spec
     }
 }
+
+mod fields;
+pub use fields::{DETAIL_FIELDS, DetailField};
 
 #[cfg(test)]
 mod tests;

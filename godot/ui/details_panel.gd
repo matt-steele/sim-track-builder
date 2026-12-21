@@ -13,6 +13,15 @@ const MULTILINE_LINES := 3
 ## Label of the switch for the wall round the edge of the land (T-091).
 const BOUNDARY_TEXT := "Wall round the edge of the map"
 
+## Label of the biome picker (T-289).
+const BIOME_TEXT := "Biome"
+## Label of the picker's first item, which leaves the biome to the tags and land cover.
+const AUTO_TEXT := "Auto"
+
+## The biome picker; item metadata holds each biome's name, empty for Auto.
+var biome_picker := OptionButton.new()
+## The line under the biome picker: what Auto does, or the unlisted-biome notice.
+var biome_note := Label.new()
 ## The boundary wall switch, below the text fields.
 var boundary_check: CheckBox
 ## The text controls now shown, by detail name.
@@ -30,11 +39,51 @@ func _build() -> void:
 		var input := _make_input(field)
 		inputs[field["name"]] = input
 		add_child(input)
+	_build_biome()
 	boundary_check = CheckBox.new()
 	boundary_check.text = BOUNDARY_TEXT
 	boundary_check.button_pressed = session.boundary_wall()
 	boundary_check.toggled.connect(_on_boundary_toggled)
 	add_child(boundary_check)
+
+
+## The biome picker and its note: Auto first, then the extension's biomes.
+func _build_biome() -> void:
+	var label := Label.new()
+	label.text = BIOME_TEXT
+	add_child(label)
+	biome_picker.add_item(AUTO_TEXT)
+	biome_picker.set_item_metadata(0, "")
+	for biome: String in session.biomes():
+		biome_picker.add_item(biome.capitalize())
+		biome_picker.set_item_metadata(biome_picker.item_count - 1, biome)
+	biome_picker.item_selected.connect(_on_biome_picked)
+	add_child(biome_picker)
+	biome_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(biome_note)
+	_show_biome()
+
+
+## The biome name at picker `index`; empty for Auto.
+func biome_at(index: int) -> String:
+	return biome_picker.get_item_metadata(index)
+
+
+## Selects the item for the session's biome (none when the save names one the picker does
+## not list) and shows the note, without sending anything.
+func _show_biome() -> void:
+	var current := session.biome()
+	biome_picker.selected = -1
+	for index in biome_picker.item_count:
+		if biome_at(index) == current:
+			biome_picker.select(index)
+	biome_note.text = session.biome_note()
+
+
+## Sends the picked biome to the session and passes on the edit or the refusal.
+func _on_biome_picked(index: int) -> void:
+	if not report(session.set_biome(biome_at(index))):
+		_show_biome()
 
 
 ## The control for one field: a line, or a few lines for a long text.
@@ -74,6 +123,7 @@ func commit(name: String) -> bool:
 ## Shows what the session holds; a control being typed in keeps its text.
 func refresh() -> void:
 	boundary_check.set_pressed_no_signal(session.boundary_wall())
+	_show_biome()
 	for field: Dictionary in session.track_details():
 		var name: String = field["name"]
 		var input: Control = inputs.get(name)

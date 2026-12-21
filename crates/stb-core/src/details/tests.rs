@@ -193,3 +193,26 @@ fn performance_overrides_are_details_with_their_own_errors() {
     details.set("maxMaterials", "").unwrap();
     assert!(details.is_empty());
 }
+
+#[test]
+fn the_biome_is_auto_until_picked_and_saves_only_a_pick() {
+    let mut details = TrackDetails::default();
+    assert_eq!(details.get(BIOME_KEY).unwrap(), "");
+    details.set(BIOME_KEY, " Arid ").unwrap();
+    assert_eq!(details.get(BIOME_KEY).unwrap(), "arid");
+    assert!(!details.is_empty());
+    // Auto again leaves nothing to save.
+    details.set(BIOME_KEY, "").unwrap();
+    assert!(details.is_empty());
+    // A name that is no biome is refused and changes nothing.
+    details.set(BIOME_KEY, "temperate").unwrap();
+    assert_eq!(details.set(BIOME_KEY, "forest"), Err(DetailError::BadBiome));
+    assert_eq!(details.biome, "temperate");
+    assert!(DetailError::BadBiome.to_string().contains("arid"));
+}
+
+#[test]
+fn a_save_with_an_unlisted_biome_keeps_it() {
+    let details: TrackDetails = serde_json::from_str(r#"{"biome":"forest"}"#).unwrap();
+    assert_eq!(details.get(BIOME_KEY).unwrap(), "forest");
+}

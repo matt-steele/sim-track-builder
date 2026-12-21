@@ -21,7 +21,7 @@ from stb_plus.build.ground_stamps import grounded
 from stb_plus.build.plan import BuildPlan, prepare
 from stb_plus.build.scatter_terrain import terrain_and_scatter
 from stb_plus.presets import PRESET_NAMES, Preset, load_presets, resolve_preset
-from stb_plus.scatter import load_regions, placed, track_tags
+from stb_plus.scatter import load_regions, placed, track_biome, track_tags
 from stb_plus.terrain import ErosionOptions, TerrainOptions
 
 if TYPE_CHECKING:
@@ -141,21 +141,31 @@ def chosen_document(document: dict[str, Any], choices: BuildChoices) -> dict[str
     """A copy of `document` whose tags pick the chosen region.
 
     Every tag that would pick another region is taken out and one that picks the
-    chosen one is put first; `AUTO` leaves the tags alone. The
-    original document is not changed. Raises ChoiceError for an unknown name.
+    chosen one is put first; `AUTO` leaves the tags alone, unless the editor saved a
+    biome (`meta.details.biome`), which then stands in for the choice. A saved biome
+    this build has no pack for counts as Auto. The original document is not changed.
+    Raises ChoiceError for an unknown name.
     """
     # Step 1: nothing to rewrite when the pick stays with the track.
     check_choices(choices)
-    if choices.region == AUTO:
+    region = choices.region if choices.region != AUTO else saved_region(document)
+    if region == AUTO:
         return document
     # Step 2: the tags the regions own, and the tag that picks the choice.
-    owned, tag = _region_tags(choices.region)
+    owned, tag = _region_tags(region)
     tags = [t for t in track_tags(document) if t.lower() not in owned]
     # Step 3: the copy, with the tags written where `track_tags` reads them.
     chosen = copy.deepcopy(document)
     details = chosen.setdefault("meta", {}).setdefault("details", {})
     details["tags"] = [tag, *tags]
     return chosen
+
+
+def saved_region(document: dict[str, Any]) -> str:
+    """The region the editor's saved biome names, or `AUTO` when none or not on offer."""
+    biome = track_biome(document)
+    names = [region.name for _, region in load_regions().packs]
+    return biome if biome in names else AUTO
 
 
 def _region_tags(name: str) -> tuple[frozenset[str], str]:

@@ -79,7 +79,7 @@ fn the_sky_has_its_light_settings_but_no_image_settings() {
 fn details_are_the_picker_fields_only() {
     let d = details(&rich().editor);
     let keys: Vec<&String> = d.as_object().unwrap().keys().collect();
-    let own = ["performancePreset", "performanceOverrides"];
+    let own = ["performancePreset", "performanceOverrides", "biome"];
     assert!(
         keys.iter()
             .all(|k| DETAIL_FIELDS.contains(&k.as_str()) || own.contains(&k.as_str()))
@@ -106,6 +106,20 @@ fn the_performance_choice_goes_to_the_blender_stage() {
     let chosen = details(&editor);
     assert_eq!(chosen["performancePreset"], "low");
     assert_eq!(chosen["performanceOverrides"]["maxDrawCalls"], 700);
+}
+
+#[test]
+fn the_biome_goes_to_the_blender_stage_only_when_picked() {
+    let mut editor = crate::editor::Editor::default();
+    let file = crate::editor::open_file(include_str!(
+        "../../../../../stb-validate/tests/fixtures/cholla-pit-circuit.stbtrack"
+    ))
+    .expect("fixture reads");
+    editor.open(file, 0).expect("fixture opens");
+    // Auto: no key, so the stage infers the pack as before.
+    assert!(details(&editor).get("biome").is_none());
+    editor.set_detail("biome", "arid", 0).unwrap();
+    assert_eq!(details(&editor)["biome"], "arid");
 }
 
 #[test]

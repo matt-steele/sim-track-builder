@@ -32,6 +32,8 @@ UNKNOWN_CLASS = 0
 """WorldCover's no-data code: such samples say nothing about the region."""
 BY_TAGS, BY_LAND_COVER, BY_DEFAULT = "tags", "land cover", "default"
 """How a pack was chosen, as the export report says it."""
+BIOME_KEY = "biome"
+"""Key of the editor's saved biome in `meta.details`; empty or missing is Auto."""
 KEEP_TREES, REPLACE_TREES = "keep", "replace"
 """What a region does with the editor's tree cards (`editorTrees`): keep them drawn, or
 hide them because the pack's own band trees stand in for them."""
@@ -175,6 +177,18 @@ def track_tags(document: Mapping[str, Any]) -> tuple[str, ...]:
     if not isinstance(tags, list):
         return ()
     return tuple(t for t in tags if isinstance(t, str) and t)
+
+
+def track_biome(document: Mapping[str, Any]) -> str:
+    """The biome the author picked in the editor (`meta.details.biome`), lower case.
+
+    Empty when the track has none (the editor's Auto). The name is not checked against
+    the registry here: a save may name a biome this build has no pack for.
+    """
+    meta = document.get("meta")
+    details = meta.get("details") if isinstance(meta, Mapping) else None
+    biome = details.get(BIOME_KEY) if isinstance(details, Mapping) else None
+    return biome.strip().lower() if isinstance(biome, str) else ""
 
 
 def _is_class(code: Any) -> bool:

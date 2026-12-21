@@ -1,6 +1,7 @@
 //! The track's picker details in the session (B-09): the text fields of the Export
 //! settings' "Track details" group, with their values, and setting one by its name.
 
+use stb_core::biome::{AUTO_HINT, BIOME_KEY, BIOME_NAMES, is_unsupported, unsupported_notice};
 use stb_core::details::{
     BOUNDARY_WALL_KEY, DETAIL_FIELDS, EXPORT_FOLDER_KEY, EXPORT_ID_KEY, SWITCH_OFF, SWITCH_ON,
 };
@@ -86,6 +87,39 @@ impl Session {
     pub fn set_boundary_wall(&mut self, on: bool) -> Result<(), String> {
         let text = if on { SWITCH_ON } else { SWITCH_OFF };
         self.set_track_detail(BOUNDARY_WALL_KEY, text)
+    }
+
+    /// The biome names a track can pick, after Auto, in picker order.
+    #[must_use]
+    pub fn biomes(&self) -> Vec<&'static str> {
+        BIOME_NAMES.to_vec()
+    }
+
+    /// The biome the track is saved with; empty is Auto.
+    #[must_use]
+    pub fn biome(&self) -> String {
+        let details = self.editor.document().details();
+        details.get(BIOME_KEY).unwrap_or_default()
+    }
+
+    /// Picks the biome (empty for Auto); one undo step.
+    ///
+    /// # Errors
+    /// The reason, as text for the UI.
+    pub fn set_biome(&mut self, name: &str) -> Result<(), String> {
+        self.set_track_detail(BIOME_KEY, name)
+    }
+
+    /// What the picker says under itself: the notice when the save carries a biome this
+    /// build has no pack for, else what Auto does.
+    #[must_use]
+    pub fn biome_note(&self) -> String {
+        let saved = self.biome();
+        if is_unsupported(&saved) {
+            unsupported_notice(&saved)
+        } else {
+            AUTO_HINT.to_owned()
+        }
     }
 
     /// The performance preset names the export can be built for, lightest first.

@@ -87,3 +87,24 @@ func test_the_boundary_wall_switch_starts_on_and_sends_its_change() -> void:
 	s.undo()
 	panel.refresh()
 	check(panel.boundary_check.button_pressed, "refresh did not show the undone switch")
+
+
+func test_the_biome_picker_starts_on_auto_and_lists_the_extensions_biomes() -> void:
+	var s := Helpers.stadium()
+	var panel := _panel(s, [])
+	check(panel.biome_picker.item_count == s.biomes().size() + 1, "Auto plus one per biome")
+	check(panel.biome_at(panel.biome_picker.selected) == "", "not on Auto")
+	check(panel.biome_picker.get_item_text(1) == "Arid", "label not capitalised")
+	check(panel.biome_note.text == s.biome_note(), "note not shown")
+
+
+func test_picking_a_biome_sends_it_and_refresh_shows_an_undo() -> void:
+	var seen := []
+	var s := Helpers.stadium()
+	var panel := _panel(s, seen)
+	panel.biome_picker.select(1)
+	panel.biome_picker.item_selected.emit(1)
+	check(s.biome() == "arid" and seen == ["edited"], "pick not sent: %s" % [seen])
+	s.undo()
+	panel.refresh()
+	check(panel.biome_at(panel.biome_picker.selected) == "", "refresh did not show the undo")
