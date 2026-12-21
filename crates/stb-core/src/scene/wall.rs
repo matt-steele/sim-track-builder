@@ -15,13 +15,17 @@ use crate::texture::{
     standoff, tyres,
 };
 use crate::wall::{
-    LAYER_DEPTH_M, WallKind, WallLook, WallPart, WallSection, split_wall, wall_meshes,
+    LAYER_DEPTH_M, WallKind, WallLook, WallPart, WallSection, detail_meshes, split_wall,
+    wall_meshes,
 };
 
 /// Side of the wall textures, pixels (2 m of wall, so about 8 mm a pixel).
 pub const WALL_TEXTURE_SIDE: u32 = 256;
 /// The surface key in wall mesh names, which makes AC treat them as walls.
 pub const WALL_KEY: &str = "WALL";
+/// Start of the name of a wall's drawn detail meshes (`WALLDETAIL01_1`): no leading
+/// number, so AC reads them as visual only.
+pub const DETAIL_KEY: &str = "WALLDETAIL";
 /// Alpha below which the cut-out wall materials draw nothing.
 const ALPHA_CUTOFF: f32 = 0.5;
 /// The texture kind AC writes for ordinary diffuse maps.
@@ -141,6 +145,54 @@ fn looks_used(parts: &[Vec<WallPart>]) -> Vec<WallLook> {
         .collect()
 }
 
+/// The meshes of one `wall` made of `parts`: the collision meshes (boxes), and the
+/// detail meshes drawn in place of the boxes of the parts that have detail (T-291).
+/// Material numbers follow `looks` from `first_material`.
+fn wall_meshes_of(
+    wall: &WallBuild,
+    parts: &[WallPart],
+    looks: &[WallLook],
+    first_material: i32,
+    on_ground: &dyn Fn(Vec3) -> f64,
+    limit: usize,
+) -> (Vec<Mesh>, Vec<Mesh>) {
+    let (mut solid, mut detail) = (Vec::new(), Vec::new());
+    for part in parts {
+        let index = looks.iter().position(|l| *l == part.look).unwrap_or(0);
+        let material = first_material + index as i32;
+        let height = wall.height_m;
+        let boxes = wall_meshes(
+            part.look,
+            &part.sections,
+            height,
+            on_ground,
+            material,
+            limit,
+        );
+        // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
+        let shape = if wall.hidden {
+            None
+        } else {
+            detail_meshes(
+                part.look,
+                &part.sections,
+                height,
+                on_ground,
+                material,
+                limit,
+            )
+        };
+        // A detailed part collides as its box, which is then not drawn.
+        let drawn_boxes = shape.is_none() && !wall.hidden;
+        solid.extend(boxes.into_iter().map(|mut m| {
+            m.visible = drawn_boxes;
+            m
+        }));
+        detail.extend(shape.unwrap_or_default());
+    }
+    (solid, detail)
+}
+
 /// What the walls add to a scene: materials, textures and mesh nodes.
 #[derive(Debug, Default)]
 pub(super) struct WallParts {
@@ -175,27 +227,17 @@ pub(super) fn wall_parts(
     let on_ground = |p: Vec3| ground.nearest_height(p).unwrap_or(p.y);
     let mut number = 0;
     for (w, wall) in walls.iter().enumerate() {
-        // Each part of the wall (a layered barrier has several) has its own material.
-        let meshes: Vec<Mesh> = drawn[w]
-            .iter()
-            .flat_map(|part| {
-                let index = looks.iter().position(|l| *l == part.look).unwrap_or(0);
-                let material = first_material + index as i32;
-                wall_meshes(
-                    part.look,
-                    &part.sections,
-                    wall.height_m,
-                    &on_ground,
-                    material,
-                    limit,
-                )
-            })
-            .collect();
-        for mut mesh in meshes {
-            // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
-            mesh.visible = !wall.hidden;
+        let (solid, detail) =
+            wall_meshes_of(wall, &drawn[w], &looks, first_material, &on_ground, limit);
+        // Collision first, as `NNWALLn`; the detail follows under a name AC reads as
+        // visual only.
+        for mesh in solid {
             number += 1;
             let name = format!("{:02}{WALL_KEY}{number}", w + 1);
+            parts.nodes.push(Node::mesh(&name, mesh));
+        }
+        for (n, mesh) in detail.into_iter().enumerate() {
+            let name = format!("{DETAIL_KEY}{:02}_{}", w + 1, n + 1);
             parts.nodes.push(Node::mesh(&name, mesh));
         }
     }

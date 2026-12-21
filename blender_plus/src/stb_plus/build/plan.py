@@ -150,7 +150,7 @@ def prepare(
     manifest = physics_manifest(meshes)
     edge_field = track_edges(grid.positions, grid.s)
     runoff = with_lanes(build_runoff(runoff_areas(meshes), edge_field), meshes, grid, edge_field)
-    props, scatter, service = track_dressing(document, grid, meshes, edges)
+    props, scatter, service = track_dressing(document, grid, meshes)
     markings = road_markings(document, grid)
     if place_scatter:
         scatter = placed(scatter)

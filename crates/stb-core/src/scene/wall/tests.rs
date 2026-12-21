@@ -89,6 +89,7 @@ fn parts_hold_one_material_per_kind_and_named_meshes() {
     let meshes: Vec<(&str, i32, f32)> = parts
         .nodes
         .iter()
+        .filter(|n| !n.name.starts_with(DETAIL_KEY))
         .map(|n| match &n.kind {
             NodeKind::Mesh(m) => {
                 let low = m
@@ -186,8 +187,14 @@ fn a_layered_barrier_is_drawn_as_rails_crash_blocks_and_standoffs() {
         names,
         ["wall_armco", "wall_standoff", "wall_crash", "wall_crashad"]
     );
-    // Rails, then crash and standoffs of two layers: five parts.
-    assert_eq!(parts.nodes.len(), 5);
+    // Rails, then crash and standoffs of two layers: five collision parts, and the
+    // rails and the two standoff parts drawn as detail.
+    let detail = parts
+        .nodes
+        .iter()
+        .filter(|n| n.name.starts_with(DETAIL_KEY))
+        .count();
+    assert_eq!((parts.nodes.len(), detail), (8, 3));
     assert!(parts.materials[1].alpha_tested && !parts.materials[2].alpha_tested);
     assert_eq!(parts.textures.len(), 4);
 }
@@ -213,4 +220,29 @@ fn cut_out_wall_textures_are_bc3_with_mips_and_the_others_are_plain() {
     // The standoffs have gaps too, so they are BC3; the crash blocks are plain.
     assert!(wall_dds(WallLook::Standoff).len() < plain.len());
     assert_eq!(wall_dds(WallLook::Crash).len(), plain.len());
+}
+
+#[test]
+fn detailed_parts_collide_as_hidden_boxes_and_draw_as_detail() {
+    let parts = wall_parts(&[build(WallKind::TyreWall, 0.0)], &level(0.0), 0, 60_000);
+    let kinds: Vec<(bool, bool)> = parts
+        .nodes
+        .iter()
+        .map(|n| match &n.kind {
+            NodeKind::Mesh(m) => (n.name.starts_with(DETAIL_KEY), m.visible),
+            NodeKind::Dummy { .. } => panic!("walls are meshes"),
+        })
+        .collect();
+    // The collision box is first and hidden; the detail is drawn.
+    assert_eq!(kinds[0], (false, false));
+    assert!(kinds[1..].iter().all(|k| *k == (true, true)));
+    assert_eq!(parts.nodes[1].name, "WALLDETAIL01_1");
+}
+
+#[test]
+fn a_hidden_detailed_wall_is_only_its_collision_box() {
+    let mut wall = build(WallKind::Armco, 0.0);
+    wall.hidden = true;
+    let parts = wall_parts(&[wall], &level(0.0), 0, 60_000);
+    assert_eq!(parts.nodes.len(), 1);
 }

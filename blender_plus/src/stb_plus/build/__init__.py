@@ -4,16 +4,6 @@ Public entry point of the `build` category; no Blender dependency.
 """
 
 from stb_plus.build.axes import from_blender, to_blender
-from stb_plus.build.barrier_frames import (
-    PLACED_CONTRACT,
-    PLACED_OUTPUTS,
-    SWEPT_CONTRACT,
-    SWEPT_OUTPUTS,
-    part_values,
-)
-from stb_plus.build.barrier_parts import SECTIONS, SweptPart
-from stb_plus.build.barrier_reads import PlacedRead, SweptRead
-from stb_plus.build.barriers import BarrierFrame
 from stb_plus.build.choices import (
     AUTO,
     MAX_EROSION,
@@ -40,7 +30,7 @@ from stb_plus.build.edge_detail import (
 )
 from stb_plus.build.edge_look import EDGE_MATERIALS, EdgeLook
 from stb_plus.build.edge_look import tile_m as edge_tile_m
-from stb_plus.build.edges import EdgeBuild, build_edges, with_barriers, with_kerbs
+from stb_plus.build.edges import EdgeBuild, build_edges, with_kerbs
 from stb_plus.build.export import (
     ExportOptions,
     ExportReport,
@@ -137,19 +127,13 @@ __all__ = [
     "KN5_NAME_TAG",
     "MAX_EROSION",
     "MAX_SEED",
-    "PLACED_CONTRACT",
-    "PLACED_OUTPUTS",
     "RELIEF_CONTRACT",
     "RELIEF_GROUP",
     "ROAD_GROUP",
-    "SECTIONS",
     "STAGES",
     "STOCK_SHADERS",
-    "SWEPT_CONTRACT",
-    "SWEPT_OUTPUTS",
     "TERRAIN_GROUP",
     "TRACK_SPACE_UV",
-    "BarrierFrame",
     "BuildChoices",
     "BuildPlan",
     "ChoiceError",
@@ -166,14 +150,11 @@ __all__ = [
     "LineFrames",
     "MeshData",
     "PhysicsMesh",
-    "PlacedRead",
     "PolishedModel",
     "PropsLook",
     "RoadAtlas",
     "RoadGrid",
     "RoadLook",
-    "SweptPart",
-    "SweptRead",
     "WearExtras",
     "blended",
     "bounding_sphere",
@@ -203,7 +184,6 @@ __all__ = [
     "licence_files",
     "load_edge_detail",
     "output_problems",
-    "part_values",
     "passthrough_problems",
     "physics_manifest",
     "physics_meshes",
@@ -242,7 +222,6 @@ __all__ = [
     "to_blender",
     "track_dressing",
     "track_scatter",
-    "with_barriers",
     "with_edges",
     "with_kerbs",
     "with_props",

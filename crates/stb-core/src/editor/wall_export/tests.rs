@@ -230,7 +230,7 @@ fn walls_drawn_by_map_points_export_and_preview_after_the_road_walls() {
         .root
         .walk()
         .into_iter()
-        .filter(|n| n.name.contains("WALL"))
+        .filter(|n| n.name.contains("WALL") && !n.name.starts_with(crate::scene::DETAIL_KEY))
         .collect();
     assert_eq!(walls.len(), 2 + BOUNDARY_SIDES);
     assert!(walls[1].name.starts_with("02WALL"));

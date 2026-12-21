@@ -80,7 +80,8 @@ fn a_wall_stands_on_the_shown_ground_and_keeps_its_kind() {
         wall(WallKind::TyreWall, 5.0),
     ]);
     let walls = s.wall_arrays();
-    assert_eq!(walls.len(), 2);
+    // The rails are one mesh; the tyre stacks may need more than one.
+    assert!(walls.len() >= 2);
     assert_eq!(walls[1].kind, WallLook::TyreWall);
     let (_, hi) = y_range(&walls[0].arrays);
     assert!(

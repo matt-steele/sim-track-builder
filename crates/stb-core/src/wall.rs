@@ -7,6 +7,7 @@
 //! This module holds the saved description, its checks, where it lies on a layout
 //! and its meshes; the editor's edits are in `editor::wall`.
 
+mod detail;
 mod free;
 mod layers;
 mod look;
@@ -16,6 +17,7 @@ mod point;
 mod span;
 mod spec;
 
+pub use detail::{detail_meshes, has_detail};
 pub use free::{
     FREE_WALL_ID_PREFIX, FreeWall, FreeWallError, MAX_FREE_COORD_M, MAX_FREE_POINTS,
     MAX_FREE_WALLS, MIN_FREE_POINTS, MIN_FREE_SEGMENT_M, MapPoint, check_line,

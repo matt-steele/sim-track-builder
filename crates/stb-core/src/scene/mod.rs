@@ -76,6 +76,6 @@ pub use trees::{
     tree_material,
 };
 pub use wall::{
-    WALL_KEY, WALL_TEXTURE_SIDE, WallBuild, is_cut_out, wall_image, wall_material,
+    DETAIL_KEY, WALL_KEY, WALL_TEXTURE_SIDE, WallBuild, is_cut_out, wall_image, wall_material,
     wall_texture_name,
 };

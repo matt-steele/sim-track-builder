@@ -110,10 +110,10 @@ def _kn5():
 
 def test_edges_without_a_look_are_left_alone(tmp_path):
     package = load_package(FolderSource(write_folder(tmp_path / "demo", package_files())))
-    empty = EdgeBuild([], None, None, ())
+    empty = EdgeBuild([], None, ())
     assert with_editor_kerbs(empty, package) is empty
     look = default_edge_look()
-    kept = with_editor_kerbs(EdgeBuild([], None, None, (), look), package)
+    kept = with_editor_kerbs(EdgeBuild([], None, (), look), package)
     assert kept.look is look
 
 

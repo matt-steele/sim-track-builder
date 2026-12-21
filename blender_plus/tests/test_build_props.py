@@ -79,7 +79,7 @@ def test_dressing_and_road_edges(tmp_path):
     assert edges.shape == (len(plan.grid.s), 2, 2)
     np.testing.assert_array_equal(edges[:, 1], plan.grid.positions[:, -1, [0, 2]])
     props, scatter, service = track_dressing(
-        _decor_document(), plan.grid, physics_meshes(_package(tmp_path)), None
+        _decor_document(), plan.grid, physics_meshes(_package(tmp_path))
     )
     assert props.placement.counts() == plan.props.placement.counts()
     # The dressing chooses the scatter; the build places it once, on its final ground.

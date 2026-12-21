@@ -180,7 +180,7 @@ def test_kerb_objects_are_found_and_named_in_the_check() -> None:
     _built(_frame("k7"))
     assert [read.element for read in read_kerbs()] == ["k7"]
     frames = (_frame("k7"), _frame("k8"))
-    edges = EdgeBuild([], None, None, (), default_edge_look(), KerbPlan(frames, 2, 0.01))
+    edges = EdgeBuild([], None, (), default_edge_look(), KerbPlan(frames, 2, 0.01))
     plan = BuildPlan([], [], [], None, None, None, edges=edges)  # type: ignore[arg-type]
     # A kerb's meshes come from its kerb object: k7's exists, k8's does not.
     assert missing(plan) == ["edge object stb_kerb_k8 missing"]
