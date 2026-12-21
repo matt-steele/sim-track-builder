@@ -36,5 +36,9 @@ static func apply(instances: Array[MeshInstance3D], prepared: Dictionary, shift:
 			if positions.is_empty():
 				continue
 			var uv2 := TrackSpace.uv2_for(prepared["line"], prepared["grid"], positions, shift)
-			done += int(Adapter.set_surface_uv2(instance.mesh, surface, uv2))
+			# On a closed lap, triangles across the start line are carried over it (STBG-29).
+			var seam := {"uv2": uv2}
+			if prepared["line"]["closed"]:
+				seam = TrackSpace.split_seam(uv2, Adapter.surface_indices(instance.mesh, surface))
+			done += int(Adapter.set_surface_uv2(instance.mesh, surface, seam["uv2"], seam))
 	return done

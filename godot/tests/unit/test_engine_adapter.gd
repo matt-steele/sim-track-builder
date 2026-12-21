@@ -230,3 +230,48 @@ func test_surface_positions_and_uv2_work_or_report_a_headless_renderer() -> void
 	check(Adapter.set_surface_uv2(mesh, 0, uv2), "written")
 	check(mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] == uv2, "uv2 stored")
 	check(mesh.surface_get_material(0) == material, "material kept")
+	check(Adapter.surface_indices(mesh, 0).is_empty(), "unindexed surface")
+	# A seam copy of vertex 2 (one lap on) rewrites the triangle to use it.
+	var seam := {"copies": PackedInt32Array([2]), "indices": PackedInt32Array([0, 1, 3])}
+	var seamed := uv2.duplicate()
+	seamed.append(Vector2(1.0, -1.0))
+	check(Adapter.set_surface_uv2(mesh, 0, seamed, seam), "seam written")
+	check(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() == 4, "vertex copied")
+	check(Adapter.surface_indices(mesh, 0) == PackedInt32Array([0, 1, 3]), "indices replaced")
+
+
+func test_road_materials_finds_the_detail_materials_of_road_holders() -> void:
+	var root := Node3D.new()
+	var road := _holder(root, Adapter.ROAD_ROLE)
+	var detail := ShaderMaterial.new()
+	detail.shader = load(Adapter.DETAIL_SHADER_PATH)
+	var verge := _holder(root, "verge")
+	_mesh_with(road, detail)
+	_mesh_with(road, detail)
+	_mesh_with(road, StandardMaterial3D.new())
+	_mesh_with(verge, detail.duplicate())
+	var found := Adapter.road_materials(root)
+	check(found.size() == 1 and found[0] == detail, "only the road's detail material, once")
+	check(Adapter.road_materials(Node3D.new()).is_empty(), "none in an empty scene")
+	root.free()
+
+
+## A holder node under `root` tagged with `role`.
+func _holder(root: Node3D, role: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.set_meta(Adapter.ROLE_META, role)
+	root.add_child(holder)
+	return holder
+
+
+## A mesh instance under `holder` with a one-triangle mesh using `material`.
+func _mesh_with(holder: Node3D, material: Material) -> void:
+	var mesh := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	holder.add_child(instance)

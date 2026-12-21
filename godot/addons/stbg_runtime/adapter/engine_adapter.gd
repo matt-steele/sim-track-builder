@@ -5,6 +5,7 @@
 extends RefCounted
 
 const ClassDefaults := preload("res://addons/stbg_runtime/adapter/class_defaults.gd")
+const SeamCopies := preload("res://addons/stbg_runtime/adapter/seam_copies.gd")
 const TerrainMaterial := preload("res://addons/stbg_runtime/adapter/terrain_material.gd")
 
 ## Material map slots a manifest names, and the `StandardMaterial3D` slot each fills.
@@ -28,6 +29,10 @@ const PARAM_DETAIL_NORMAL_SCALE := "detail_normal_scale"
 ## Manifest param for the brightest colour a detail-shader surface may show.
 const PARAM_ALBEDO_CEILING := "albedo_ceiling"
 ## The detail shader, and the roughness used when a material gives none.
+## Metadata name a placed mesh's holder node carries its manifest `role` under.
+const ROLE_META := "stbg_role"
+## The role of the road's meshes.
+const ROAD_ROLE := "road"
 const DETAIL_SHADER_PATH := "res://addons/stbg_runtime/adapter/detail.gdshader"
 const DETAIL_DEFAULT_ROUGHNESS := 0.9
 ## Number of numbers in a colour parameter without alpha.
@@ -196,10 +201,40 @@ static func surface_positions(mesh: ArrayMesh, surface: int) -> PackedVector3Arr
 	return arrays[Mesh.ARRAY_VERTEX]
 
 
+## Every distinct material of the detail shader on the meshes under `root` whose holder has the
+## road role (see `ROLE_META`): the materials that show rubber and wear.
+static func road_materials(root: Node) -> Array[ShaderMaterial]:
+	var found: Array[ShaderMaterial] = []
+	var detail: Shader = load(DETAIL_SHADER_PATH)
+	# Step 1: visit every holder of a road mesh.
+	for holder: Node in root.find_children("*", "Node3D", true, false):
+		if holder.get_meta(ROLE_META, "") != ROAD_ROLE:
+			continue
+		# Step 2: keep the detail-shader materials of its mesh instances, once each.
+		for instance: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
+			var mesh := instance.mesh
+			for surface in range(mesh.get_surface_count() if mesh != null else 0):
+				var material: Material = mesh.surface_get_material(surface)
+				if material is ShaderMaterial and material.shader == detail and not found.has(material):
+					found.append(material)
+	return found
+
+
+## The triangle list of surface `surface` of `mesh` (empty for an unindexed surface, or when the
+## renderer keeps no geometry).
+static func surface_indices(mesh: ArrayMesh, surface: int) -> PackedInt32Array:
+	var arrays := mesh.surface_get_arrays(surface)
+	if arrays.is_empty() or arrays[Mesh.ARRAY_INDEX] == null:
+		return PackedInt32Array()
+	return arrays[Mesh.ARRAY_INDEX]
+
+
 ## Gives surface `surface` of `mesh` the second texture coordinates `uv2` (one per vertex),
 ## keeping every surface's geometry and material. Returns false, changing nothing, when the
-## renderer keeps no geometry or `uv2` does not match the vertices.
-static func set_surface_uv2(mesh: ArrayMesh, surface: int, uv2: PackedVector2Array) -> bool:
+## renderer keeps no geometry or `uv2` does not match the vertices. With a `seam` (from
+## `track_space.gd` `split_seam`), the vertices it names are copied and its triangle list
+## replaces the surface's, and `uv2` then has one entry per vertex including the copies.
+static func set_surface_uv2(mesh: ArrayMesh, surface: int, uv2: PackedVector2Array, seam: Dictionary = {}) -> bool:
 	var kept: Array[Array] = []
 	var materials: Array[Material] = []
 	# Step 1: read every surface, since a surface cannot be replaced alone.
@@ -209,8 +244,11 @@ static func set_surface_uv2(mesh: ArrayMesh, surface: int, uv2: PackedVector2Arr
 			return false
 		kept.append(arrays)
 		materials.append(mesh.surface_get_material(i))
-	if uv2.size() != kept[surface][Mesh.ARRAY_VERTEX].size():
+	var copies: PackedInt32Array = seam.get("copies", PackedInt32Array())
+	if uv2.size() != kept[surface][Mesh.ARRAY_VERTEX].size() + copies.size():
 		return false
+	if not copies.is_empty():
+		kept[surface] = SeamCopies.append(kept[surface], copies, seam["indices"])
 	kept[surface][Mesh.ARRAY_TEX_UV2] = uv2
 	# Step 2: put them back in the same order with their materials.
 	mesh.clear_surfaces()

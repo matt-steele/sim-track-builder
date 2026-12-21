@@ -27,6 +27,10 @@ const TIERS := {
 	MEDIUM: {KEY_TRIANGLES: 1250000, KEY_DRAW_CALLS: 1050, KEY_MATERIALS: 68, KEY_FPS: 60},
 	HIGH: {KEY_TRIANGLES: 2100000, KEY_DRAW_CALLS: 1800, KEY_MATERIALS: 112, KEY_FPS: 60},
 }
+## What the road's track-space UV2 pass may add to a track's load, milliseconds (STBG-29). Measured
+## at about 0.35 s for a Larkspur-sized road (21,000 vertices) on a shared CPU runner, so this
+## leaves about three times that for a slow machine; `tests/unit/test_track_space_load.gd` holds it.
+const ROAD_UV2_LOAD_MS := 1000.0
 ## Cost keys checked against a budget, with the name used in a message.
 const COST_NAMES := {KEY_TRIANGLES: "triangles", KEY_DRAW_CALLS: "draw calls", KEY_MATERIALS: "materials"}
 

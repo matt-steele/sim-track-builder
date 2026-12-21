@@ -39,10 +39,10 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.8;
 uniform float grazing_roughness : hint_range(0.0, 1.0) = 0.55;
 
 // Sim feedback (STBG-26): rubber and wear laid down by driving, in track space (one texel per
-// road-grid cell, along the lap by across the road), read at UV2. A strength of 0 leaves the
-// road as the package made it.
-uniform sampler2D rubber_map : filter_linear, repeat_disable, hint_default_black;
-uniform sampler2D wear_map : filter_linear, repeat_disable, hint_default_black;
+// road-grid cell, along the lap by across the road), read at UV2. The maps repeat, so a closed lap's UV2
+// can run past 1 across the start line (STBG-29). A strength of 0 leaves the road as the package made it.
+uniform sampler2D rubber_map : filter_linear, repeat_enable, hint_default_black;
+uniform sampler2D wear_map : filter_linear, repeat_enable, hint_default_black;
 uniform float rubber_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float wear_strength : hint_range(0.0, 1.0) = 0.0;
 // Rubber darkens the asphalt to this share of its colour at full coverage; wear lightens it by this much.
