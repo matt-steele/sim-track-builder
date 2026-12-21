@@ -27,7 +27,7 @@ fn triangles(mesh: &Mesh) -> Vec<[Vec3; 3]> {
 
 #[test]
 fn a_wall_is_a_closed_box_standing_on_the_ground() {
-    let meshes = wall_meshes(&straight(4), 1.0, &|_| 2.0, 7, 60_000);
+    let meshes = wall_meshes(WallKind::Concrete, &straight(4), 1.0, &|_| 2.0, 7, 60_000);
     assert_eq!(meshes.len(), 1);
     let mesh = &meshes[0];
     assert_eq!(
@@ -48,7 +48,7 @@ fn a_wall_is_a_closed_box_standing_on_the_ground() {
 
 #[test]
 fn every_triangle_faces_out_of_the_wall() {
-    let mesh = &wall_meshes(&straight(3), 1.0, &|_| 0.0, 0, 60_000)[0];
+    let mesh = &wall_meshes(WallKind::Concrete, &straight(3), 1.0, &|_| 0.0, 0, 60_000)[0];
     // The box's middle: every front face points away from it.
     let centre = Vec3::new(1.5, 0.35, 0.25);
     for [a, b, c] in triangles(mesh) {
@@ -61,7 +61,14 @@ fn every_triangle_faces_out_of_the_wall() {
 #[test]
 fn the_wall_rises_with_the_higher_side_of_sloping_ground() {
     // Ground rising 1 m per metre towards the far face.
-    let mesh = &wall_meshes(&straight(2), 1.0, &|p| p.z * 2.0, 0, 60_000)[0];
+    let mesh = &wall_meshes(
+        WallKind::Concrete,
+        &straight(2),
+        1.0,
+        &|p| p.z * 2.0,
+        0,
+        60_000,
+    )[0];
     let high = mesh
         .vertices
         .iter()
@@ -79,7 +86,7 @@ fn the_wall_rises_with_the_higher_side_of_sloping_ground() {
 #[test]
 fn a_long_wall_is_cut_under_the_vertex_limit_with_no_gap() {
     let limit = 8 + 6 * 10;
-    let meshes = wall_meshes(&straight(25), 1.0, &|_| 0.0, 0, limit);
+    let meshes = wall_meshes(WallKind::Concrete, &straight(25), 1.0, &|_| 0.0, 0, limit);
     assert!(meshes.len() > 1);
     for m in &meshes {
         assert!(m.vertices.len() <= limit, "{}", m.vertices.len());
@@ -100,12 +107,12 @@ fn a_long_wall_is_cut_under_the_vertex_limit_with_no_gap() {
 
 #[test]
 fn too_few_sections_make_no_wall() {
-    assert!(wall_meshes(&straight(0), 1.0, &|_| 0.0, 0, 60_000).is_empty());
+    assert!(wall_meshes(WallKind::Concrete, &straight(0), 1.0, &|_| 0.0, 0, 60_000).is_empty());
 }
 
 #[test]
 fn texture_coordinates_follow_the_wall() {
-    let mesh = &wall_meshes(&straight(4), 1.0, &|_| 0.0, 0, 60_000)[0];
+    let mesh = &wall_meshes(WallKind::Concrete, &straight(4), 1.0, &|_| 0.0, 0, 60_000)[0];
     let max_u = mesh
         .vertices
         .iter()
@@ -117,4 +124,38 @@ fn texture_coordinates_follow_the_wall() {
         let [x, y, z] = v.normal;
         assert!(((x * x + y * y + z * z).sqrt() - 1.0).abs() < 1e-5);
     }
+}
+
+#[test]
+fn a_tyre_walls_faces_use_their_own_bands_of_the_texture() {
+    let mesh = &wall_meshes(WallKind::TyreWall, &straight(4), 1.2, &|_| 0.0, 0, 60_000)[0];
+    // Sides use the top half of the texture at any height, the top face the bottom half.
+    let (mut side_max, mut top_min) = (0.0_f32, 1.0_f32);
+    for v in &mesh.vertices {
+        if v.normal[1] > 0.5 {
+            top_min = top_min.min(v.uv[1]);
+        } else {
+            side_max = side_max.max(v.uv[1]);
+        }
+    }
+    assert!((side_max - 0.5).abs() < 1e-6);
+    assert!((top_min - 0.5).abs() < 1e-6);
+    // Along the wall, a repeat is the kind's own length.
+    let max_u = mesh
+        .vertices
+        .iter()
+        .map(|v| v.uv[0])
+        .fold(f32::MIN, f32::max);
+    assert!((f64::from(max_u) - 4.0 / WallKind::TyreWall.tile_m()).abs() < 1e-6);
+}
+
+#[test]
+fn armco_repeats_once_per_post_spacing() {
+    let mesh = &wall_meshes(WallKind::Armco, &straight(6), 0.9, &|_| 0.0, 0, 60_000)[0];
+    let max_u = mesh
+        .vertices
+        .iter()
+        .map(|v| v.uv[0])
+        .fold(f32::MIN, f32::max);
+    assert!((f64::from(max_u) - 6.0 / 3.0).abs() < 1e-6);
 }

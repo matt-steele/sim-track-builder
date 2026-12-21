@@ -78,8 +78,8 @@ func test_turning_editing_off_clears_and_rows_name_broken_walls() -> void:
 	var panel := _panel()
 	panel.set_editing(false)
 	check(panel.selected_wall == "" and not panel.adding(), "not cleared")
-	var broken := {"number": 2, "label": "Armco", "error": "too far", "side": "left", "length": 0.0}
-	check(WallPanel.row_text(broken) == WallPanel.BROKEN_ROW_TEXT % [2, "Armco"], "broken row")
+	var broken := {"number": 2, "label": "Metal barrier", "error": "too far", "side": "left", "length": 0.0}
+	check(WallPanel.row_text(broken) == WallPanel.BROKEN_ROW_TEXT % [2, "Metal barrier"], "broken row")
 
 
 func test_the_gap_snaps_unless_shift_frees_it() -> void:
