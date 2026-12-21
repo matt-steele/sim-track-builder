@@ -12,22 +12,21 @@ skill names the commands, in order.
 
 1. Check the slice's tickets in the tracker. Never work one whose Status is `Duplicate`,
    `Superseded` or `Dropped`; follow its pointer or tell the coordinator.
-2. `scripts/slice.sh check "<Feature>: <outcome>"`, then
-   `scripts/slice.sh new "<Feature>: <outcome>" "<one-line done when>" "T-nnn, T-nnn"`.
+2. State the one-line "done when" in the thread (optionally `scripts/slice.sh check "<Feature>: <outcome>"`
+   for the name). It goes on top of the first PR through `open-pr.sh --done-when`.
 3. Read only what the task needs: `scripts/context.sh T-nnn` (a ticket id or one specific word).
 
 ## 2. Work
 
-- Log each reversible choice as you make it:
-  `scripts/slice.sh decision "<Feature>: <outcome>" "<choice>.** Alternatives: ... Why: ..."`
-  (the slice's own `claude_log/decisions/<slug>.md`; never the frozen `DECISIONS.md`).
+- Note each reversible choice as you make it (choice, alternatives, why); it goes in the PR body.
+  `scripts/slice.sh` is optional and nothing requires it.
 - While iterating: `scripts/check-all.sh --fast` (fmt, clippy, file size, scripts, tests), or a
   narrower `cargo test -p <crate> <filter>`. Re-run only what failed.
 
 ## 3. Before opening the PR
 
-1. Write the slice note's final state now: `**Status:** merged (PRs #N)` (fill the number in after
-   opening), what exists, follow-ups. It merges with the code; there is no wrap-up PR.
+1. Put the slice's final state in the last PR's body: what exists, the choices made and follow-ups.
+   It merges with the code; there is no wrap-up PR.
 2. Start `scripts/check-all.sh` (every gate, about 30 minutes) with `run_in_background`. Write the
    PR body while it runs; do not poll it.
 3. Review your own diff for bugs (`git diff origin/main...`).
