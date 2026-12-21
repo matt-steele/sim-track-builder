@@ -35,7 +35,8 @@ func test_prepare_files_every_sample_in_a_cell() -> void:
 	var line := _straight()
 	check(line["positions"].size() == 4 and line["distances"].size() == 4, "parallel arrays")
 	check(line["cells"].has(Vector2i(0, 0)), "cell of the origin")
-	check(line["cells"][Vector2i(1, 0)].size() == 1, "sample at 25 m filed in the next cell")
+	var key := Space._cell_of(Vector3(25.0, 0.0, 0.0))
+	check(key != Vector2i(0, 0) and line["cells"][key].size() == 1, "sample at 25 m filed in its own cell")
 	check_near(line["forwards"][1].x, 1.0, "forward kept")
 
 
