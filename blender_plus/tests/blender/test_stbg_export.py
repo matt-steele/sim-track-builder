@@ -14,6 +14,7 @@ import pytest
 
 from stb_plus.blender import BuildOptions, run
 from stb_plus.core import load_package, open_source
+from stb_plus.scatter import choose_pack, load_regions, load_scatter_pack, track_tags
 from stb_plus.stbg import build_handoff
 from stb_plus.stbg.export import FOLDER_SUFFIX
 
@@ -38,7 +39,9 @@ def test_the_handoff_matches_the_kn5_package_of_the_same_build(
     assert (folder / "handoff.json").is_file()
     # The kn5 files the same build wrote, turned into a handoff the plain way.
     written = load_package(open_source(blend.parent / track))
-    expected = build_handoff(written, [(m.file, m.kn5) for m in written.models], _read(document))
+    expected = build_handoff(
+        written, [(m.file, m.kn5) for m in written.models], _with_pack_lawn(_read(document))
+    )
     actual = _read(folder / "handoff.json")
     assert actual["surfaces"] == expected.document["surfaces"]
     # The kn5's merged scatter is dropped (instance sets carry it); the rest matches exactly.
@@ -68,6 +71,17 @@ def test_the_handoff_matches_the_kn5_package_of_the_same_build(
         assert (folder / relative).read_bytes() == data, relative
     for entry in actual["instances"]:
         assert (folder / entry["file"]).is_file()
+
+
+def _with_pack_lawn(document: dict) -> dict:  # type: ignore[type-arg]
+    """`document` with its scatter pack's lawn colouring as `groundLook`, as the build applies it.
+
+    The plain handoff has no scatter, so it would not know the biome's default lawn that the
+    build's terrain colour map carries; the document's own keys still win.
+    """
+    folder = choose_pack(load_regions(), track_tags(document)).folder
+    lawn = load_scatter_pack(folder).biome_look.lawn_entry(document.get("groundLook"))
+    return {**document, "groundLook": lawn} if lawn else document
 
 
 def _read(path: Path) -> dict:  # type: ignore[type-arg]

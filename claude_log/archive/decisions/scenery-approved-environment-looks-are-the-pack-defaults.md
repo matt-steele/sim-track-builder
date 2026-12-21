@@ -1,0 +1,4 @@
+# Scenery: approved environment looks are the pack defaults
+
+- **2026-12-21: Forest and Tropical are look-only packs that extend the Temperate pack (key `extends` in pack.json; assets, rules and licence stay Temperate's), picked by track tag or the biome picker; Forest and Woodland tags move from Temperate to Forest.** Alternatives: copy Temperate's assets into two more packs (megabytes duplicated), a separate biome preset file (rejected on 20 Dec). Why: Matt chose own look packs picked by tag; no new assets exist for either biome.
+- **2026-12-21: A pack's water block styles a track's own water but never adds water; the pack's lawn (groundLook) and foliage parts are new, and the track's own keys win key by key.** Alternatives: put Tropical's -4 m water level in the pack (floods any other tropical track), keep groundLook in the track only. Why: the water level is a property of one coast; lawn colouring and leaf tint are biome-wide.

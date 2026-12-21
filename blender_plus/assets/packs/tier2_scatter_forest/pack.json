@@ -1,0 +1,30 @@
+{
+  "name": "tier2_scatter_forest",
+  "description": "Forest look for woodland tracks. It adds no assets: it extends the temperate scatter pack (its textures, models, rules and licence) and replaces its runtime look with the approved Forest look (hollow_pines v015).",
+  "extends": "tier2_scatter_temperate",
+  "region": {
+    "name": "forest",
+    "tags": ["forest", "woodland", "pines", "conifer"],
+    "landCover": [],
+    "editorTrees": "replace"
+  },
+  "scatter": {
+    "biomeLook": {
+      "grass": {
+        "wind_strength_m": 0.06, "wind_speed": 1.2, "wind_wavelength_m": 12.0, "base_darken": 0.5, "tip_lighten": 0.2,
+        "translucency": 0.35
+      },
+      "lawn": {"seed": 23, "patchM": 22.0, "patchAmount": 0.5, "mottleM": 5.0, "mottleAmount": 0.38},
+      "ground": {"tint": [0.42, 0.46, 0.27], "horizon_strength": 0.3, "shader_classes": ["terrain", "grass"]},
+      "post": {
+        "exposure_ev": -0.2, "tonemap": "agx", "sun_energy": 1.3, "ambient_energy": 1.6, "ambient_color": [0.5, 0.55, 0.55],
+        "ambient_sky_contribution": 0.6, "shadow_distance_m": 50.0, "ssao_intensity": 0.0, "ssao_radius_m": 1.2,
+        "glow_intensity": 0.25, "glow_threshold": 1.1, "fog_aerial_perspective": 0.1, "saturation": 1.12, "contrast": 1.06,
+        "instance_cull_m": 230.0, "sky_top_color": [0.22, 0.46, 0.9], "sky_horizon_color": [0.74, 0.8, 0.86],
+        "ground_horizon_color": [0.34, 0.42, 0.26], "sun_color": [1.0, 0.92, 0.78], "sky_cloud_cover": 0.4,
+        "sun_disc_deg": 1.2, "fog_sky_affect": 0.12
+      },
+      "fog": {"density": 0.0003, "color": [0.7, 0.78, 0.76]}
+    }
+  }
+}

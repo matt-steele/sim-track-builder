@@ -61,3 +61,11 @@ def test_gain_and_tint_brighten_and_recolour_only_the_masked_samples() -> None:
     assert out[0, 1].tolist() == [50, 50, 50]
     with pytest.raises(ValueError, match="gain"):
         gl.parse_look({"groundLook": {"gain": 0}})
+
+
+def test_parse_look_takes_the_biome_defaults_under_the_documents_own_keys() -> None:
+    """The pack's lawn keys apply, key by key, beneath the document's `groundLook`."""
+    defaults = {"seed": 13, "patchAmount": 0.35, "gain": 1.7}
+    look = gl.parse_look({"groundLook": {"gain": 1.2}}, defaults)
+    assert (look.seed, look.patch_amount, look.gain) == (13, 0.35, 1.2)
+    assert gl.parse_look({}, defaults).gain == 1.7

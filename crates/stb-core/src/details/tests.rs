@@ -206,13 +206,13 @@ fn the_biome_is_auto_until_picked_and_saves_only_a_pick() {
     assert!(details.is_empty());
     // A name that is no biome is refused and changes nothing.
     details.set(BIOME_KEY, "temperate").unwrap();
-    assert_eq!(details.set(BIOME_KEY, "forest"), Err(DetailError::BadBiome));
+    assert_eq!(details.set(BIOME_KEY, "arctic"), Err(DetailError::BadBiome));
     assert_eq!(details.biome, "temperate");
     assert!(DetailError::BadBiome.to_string().contains("arid"));
 }
 
 #[test]
 fn a_save_with_an_unlisted_biome_keeps_it() {
-    let details: TrackDetails = serde_json::from_str(r#"{"biome":"forest"}"#).unwrap();
-    assert_eq!(details.get(BIOME_KEY).unwrap(), "forest");
+    let details: TrackDetails = serde_json::from_str(r#"{"biome":"arctic"}"#).unwrap();
+    assert_eq!(details.get(BIOME_KEY).unwrap(), "arctic");
 }

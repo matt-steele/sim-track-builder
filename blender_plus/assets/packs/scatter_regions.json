@@ -2,6 +2,8 @@
   "description": "Scatter packs by region, in the order they are tried (scatter/region.py). A track's tags decide first, then the land cover round its road, then the default.",
   "packs": [
     "tier2_scatter_desert",
+    "tier2_scatter_forest",
+    "tier2_scatter_tropical",
     "tier2_scatter_temperate"
   ],
   "default": "tier2_scatter_temperate",

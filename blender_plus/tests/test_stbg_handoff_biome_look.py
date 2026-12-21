@@ -43,3 +43,22 @@ def test_a_biome_without_sky_leaves_the_lighting_alone() -> None:
     lighting: dict[str, Any] = {"exposure_ev": 0.0, "fog": {"density": 0.1}}
     _apply_biome_look(lighting, _biome({}, {}), {})
     assert lighting == {"exposure_ev": 0.0, "fog": {"density": 0.1}}
+
+
+def test_biome_water_styles_only_a_track_that_has_water() -> None:
+    """The pack's water styling fills in a track's own water, and adds none to a dry track."""
+    biome = BiomeLook(water={"depth_fade_m": 7.0, "wave_height_m": 0.4})
+    wet: dict[str, Any] = {"fog": {}, "water": {"level_m": -2.0, "wave_height_m": 1.0}}
+    _apply_biome_look(wet, biome, {})
+    assert wet["water"] == {"depth_fade_m": 7.0, "wave_height_m": 1.0, "level_m": -2.0}
+    dry: dict[str, Any] = {"fog": {}}
+    _apply_biome_look(dry, biome, {})
+    assert "water" not in dry
+
+
+def test_biome_foliage_applies_under_the_tracks_own_foliage() -> None:
+    """The pack's leaf look reaches the manifest; a track's own foliage keys win."""
+    biome = BiomeLook(foliage={"translucency": 0.5, "lower_crown_shade": 0.2})
+    lighting: dict[str, Any] = {"fog": {}}
+    _apply_biome_look(lighting, biome, {"look": {"foliage": {"translucency": 0.9}}})
+    assert lighting["foliage"] == {"translucency": 0.9, "lower_crown_shade": 0.2}

@@ -9,8 +9,6 @@
       "temperate",
       "coastal",
       "green",
-      "forest",
-      "woodland",
       "parkland",
       "meadow"
     ],
@@ -1382,13 +1380,24 @@
       }
     ],
     "biomeLook": {
+      "grass": {
+        "wind_strength_m": 0.1, "wind_speed": 1.6, "wind_wavelength_m": 18.0, "base_darken": 0.35, "tip_lighten": 0.3,
+        "translucency": 0.25
+      },
+      "lawn": {
+        "seed": 13, "patchM": 45.0, "patchAmount": 0.35, "mottleM": 9.0, "mottleAmount": 0.2, "gain": 1.7,
+        "tint": [0.85, 1.15, 0.65]
+      },
       "ground": {
         "tint": [0.66, 0.8, 0.5], "horizon_colour": [0.68, 0.76, 0.82], "horizon_strength": 0.85, "macro_strength": 0.4,
         "shader_classes": ["terrain", "grass"]
       },
       "post": {
-        "tonemap": "agx", "tonemap_white": 6.0, "ssao_intensity": 1.0, "ssao_radius_m": 1.0, "sky_cloud_cover": 0.45,
-        "glow_intensity": 0.2, "glow_threshold": 1.1, "instance_cull_m": 180.0, "saturation": 1.15
+        "exposure_ev": -1.1, "tonemap": "agx", "tonemap_white": 6.0, "ssao_intensity": 1.0, "ssao_radius_m": 1.0,
+        "glow_intensity": 0.2, "glow_threshold": 1.1, "volumetric_fog_density": 0.0, "fog_aerial_perspective": 0.1,
+        "shadow_distance_m": 80.0, "saturation": 1.15, "contrast": 1.1, "sun_energy": 1.8, "ambient_energy": 1.5,
+        "sun_color": [1.0, 0.88, 0.7], "sky_top_color": [0.1, 0.3, 0.85], "sky_horizon_color": [0.7, 0.78, 0.88],
+        "ground_horizon_color": [0.7, 0.78, 0.88], "sky_cloud_cover": 0.45, "sun_disc_deg": 1.2, "instance_cull_m": 180.0
       }
     },
     "looks": [
