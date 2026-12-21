@@ -103,7 +103,10 @@ fn a_facing_stack_draws_every_tyre_on_its_side_only() {
     let toward = Vec3::new(0.0, 0.0, 1.0);
     let back = stack(at, (4, 0.25), 1.0, Exposure::Facing(toward));
     // 8 strips of the 4 sides that look toward +z, then the top fan.
-    assert_eq!(back.vertices.len(), 8 * (STACK_SIDES / 2) * 4 + STACK_SIDES * 3);
+    assert_eq!(
+        back.vertices.len(),
+        8 * (STACK_SIDES / 2) * 4 + STACK_SIDES * 3
+    );
     // Every drawn side faces the same way as `toward`.
     let drawn = back.vertices.chunks(4).take(8 * (STACK_SIDES / 2));
     assert!(drawn.into_iter().all(|q| q[0].position[2] >= -1e-5));
@@ -123,4 +126,28 @@ fn the_back_row_shows_every_tyre_from_behind() {
         .filter(|p| p.vertices.len() > 60 && centre_z(p) > 1.5);
     assert!(back_row.clone().count() > 0);
     assert!(back_row.into_iter().any(|p| p.vertices.len() > 150));
+}
+
+#[test]
+fn bolt_heads_have_their_own_texture_position_inside_the_side_band() {
+    let (u, v) = bolt_uv(2.0, (0.0, 0.0));
+    assert!((u - 0.5).abs() < 1e-9 && (v - BOLT_V).abs() < 1e-9);
+    // Apart from the sheet's, and still in the side band (the top half).
+    assert!(v > SHEET_V && v < 0.5);
+    let bolts = bolts(&level(2, 2.0));
+    assert!(
+        bolts[0]
+            .vertices
+            .iter()
+            .all(|vertex| (f64::from(vertex.uv[1]) - BOLT_V).abs() < 1e-6)
+    );
+}
+
+#[test]
+fn rings_run_from_the_first_drawn_tyre_to_the_top() {
+    let all = rings(0, 4, 0.25);
+    assert_eq!(all.len(), 1 + 2 * 4);
+    assert!((all[0].0).abs() < 1e-9 && (all.last().map_or(0.0, |r| r.0) - 1.0).abs() < 1e-9);
+    // Only the top tyre: its foot, middle and top.
+    assert_eq!(rings(3, 4, 0.25).len(), 3);
 }
