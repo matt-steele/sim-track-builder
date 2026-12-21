@@ -10,6 +10,7 @@ from stb_plus.scatter import (
     ScatterLook,
     atlas_rect,
     card_shape,
+    drop_level_planes,
     fit_uvs,
     look_of,
     looks_from,
@@ -173,3 +174,46 @@ def test_looks_read_shaders_normal_maps_and_alpha():
 def test_bad_looks_are_named(looks, message):
     with pytest.raises(RuleError, match=message):
         looks_from({"scatter": {"looks": looks}})
+
+
+def _card_with_top() -> Shape:
+    """A side plane plus a level top plane: the shape a tree card had before the fix."""
+    return card_shape(
+        [
+            CardView(0.0, 2.0, 1.0, (0.0, 0.0, 0.5, 0.5)),
+            CardView(0.0, 2.0, 2.0, (0.0, 0.5, 0.5, 1.0), lift_m=0.6),
+        ]
+    )
+
+
+def test_drop_level_planes_keeps_only_upright_planes():
+    shape = _card_with_top()
+    stripped = drop_level_planes(shape)
+    # one plane drawn from both sides = 4 triangles over 4 vertices
+    assert len(stripped.triangles) == 4
+    assert len(stripped.positions) == 4
+    assert np.ptp(stripped.positions[:, 1]) == pytest.approx(1.0)
+
+
+def test_drop_level_planes_keeps_arrays_in_step_and_indices_in_range():
+    stripped = drop_level_planes(_card_with_top())
+    assert len(stripped.uvs) == len(stripped.positions) == len(stripped.normals)
+    assert stripped.triangles.min() == 0
+    assert stripped.triangles.max() == len(stripped.positions) - 1
+
+
+def test_drop_level_planes_returns_the_same_shape_when_nothing_is_level():
+    shape = card_shape([CardView(0.0, 2.0, 1.0, (0.0, 0.0, 0.5, 0.5))])
+    assert drop_level_planes(shape) is shape
+
+
+def test_drop_level_planes_keeps_a_shape_without_normals():
+    shape = _card_with_top()
+    bare = Shape(shape.positions, shape.triangles, shape.uvs)
+    assert drop_level_planes(bare).normals is None
+
+
+def test_drop_level_planes_refuses_a_shape_that_is_all_level():
+    shape = card_shape([CardView(0.0, 2.0, 2.0, (0.0, 0.5, 0.5, 1.0), lift_m=0.6)])
+    with pytest.raises(ValueError, match="level"):
+        drop_level_planes(shape)
