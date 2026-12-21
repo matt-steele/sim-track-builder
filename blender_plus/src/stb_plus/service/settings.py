@@ -49,6 +49,8 @@ class ServiceSettings:
         spur_try_gap_m: least distance between two tried service road points.
         spur_overlap_m: how far a spur runs in under the service road's edge, so
             the two meet without a gap.
+        spur_tuck_m: how far a spur's last row sinks below the ground, so it lies
+            under the service road's surface and the overlap strip cannot z-fight.
         spur_step_m: spacing of the samples that find where a spur meets the road.
 
     """
@@ -79,6 +81,7 @@ class ServiceSettings:
     spur_tries: int = 6
     spur_try_gap_m: float = 6.0
     spur_overlap_m: float = 0.15
+    spur_tuck_m: float = 0.05
     spur_step_m: float = 0.1
 
 

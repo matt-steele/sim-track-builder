@@ -85,7 +85,13 @@ class ServiceBuild:
     def problems(self, ground: GroundProbe, keepout: GroundProbe) -> list[str]:
         """Road vertices off the ground, sunk into it, floating, or over a keep-out surface."""
         probes = (ground, keepout)
-        return [p for i, s in enumerate(self.sections) for p in piece_problems(s, i, probes)]
+        first_spur = len(self.sections) - self.spurs
+        # why: a spur's last row is tucked under the road on purpose, so it is not checked.
+        return [
+            p
+            for i, s in enumerate(self.sections)
+            for p in piece_problems(s[:-1] if i >= first_spur else s, i, probes)
+        ]
 
 
 def piece_problems(

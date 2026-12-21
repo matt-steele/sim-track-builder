@@ -130,7 +130,19 @@ def try_spur(
         rise > settings.max_grade * np.linalg.norm(np.diff(middle[:, [0, 2]], axis=0), axis=1)
     ).any():
         return None
-    return Spur(plan[:, plan.shape[1] // 2], section)
+    return Spur(plan[:, plan.shape[1] // 2], tucked(section, settings))
+
+
+def tucked(section: np.ndarray, settings: ServiceSettings) -> np.ndarray:
+    """`section` with its last row's road vertices sunk `spur_tuck_m` below the ground.
+
+    That row lies under the service road's edge, whose surface stands `lift_m` or more
+    above the ground, so the spur's end is hidden beneath it rather than coplanar with it.
+    """
+    out = section.copy()
+    # Step 1: the road vertices of the last row (not its skirts, already sunk) go below the ground.
+    out[-1, 1:-1, 1] -= settings.lift_m + settings.spur_tuck_m
+    return out
 
 
 def spur_plan(
