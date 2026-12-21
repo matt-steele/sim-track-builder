@@ -7,4 +7,6 @@
 pub mod channel;
 pub mod layer;
 pub mod material;
+pub mod session;
+pub mod set;
 pub mod wind;

@@ -38,6 +38,17 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.8;
 // glossy (its grit hides in its own shadow), so a low sun glares off the tarmac ahead.
 uniform float grazing_roughness : hint_range(0.0, 1.0) = 0.55;
 
+// Sim feedback (STBG-26): rubber and wear laid down by driving, in track space (one texel per
+// road-grid cell, along the lap by across the road), read at UV2. A strength of 0 leaves the
+// road as the package made it.
+uniform sampler2D rubber_map : filter_linear, repeat_disable, hint_default_black;
+uniform sampler2D wear_map : filter_linear, repeat_disable, hint_default_black;
+uniform float rubber_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float wear_strength : hint_range(0.0, 1.0) = 0.0;
+// Rubber darkens the asphalt to this share of its colour at full coverage; wear lightens it by this much.
+uniform float rubber_darken : hint_range(0.0, 1.0) = 0.55;
+uniform float wear_lighten : hint_range(0.0, 1.0) = 0.25;
+
 varying vec3 world_position;
 
 void vertex() {
@@ -53,6 +64,11 @@ void fragment() {
 	float luminance = dot(colour, vec3(0.2126, 0.7152, 0.0722));
 	vec3 asphalt = colour * min(1.0, albedo_ceiling / max(luminance, 0.0001));
 	asphalt = mix(asphalt, vec3(dot(asphalt, vec3(0.2126, 0.7152, 0.0722))), asphalt_desaturate * alpha_is_paint);
+	// Driving leaves its mark on bare asphalt: rubber darkens it, wear bleaches it.
+	float rubber = texture(rubber_map, UV2).r * rubber_strength;
+	float wear = texture(wear_map, UV2).r * wear_strength;
+	asphalt = mix(asphalt, asphalt * (1.0 - rubber_darken), rubber);
+	asphalt = mix(asphalt, asphalt + vec3(wear_lighten), wear);
 	// Paint, where the alpha says so, shows its own colour with the asphalt grain through it.
 	float paint_luminance = dot(base, vec3(0.2126, 0.7152, 0.0722));
 	vec3 paint = base * min(1.0, paint_ceiling / max(paint_luminance, 0.0001)) * mix(1.0, detail.g * 2.0, 0.3);

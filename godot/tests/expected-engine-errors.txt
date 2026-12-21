@@ -23,3 +23,6 @@ Can't open file at path ".*/stbg_asset_check_test/none\.glb"
 
 # test_terrain_feature hands the image loader a text file named .png on purpose (STBG-12).
 Error loading image: '.*/stbg_terrain_test/bad\.png'
+
+# test_feedback_feature gives StbgFeedback.create a grid with a missing key on purpose.
+StbgFeedback: the road grid is missing a key

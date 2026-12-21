@@ -2,8 +2,6 @@
 //! (a value per channel at a point), with no engine types, so the Godot bridge only converts
 //! vectors and byte arrays. A channel is one named feedback: rubber, wear or wind.
 
-use std::collections::BTreeMap;
-
 use super::layer::TrackLayer;
 use super::material::MaterialParams;
 use super::wind::WindField;
@@ -52,6 +50,17 @@ pub enum ChannelValue {
     Vector([f64; 3]),
 }
 
+/// A channel's picture of itself for the renderer: R8 texels in road-grid order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Texels {
+    /// Cells along the lap.
+    pub columns: u32,
+    /// Cells across the road.
+    pub rows: u32,
+    /// One byte per cell, row by row.
+    pub r8: Vec<u8>,
+}
+
 /// One kind of feedback. Every method has a no-op default except `id` and `sample`, so a
 /// channel implements only what it uses.
 pub trait FeedbackChannel {
@@ -63,6 +72,10 @@ pub trait FeedbackChannel {
     fn apply(&mut self, _contact: &Contact) {}
     /// The channel's value for `query`.
     fn sample(&self, query: &Query) -> ChannelValue;
+    /// The channel as a texture for the renderer, or `None` when it has no road-grid form.
+    fn texels(&self) -> Option<Texels> {
+        None
+    }
 }
 
 /// What a layer channel records from a contact.
@@ -128,6 +141,15 @@ impl FeedbackChannel for LayerChannel {
     fn sample(&self, query: &Query) -> ChannelValue {
         ChannelValue::Scalar(self.layer.sample(query.s, query.t))
     }
+
+    fn texels(&self) -> Option<Texels> {
+        let (columns, rows) = self.layer.size();
+        Some(Texels {
+            columns,
+            rows,
+            r8: self.layer.to_r8(),
+        })
+    }
 }
 
 /// The wind as a channel.
@@ -157,55 +179,7 @@ impl FeedbackChannel for WindChannel {
     }
 }
 
-/// The channels in play, by id.
-#[derive(Default)]
-pub struct ChannelSet {
-    channels: BTreeMap<String, Box<dyn FeedbackChannel>>,
-}
-
-impl ChannelSet {
-    /// An empty set.
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Adds a channel. Returns false, leaving the set unchanged, if the id is taken.
-    pub fn register(&mut self, channel: Box<dyn FeedbackChannel>) -> bool {
-        let id = channel.id().to_string();
-        if self.channels.contains_key(&id) {
-            return false;
-        }
-        self.channels.insert(id, channel);
-        true
-    }
-
-    /// The ids, sorted.
-    #[must_use]
-    pub fn ids(&self) -> Vec<&str> {
-        self.channels.keys().map(String::as_str).collect()
-    }
-
-    /// Advances every channel.
-    pub fn advance(&mut self, dt_s: f64) {
-        for channel in self.channels.values_mut() {
-            channel.advance(dt_s);
-        }
-    }
-
-    /// Gives a contact to every channel.
-    pub fn apply(&mut self, contact: &Contact) {
-        for channel in self.channels.values_mut() {
-            channel.apply(contact);
-        }
-    }
-
-    /// Reads one channel, or `None` for an unknown id.
-    #[must_use]
-    pub fn sample(&self, id: &str, query: &Query) -> Option<ChannelValue> {
-        self.channels.get(id).map(|c| c.sample(query))
-    }
-}
+pub use super::set::ChannelSet;
 
 #[cfg(test)]
 mod tests {
@@ -266,6 +240,22 @@ mod tests {
         assert_eq!(rubber.sample(&query()), ChannelValue::Scalar(0.4));
         assert_eq!(wear.sample(&query()), ChannelValue::Scalar(0.2));
         assert_eq!(rubber.layer().cell(1, 1), 0.4);
+    }
+
+    #[test]
+    fn layer_channels_give_texels_and_wind_gives_none() {
+        let mut set = ChannelSet::new();
+        set.register(Box::new(LayerChannel::new(LayerKind::Rubber, layer(), 0.0)));
+        set.register(Box::new(WindChannel::new(WindField::new(
+            WindConfig::default(),
+        ))));
+        set.apply(&contact());
+        let texels = set.texels(RUBBER_ID).unwrap();
+        assert_eq!((texels.columns, texels.rows), (4, 3));
+        assert_eq!(texels.r8.len(), 12);
+        assert!(texels.r8.iter().any(|&b| b > 0));
+        assert!(set.texels(WIND_ID).is_none());
+        assert!(set.texels("nope").is_none());
     }
 
     #[test]
