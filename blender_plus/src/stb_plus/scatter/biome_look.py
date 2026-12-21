@@ -3,12 +3,13 @@
 The look lives in the pack's `pack.json` under `scatter.biomeLook`, with optional parts in the
 `.stbg` manifest's own key names: `lawn` (the terrain colour map's `groundLook` keys: patch and
 mottle variation, gain and tint), `water` and `foliage` (the manifest's `lighting.water`, which
-applies only to a track that has water, and `lighting.foliage`), `grass` (the grass field's `vegetation.grass.look`, such as
-straw blade colour and tuft size), `ground` (the ground shader's `lighting.ground`, such as
-gravel grain, rock strata relief, far scrub speckle, the ground tint and which material classes
-use the shader), `post` (`lighting.post`: tonemap, sky colours, clouds, glow, grade) and `fog`
-(`lighting.fog`). Every track built with the pack draws with them, so a biome looks the same on
-every track; a track's own `look.ground`, `look.post` and `look.fog` keys win over the pack's.
+applies only to a track that has water, and `lighting.foliage`), `grass` (the grass field's
+`vegetation.grass.look`, such as straw blade colour and tuft size), `ground` (the ground shader's
+`lighting.ground`, such as gravel grain, rock strata relief, far scrub speckle, the ground tint
+and which material classes use the shader), `post` (`lighting.post`: tonemap, sky colours, clouds,
+glow, grade) and `fog` (`lighting.fog`). Every track built with the pack draws with them, so a
+biome looks the same on every track; a track's own `look.ground`, `look.post` and `look.fog` keys
+win over the pack's.
 The `.stbg` schemas check the key names when the handoff is written.
 """
 

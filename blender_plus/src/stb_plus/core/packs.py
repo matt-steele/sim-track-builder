@@ -103,7 +103,9 @@ def _look_only_problems(folder: Path, manifest: dict[str, Any]) -> list[str]:
     problems = []
     base = folder.parent / str(manifest[EXTENDS_KEY])
     if not (base / MANIFEST).is_file():
-        problems.append(f"{folder.name}: extends {manifest[EXTENDS_KEY]!r}, which is not a pack here")
+        problems.append(
+            f"{folder.name}: extends {manifest[EXTENDS_KEY]!r}, which is not a pack here"
+        )
     # Step 2: no asset of its own, so nothing ships unlisted.
     problems.extend(
         f"{folder.name}: {path.name} is not allowed in a look-only pack"
