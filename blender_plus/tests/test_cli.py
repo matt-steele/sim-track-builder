@@ -24,7 +24,7 @@ def run(*argv):
 def test_validate_passes_the_example():
     code, text = run("validate", str(EXAMPLE), "--contract", str(CONTRACT))
     assert code == EXIT_OK
-    assert "passes stb-intermediate 0.1.5" in text
+    assert "passes stb-intermediate 0.1.6" in text
 
 
 def test_validate_lists_problems_and_fails(tmp_path):

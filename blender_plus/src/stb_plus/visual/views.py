@@ -58,6 +58,10 @@ EDGE_COLOURS: Mapping[str, Colour] = {
     "polish_concrete": (0.65, 0.65, 0.6),
     "polish_steel": (0.45, 0.5, 0.55),
     "polish_tyres": (0.05, 0.05, 0.05),
+    "polish_urethane": (0.1, 0.1, 0.11),
+    "polish_crash": (0.6, 0.6, 0.62),
+    "polish_crash_ad": (0.2, 0.3, 0.6),
+    "polish_standoff": (0.7, 0.13, 0.11),
     "polish_fence": (0.75, 0.75, 0.8),
 }
 """Kerb and barrier colour by `stb_material`."""

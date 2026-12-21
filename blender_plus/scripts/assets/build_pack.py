@@ -8,7 +8,8 @@ entry's recipe (`format`, and the optional `sidePx`, `evenPx`, `meanLuma` and `p
 the DDS beside the manifest, then records the file's sha256 and the gain applied.
 Run it after changing a source; commit the result together with the manifest.
 Textures with a `bake` block are baked from geometry instead and left alone here
-(`scripts/assets/build_ground_pack.sh`).
+(`scripts/assets/build_ground_pack.sh`), and textures with a `procedural` block are drawn
+(`scripts/assets/build_diffusion_textures.py`).
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ def main(argv: list[str]) -> int:
     folder = Path(argv[0])
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
     for texture in manifest["textures"]:
-        if "bake" in texture:
+        if "bake" in texture or "procedural" in texture:
             continue
         source = texture["source"]
         data, gain = build_texture(download(source["url"], source["md5"]), recipe_from(texture))

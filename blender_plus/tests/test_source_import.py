@@ -33,7 +33,7 @@ def _minimal() -> dict[str, Any]:
         for i in range(5)
     ]
     return {
-        "schema": {"name": "stb-intermediate", "version": "0.1.5"},
+        "schema": {"name": "stb-intermediate", "version": "0.1.6"},
         "meta": {"trackId": "t", "closed": False},
         "centreline": {"samples": samples},
     }

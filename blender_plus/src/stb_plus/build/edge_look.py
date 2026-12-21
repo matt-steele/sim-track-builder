@@ -2,9 +2,10 @@
 
 Each material in `EDGE_MATERIALS` names a stock shader and which pack texture fills
 each sampler. Kerbs, concrete, steel and tyres use `ksPerPixelNM` (a diffuse and a
-normal map); the catch fence uses `ksPerPixel` alpha tested, as the editor's own fence
-does, so the holes in its chain link are cut out. The kerb and barrier node groups
-write UVs in repeats of each material's diffuse tile (`tile_m`), so every texture
+normal map); the energy diffusion layers and the urethane sheet are drawn flat
+(`ksPerPixel`, diffuse only); the catch fence uses `ksPerPixel` alpha tested, as the
+editor's own fence does, so the holes in its chain link are cut out. The kerb and barrier
+node groups write UVs in repeats of each material's diffuse tile (`tile_m`), so every texture
 keeps its real-world scale; the kn5 ships what they built in the `.blend`, so the
 preview and the export cannot drift apart.
 """
@@ -51,11 +52,20 @@ def _nm(role: str, **properties: float) -> EdgeMaterial:
     return EdgeMaterial("ksPerPixelNM", samplers, properties)
 
 
+def _plain(role: str, **properties: float) -> EdgeMaterial:
+    """A `ksPerPixel` material (a diffuse only): the pack's `role` as the diffuse."""
+    return EdgeMaterial("ksPerPixel", (("txDiffuse", role),), properties)
+
+
 EDGE_MATERIALS = {
     "polish_kerb": _nm("kerb", ksSpecular=0.15, ksSpecularEXP=12.0),
     "polish_concrete": _nm("concrete", ksSpecular=0.05),
     "polish_steel": _nm("steel", ksSpecular=0.35, ksSpecularEXP=25.0),
     "polish_tyres": _nm("tyres", ksSpecular=0.05, ksSpecularEXP=6.0),
+    "polish_crash": _plain("crash", ksSpecular=0.1, ksSpecularEXP=8.0),
+    "polish_standoff": _plain("standoff", ksSpecular=0.1, ksSpecularEXP=8.0),
+    "polish_crash_ad": _plain("crashAd", ksSpecular=0.1, ksSpecularEXP=8.0),
+    "polish_urethane": _plain("urethane", ksSpecular=0.08, ksSpecularEXP=8.0),
     "polish_fence": EdgeMaterial(
         "ksPerPixel", (("txDiffuse", "fence"),), {"ksSpecular": 0.3, "ksAlphaRef": 0.5}, True
     ),

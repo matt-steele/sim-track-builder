@@ -40,6 +40,24 @@ fn walls_keep_their_kind_side_and_offset() {
 }
 
 #[test]
+fn a_layered_metal_barrier_carries_its_layers_and_ad_and_others_carry_neither() {
+    let b = rich();
+    // Step 1: layer the first metal barrier of a copy of the fixture's editor.
+    let mut editor = b.editor.clone();
+    editor
+        .set_wall_layers("w4", (2, true), 0)
+        .expect("w4 is a metal barrier");
+    let laps = Laps::new(&editor, &b.detail.road);
+    let out = walls(&editor, &laps).expect("walls");
+    // Step 2: it carries both keys; an unlayered wall carries neither.
+    let layered = out.iter().find(|w| w["id"] == "w4").expect("w4");
+    assert_eq!(layered["layers"], 2);
+    assert_eq!(layered["adSurface"], true);
+    let plain = out.iter().find(|w| w["id"] == "w5").expect("w5");
+    assert!(plain.get("layers").is_none() && plain.get("adSurface").is_none());
+}
+
+#[test]
 fn tree_bands_keep_their_rules_and_species_mix() {
     let b = rich();
     let laps = Laps::new(&b.editor, &b.detail.road);

@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.barrier_parts import KINDS, PlacedPart, SweptPart
+from stb_plus.build.barrier_parts import KINDS, PlacedPart, SweptPart, parts_for
 from stb_plus.build.edge_frames import Track, at_stations, frames, outward, stations
 from stb_plus.build.edge_sweep import station_reach
 from stb_plus.build.wall_lines import WallLine, probe
@@ -80,16 +80,18 @@ class Fit:
 
 @dataclass(frozen=True)
 class BarrierFrame:
-    """One document wall planned: its id, kind and frame."""
+    """One document wall planned: its id, kind, frame and energy diffusion layers."""
 
     element: str
     kind: str
     frame: WallFrame
+    layers: int = 0
+    ad: bool = False
 
     @property
     def parts(self) -> tuple[SweptPart | PlacedPart, ...]:
-        """The parts the wall's kind is made of."""
-        return KINDS[self.kind]
+        """The parts the wall's kind, layers and ad surface are made of."""
+        return parts_for(self.kind, self.layers, self.ad)
 
 
 @dataclass(frozen=True)
@@ -103,18 +105,20 @@ class BarrierPlan:
 def barrier_plan(walls: list[dict[str, Any]], track: Track, lines: list[WallLine]) -> BarrierPlan:
     """Every document wall's frame and the report of how they fit the physics walls.
 
-    Raises ValueError for a wall kind the schema does not allow.
+    Raises ValueError for a wall kind the schema does not allow, or layers on one that cannot.
     """
     planned: list[BarrierFrame] = []
     total = Fit(0, 0.0, frozenset())
     for wall in walls:
         if wall["kind"] not in KINDS:
             raise ValueError(f"unknown wall kind {wall['kind']!r}; expected one of {sorted(KINDS)}")
+        layers, ad = int(wall.get("layers", 0)), bool(wall.get("adSurface", False))
+        parts_for(wall["kind"], layers, ad)  # refuses layers a kind cannot have
         framed = wall_frame(wall, track, lines)
         if framed is None:
             continue
         frame, fit = framed
-        planned.append(BarrierFrame(wall["id"], wall["kind"], frame))
+        planned.append(BarrierFrame(wall["id"], wall["kind"], frame, layers, ad))
         walls_met = total.walls | fit.walls
         total = Fit(total.misses + fit.misses, max(total.face_max_m, fit.face_max_m), walls_met)
     report = BarrierReport(

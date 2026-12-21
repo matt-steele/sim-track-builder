@@ -44,7 +44,13 @@ pub fn kerbs(editor: &Editor, laps: &Laps, spec: &ExportSpec) -> Result<Vec<Valu
         .collect()
 }
 
-/// The walls.
+/// Key of a wall's energy diffusion layer count in the document.
+const WALL_LAYERS_KEY: &str = "layers";
+/// Key of a wall's advertising surface switch in the document.
+const WALL_AD_KEY: &str = "adSurface";
+
+/// The walls (a metal barrier with energy diffusion layers carries `layers`, and `adSurface`
+/// when its outer layer has the advertising surface).
 ///
 /// # Errors
 /// [`ExportError::BadSetting`] when a wall's station is not on the layout.
@@ -54,7 +60,8 @@ pub fn walls(editor: &Editor, laps: &Laps) -> Result<Vec<Value>, ExportError> {
         .walls()
         .iter()
         .map(|wall| {
-            Ok(json!({
+            // Step 1: the fields every wall has.
+            let mut json = json!({
                 "id": wall.id,
                 "side": name_of(&wall.side),
                 "kind": name_of(&wall.kind),
@@ -63,7 +70,15 @@ pub fn walls(editor: &Editor, laps: &Laps) -> Result<Vec<Value>, ExportError> {
                 "start": laps.track_ref(&wall.start)?,
                 "end": laps.track_ref(&wall.end)?,
                 "sRange": laps.range(&wall.start, &wall.end)?,
-            }))
+            });
+            // Step 2: the energy diffusion layers, only when the wall has them (schema 0.1.6).
+            if wall.layers > 0 {
+                json[WALL_LAYERS_KEY] = json!(wall.layers);
+            }
+            if wall.ad {
+                json[WALL_AD_KEY] = json!(true);
+            }
+            Ok(json)
         })
         .collect()
 }

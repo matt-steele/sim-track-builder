@@ -13,6 +13,7 @@ frames the exporter builds meshes from). JSON Schema 2020-12.
 | 0.1.3 | [`0.1.3/`](0.1.3/schema.json) | Additive only: an optional top-level `aerialPhoto` naming the aerial photo's image file in the packet, with its plan centre, size and turn so it can be draped over the terrain. A 0.1.3 document passes the 0.1.2 schema only when it has no `aerialPhoto`. |
 | 0.1.4 | [`0.1.4/`](0.1.4/schema.json) | Additive only: an optional top-level `racingLine` with the racing line's speed, lateral g and longitudinal g as parallel arrays (one entry per evenly spaced point, plus positions). A 0.1.4 document passes the 0.1.3 schema only when it has no `racingLine`. |
 | 0.1.5 | [`0.1.5/`](0.1.5/schema.json) | Additive only: optional top-level `look` (post-processing, light strength and ground look settings) carried from the track file for the .stbg export. A 0.1.5 document passes the 0.1.4 schema only when it has no `look`. |
+| 0.1.6 | [`0.1.6/`](0.1.6/schema.json) | Additive only: optional `layers` (0 to 3 energy diffusion layers) and `adSurface` on a wall, for the metal barrier. A 0.1.6 document passes the 0.1.5 schema only when no wall has either. |
 
 Rules for changing it:
 

@@ -105,7 +105,8 @@ def test_the_edges_pack_has_every_role_it_draws_with():
     pack = load_pack(EDGES)
     assert pack.licence == "CC0-1.0"
     roles = {"kerb", "concrete", "steel", "tyres"}
-    assert set(pack.textures) == roles | {f"{r}Normal" for r in roles} | {"fence"}
+    drawn = {"crash", "standoff", "crashAd", "urethane"}  # drawn, not downloaded
+    assert set(pack.textures) == roles | {f"{r}Normal" for r in roles} | {"fence"} | drawn
     fence = decode_dds(pack.textures["fence"].data)[0]
     assert 0.05 < (fence[:, :, 3] > 127).mean() < 0.5  # mostly holes
 

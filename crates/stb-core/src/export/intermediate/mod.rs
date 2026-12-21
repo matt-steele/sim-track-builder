@@ -28,7 +28,7 @@ use numbers::{DISTANCE_DIGITS, round};
 /// The schema's name, written in `schema.name`.
 pub const SCHEMA_NAME: &str = "stb-intermediate";
 /// The schema version the document follows, `schema.version`.
-pub const SCHEMA_VERSION: &str = "0.1.5";
+pub const SCHEMA_VERSION: &str = "0.1.6";
 /// What the document calls its generator.
 pub const GENERATOR_NAME: &str = "sim-track-builder stb-core";
 /// Where the surfaces file is inside the AC folder.

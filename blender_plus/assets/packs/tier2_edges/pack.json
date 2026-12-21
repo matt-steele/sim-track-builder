@@ -229,6 +229,74 @@
       },
       "sha256": "eea202df3ac35917c29618cf3acf6d052e3394bfea01d75237751c95c0b76107",
       "gain": 1.0
+    },
+    {
+      "role": "crash",
+      "file": "crash_diff.dds",
+      "format": "BC1",
+      "tileM": 1.2,
+      "procedural": {
+        "note": "grey energy diffusion crash layer"
+      },
+      "source": {
+        "asset": "Procedural drawing (no download)",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_diffusion_textures.py",
+        "md5": "procedural"
+      },
+      "sha256": "d92eb4661b8935d2fdd4628397ec1a9f1991e19711f4737b72fd0d801ca204da",
+      "gain": 1.0
+    },
+    {
+      "role": "standoff",
+      "file": "standoff_diff.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "procedural": {
+        "note": "red energy diffusion standoff"
+      },
+      "source": {
+        "asset": "Procedural drawing (no download)",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_diffusion_textures.py",
+        "md5": "procedural"
+      },
+      "sha256": "e2ec2c5f99067be5a406eb524350b3717e20a5dc5f9a67a7680b012176469789",
+      "gain": 1.0
+    },
+    {
+      "role": "crashAd",
+      "file": "crash_ad_diff.dds",
+      "format": "BC1",
+      "tileM": 2.4,
+      "procedural": {
+        "note": "crash layer with a generic striped advertising panel"
+      },
+      "source": {
+        "asset": "Procedural drawing (no download)",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_diffusion_textures.py",
+        "md5": "procedural"
+      },
+      "sha256": "7c3978391d3fe8ec57c294a2d0951c3fb985e81db383c702ab0d48bda90a19bd",
+      "gain": 1.0
+    },
+    {
+      "role": "urethane",
+      "file": "urethane_diff.dds",
+      "format": "BC1",
+      "tileM": 1.0,
+      "procedural": {
+        "note": "black urethane sheet with bolts"
+      },
+      "source": {
+        "asset": "Procedural drawing (no download)",
+        "author": "Sim Track Builder",
+        "url": "https://github.com/matt-steele/sim-track-builder/blob/main/blender_plus/scripts/assets/build_diffusion_textures.py",
+        "md5": "procedural"
+      },
+      "sha256": "5bff868f3dbf4fd2f122470166058eaf83621da03976f493f0db20a6dfa805ef",
+      "gain": 1.0
     }
   ]
 }

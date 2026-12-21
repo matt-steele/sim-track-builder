@@ -37,7 +37,7 @@ test_areas_for_paths() {
   assert_eq "areas shared fixtures" web "$(echo crates/stb-core/tests/fixtures/line-reference.json | areas_for_paths)"
   assert_eq "areas blender folder" blender "$(echo blender_plus/src/stb_plus/cli.py | areas_for_paths)"
   assert_eq "areas blender workflow" blender "$(echo .github/workflows/blender-plus.yml | areas_for_paths)"
-  assert_eq "areas blender schema" blender "$(echo docs/schema/stb-intermediate/0.1.5/schema.json | areas_for_paths)"
+  assert_eq "areas blender schema" blender "$(echo docs/schema/stb-intermediate/0.1.6/schema.json | areas_for_paths)"
   assert_eq "areas blender action" blender "$(echo .github/actions/build-cholla/action.yml | areas_for_paths)"
   assert_eq "areas both" "$(printf 'godot\nweb')" "$(printf 'src/a.ts\ngodot/b.gd\n' | areas_for_paths)"
   # Names that only look like an area's paths do not count.

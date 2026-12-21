@@ -13,6 +13,12 @@ Nothing is ever in front of the face (outward < 0): the face is where the car hi
 Materials are the edges style pack's (`edge_look`), which the export adds to the kn5
 itself: armco rails and every post are galvanised steel, a catch fence panel is chain
 link. The groups write UVs in texture repeats of each material's tile.
+
+A metal barrier (`armco`) may carry 1 to `MAX_LAYERS` energy diffusion layers on its road
+side (`parts_for`): from the face outward each layer is a grey crash block, uninterrupted
+along the wall, then red standoff blocks with gaps between them, `LAYER_DEPTH_M` in all;
+the rails and posts stand behind the last layer. The outermost crash block may carry a
+generic advertising surface. The sizes match the editor's (`wall/layers.rs`).
 """
 
 from __future__ import annotations
@@ -48,6 +54,18 @@ def _stacked_beams(count: int) -> np.ndarray:
     return np.array([*front, *back], dtype=np.float64)
 
 
+MAX_LAYERS = 3
+"""Most energy diffusion layers on a metal barrier (the schema's `layers` maximum)."""
+STANDOFF_DEPTH_M = 0.3
+"""How deep a red standoff block is, across the wall."""
+CRASH_DEPTH_M = 0.6
+"""How deep a grey crash block is, across the wall."""
+LAYER_DEPTH_M = STANDOFF_DEPTH_M + CRASH_DEPTH_M
+"""How deep one layer is: its crash block and its standoffs."""
+STANDOFF_LENGTH_M = 0.5
+"""Length of a standoff block along the wall."""
+STANDOFF_SPACING_M = 1.2
+"""Distance between standoff blocks along the wall: the gap between is spacing minus length."""
 FENCE_GAP_M = 0.01
 """Gap between the fence's front panel and its back panel, so they never coincide."""
 SECTIONS: dict[str, np.ndarray] = {
@@ -67,6 +85,26 @@ Fence: one upright panel from the foot to the top, seen from the road; its back 
 sits `FENCE_GAP_M` behind, seen from behind (coincident panels render black). Sheet: the
 tyre wall's plain upright facing, from the foot to the top.
 """
+
+
+def _crash_section(layer: int) -> np.ndarray:
+    """The crash block of `layer` (0 nearest the road): face, top and back, open at the foot."""
+    near = layer * LAYER_DEPTH_M
+    return np.array(
+        [[near, FOOT], [near, 0.0], [near + CRASH_DEPTH_M, 0.0], [near + CRASH_DEPTH_M, FOOT]]
+    )
+
+
+def _layered_armco(layers: int) -> np.ndarray:
+    """The armco rail behind `layers` diffusion layers: the plain section moved back."""
+    moved = SECTIONS["armco"].copy()
+    moved[:, 0] += layers * LAYER_DEPTH_M
+    return moved
+
+
+for _layer in range(MAX_LAYERS):
+    SECTIONS[f"crash_{_layer}"] = _crash_section(_layer)
+    SECTIONS[f"armco_{_layer + 1}"] = _layered_armco(_layer + 1)
 SHAPES = ("box", "tyre")
 """Placed shapes, in the order of the placed group's `Shape` input."""
 TYRE_SIDES = 8
@@ -79,6 +117,14 @@ STEEL = "polish_steel"
 """Material of armco rails and every post."""
 TYRES = "polish_tyres"
 """Material of tyre stacks."""
+URETHANE = "polish_urethane"
+"""Material of the tyre wall's bolted urethane facing sheet."""
+CRASH = "polish_crash"
+"""Material of the grey crash blocks of a diffusion layer."""
+CRASH_AD = "polish_crash_ad"
+"""Material of the outermost crash block when it carries the generic advertising surface."""
+STANDOFF = "polish_standoff"
+"""Material of the red standoff blocks of a diffusion layer."""
 FENCE = "polish_fence"
 """Material of catch fence panels (chain link, alpha tested)."""
 ARMCO_POST_SPACING_M = 3.0
@@ -153,7 +199,7 @@ KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
         SweptPart("rail", STEEL, "armco"),
         PlacedPart("posts", STEEL, ARMCO_POST_SPACING_M, "box", ARMCO_POST),
     ),
-    "tyreWall": (SweptPart("facing", TYRES, "sheet"), *_tyre_rows()),
+    "tyreWall": (SweptPart("facing", URETHANE, "sheet"), *_tyre_rows()),
     "catchFence": (
         SweptPart("fence", FENCE, "fence"),
         SweptPart("fence_back", FENCE, "fence_back", back=True),
@@ -161,3 +207,33 @@ KINDS: dict[str, tuple[SweptPart | PlacedPart, ...]] = {
     ),
 }
 """Parts of each wall kind the schema allows."""
+
+
+def parts_for(kind: str, layers: int = 0, ad: bool = False) -> tuple[SweptPart | PlacedPart, ...]:
+    """The parts of a `kind` wall with `layers` diffusion layers and, if `ad`, the ad surface.
+
+    Only a metal barrier (`armco`) takes layers: each puts a crash block and standoffs on
+    the road side and moves the rails and posts back. `KeyError` for an unknown kind,
+    ValueError for layers on another kind or outside 0 to `MAX_LAYERS`.
+    """
+    # Step 1: a wall without layers is just its kind's parts.
+    base = KINDS[kind]
+    if not layers:
+        return base
+    if kind != "armco" or not 0 < layers <= MAX_LAYERS:
+        raise ValueError(
+            f"{kind} cannot have {layers} diffusion layers (a metal barrier, 0 to {MAX_LAYERS})"
+        )
+    # Step 2: each layer's crash block (swept) and standoffs (placed), nearest the road first.
+    parts: list[SweptPart | PlacedPart] = []
+    for layer in range(layers):
+        front = layer * LAYER_DEPTH_M
+        material = CRASH_AD if ad and layer == 0 else CRASH
+        parts.append(SweptPart(f"crash_{layer}", material, f"crash_{layer}"))
+        size = (STANDOFF_LENGTH_M, front + CRASH_DEPTH_M, front + LAYER_DEPTH_M)
+        parts.append(PlacedPart(f"standoff_{layer}", STANDOFF, STANDOFF_SPACING_M, "box", size))
+    # Step 3: the rails and posts behind the last layer.
+    back = layers * LAYER_DEPTH_M
+    near, far = ARMCO_POST[1] + back, ARMCO_POST[2] + back
+    posts = PlacedPart("posts", STEEL, ARMCO_POST_SPACING_M, "box", (ARMCO_POST[0], near, far))
+    return (*parts, SweptPart("rail", STEEL, f"armco_{layers}"), posts)
