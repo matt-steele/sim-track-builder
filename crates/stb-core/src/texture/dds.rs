@@ -119,12 +119,18 @@ pub fn encode_dds_as(image: &Image, format: DdsFormat) -> Result<Vec<u8>, DdsErr
         return Err(DdsError::NotBlockAligned);
     }
     // Step 2: header, then each level packed in turn.
-    let chain = mip_chain(image);
-    let mut out = header(format, image, chain.len() as u32);
-    for level in &chain {
+    Ok(encode_chain(&mip_chain(image), format))
+}
+
+/// Packs an already built mip `chain` (full size first) as a DDS file in `format`.
+/// The caller has checked block alignment of the top level.
+pub(super) fn encode_chain(chain: &[Image], format: DdsFormat) -> Vec<u8> {
+    // Step 1: header from the top level, then each level packed in turn.
+    let mut out = header(format, &chain[0], chain.len() as u32);
+    for level in chain {
         out.extend(format.encode_level(level.rgba(), level.width(), level.height()));
     }
-    Ok(out)
+    out
 }
 
 /// The magic and the 124-byte header for `image` in `format` with `mips` levels.

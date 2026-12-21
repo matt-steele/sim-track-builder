@@ -21,6 +21,12 @@ pub const MAX_OFFSET_M: f64 = 200.0;
 /// Gap between the road edge and a new wall's road-facing face, metres: room for a
 /// kerb and a strip of verge.
 pub const DEFAULT_OFFSET_M: f64 = 3.0;
+/// Metres of wall per texture repeat for kinds with no picture of their own scale.
+pub const DEFAULT_TILE_M: f64 = 2.0;
+/// Distance between Armco posts, metres (10 ft).
+pub const ARMCO_POST_SPACING_M: f64 = 3.0;
+/// Metres of wall along one repeat of the tyre wall texture: two 2 m sheet panels.
+pub const TYRE_TILE_M: f64 = 4.0;
 /// Prefix of wall ids (`w1`, `w2`, ...).
 pub const WALL_ID_PREFIX: &str = "w";
 
@@ -30,9 +36,10 @@ pub const WALL_ID_PREFIX: &str = "w";
 pub enum WallKind {
     /// A concrete wall: smooth, solid and grey.
     Concrete,
-    /// Four staggered rows of tyres, stacked and bolted together.
+    /// Stacks of tyres, four rows deep and four or five tall, faced with bolted
+    /// urethane sheet.
     TyreWall,
-    /// Racing-style steel guard rail: stacked ridged rails with no gaps.
+    /// Bare galvanised steel guard rail: three stacked ribbed sections on posts.
     Armco,
     /// A tall wire-mesh fence that catches debris and cars.
     CatchFence,
@@ -64,7 +71,7 @@ impl WallKind {
         match self {
             Self::Concrete => "Concrete wall",
             Self::TyreWall => "Tyre wall",
-            Self::Armco => "Armco",
+            Self::Armco => "Metal barrier",
             Self::CatchFence => "Catch fence",
         }
     }
@@ -80,8 +87,8 @@ impl WallKind {
     pub fn default_height_m(self) -> f64 {
         match self {
             Self::Concrete => 1.0,
-            Self::TyreWall => 0.9,
-            Self::Armco => 0.75,
+            Self::TyreWall => 1.2,
+            Self::Armco => 0.9,
             Self::CatchFence => 4.0,
         }
     }
@@ -91,10 +98,30 @@ impl WallKind {
     pub fn thickness_m(self) -> f64 {
         match self {
             Self::Concrete => 0.6,
-            Self::TyreWall => 2.1,
+            Self::TyreWall => 2.0,
             Self::Armco => 0.3,
             Self::CatchFence => 0.1,
         }
+    }
+
+    /// Metres of wall per texture repeat, along it and up it. The Armco repeat is the
+    /// distance between its posts (10 ft); the tyre wall's covers two panels of sheet.
+    #[must_use]
+    pub fn tile_m(self) -> f64 {
+        match self {
+            Self::Armco => ARMCO_POST_SPACING_M,
+            Self::TyreWall => TYRE_TILE_M,
+            Self::Concrete | Self::CatchFence => DEFAULT_TILE_M,
+        }
+    }
+
+    /// Whether the texture is split into a side band and a top band, so the faces
+    /// show different pictures (sheet on the sides, tyres seen from above on top).
+    /// The side band always spans the wall's full height and the top band its
+    /// full depth, whatever their size.
+    #[must_use]
+    pub fn banded(self) -> bool {
+        matches!(self, Self::TyreWall)
     }
 }
 

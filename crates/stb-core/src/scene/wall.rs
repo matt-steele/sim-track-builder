@@ -3,14 +3,16 @@
 //!
 //! Every wall mesh is both drawn and a collision mesh named with the `WALL` key
 //! (`01WALL1`), which AC knows built in: a car that hits it stops as at a wall,
-//! and its wheels never treat it as ground. The catch fence material is
-//! alpha-tested, so the gaps between its wires show through; Armco is solid rails.
+//! and its wheels never treat it as ground. The Armco and catch fence materials are
+//! alpha-tested, so the gaps under the rails and between the wires show through.
 
 use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Texture};
 use crate::math::Vec3;
-use crate::texture::{Image, armco, concrete, encode_dds, fence, tyres};
+use crate::texture::{
+    DdsFormat, Image, armco, concrete, encode_dds, encode_dds_cutout, fence, tyres,
+};
 use crate::wall::{WallKind, WallSection, wall_meshes};
 
 /// Side of the wall textures, pixels (2 m of wall, so about 8 mm a pixel).
@@ -23,6 +25,8 @@ const ALPHA_CUTOFF: f32 = 0.5;
 const TEXTURE_KIND: i32 = 1;
 /// Material property holding the alpha test's cut-off.
 const ALPHA_REF_PROPERTY: &str = "ksAlphaRef";
+/// Top of the 0 to 255 alpha range the cut-off is scaled to.
+const ALPHA_MAX: f32 = 255.0;
 /// Steel's highlight: a little shine on Armco and fence wire.
 const STEEL_SPECULAR: f32 = 0.3;
 
@@ -60,7 +64,23 @@ pub fn wall_image(kind: WallKind, side: u32) -> Image {
 /// Whether `kind`'s texture has see-through parts, so its material is alpha-tested.
 #[must_use]
 pub fn is_cut_out(kind: WallKind) -> bool {
-    matches!(kind, WallKind::CatchFence)
+    matches!(kind, WallKind::Armco | WallKind::CatchFence)
+}
+
+/// `kind`'s texture as the `.kn5` embeds it. A cut-out one (Armco, catch fence) is BC3
+/// with mips that keep the cut-off coverage, so its gaps do not speckle at a distance;
+/// the others are plain uncompressed.
+#[must_use]
+pub fn wall_dds(kind: WallKind) -> Vec<u8> {
+    let image = wall_image(kind, WALL_TEXTURE_SIDE);
+    if is_cut_out(kind) {
+        // The side is a whole number of 4-pixel blocks, so BC3 always takes it; the
+        // uncompressed file is the fallback.
+        if let Ok(dds) = encode_dds_cutout(&image, DdsFormat::Bc3, ALPHA_CUTOFF * ALPHA_MAX) {
+            return dds;
+        }
+    }
+    encode_dds(&image)
 }
 
 /// The `.kn5` material for `kind`'s walls, sampling its texture. The 3D preview can
@@ -119,7 +139,7 @@ pub(super) fn wall_parts(
         parts.textures.push(Texture {
             kind: TEXTURE_KIND,
             name: wall_texture_name(*kind),
-            data: encode_dds(&wall_image(*kind, WALL_TEXTURE_SIDE)),
+            data: wall_dds(*kind),
         });
     }
     // Each point stands on the ground layer nearest the road edge's height.
@@ -128,8 +148,14 @@ pub(super) fn wall_parts(
     for (w, wall) in walls.iter().enumerate() {
         let index = kinds.iter().position(|k| *k == wall.kind).unwrap_or(0);
         let material = first_material + index as i32;
-        let meshes: Vec<Mesh> =
-            wall_meshes(&wall.sections, wall.height_m, &on_ground, material, limit);
+        let meshes: Vec<Mesh> = wall_meshes(
+            wall.kind,
+            &wall.sections,
+            wall.height_m,
+            &on_ground,
+            material,
+            limit,
+        );
         for mut mesh in meshes {
             // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
             mesh.visible = !wall.hidden;
