@@ -222,7 +222,7 @@ mod tests {
             across_min_m: -6.0,
             across_spacing_m: 6.0,
         };
-        TrackLayer::new(&spec, true, 400.0)
+        TrackLayer::new(&spec, true, 400.0).unwrap()
     }
 
     fn material() -> MaterialParams {

@@ -30,14 +30,30 @@ pub struct TrackLayer {
 impl TrackLayer {
     /// An empty layer on the grid `spec` describes. `length_m` is the racing line's length and
     /// `closed` whether `s` wraps at it.
-    #[must_use]
-    pub fn new(spec: &RoadSurface, closed: bool, length_m: f64) -> Self {
-        Self {
+    ///
+    /// # Errors
+    /// Refuses a grid with no columns or rows, a non-positive or non-finite spacing, and a
+    /// non-positive or non-finite length, since the manifest may not have been checked.
+    pub fn new(spec: &RoadSurface, closed: bool, length_m: f64) -> Result<Self, String> {
+        if spec.columns < 1 || spec.rows < 1 {
+            return Err(format!(
+                "grid {} x {} has no cells",
+                spec.columns, spec.rows
+            ));
+        }
+        let positive = |v: f64| v.is_finite() && v > 0.0;
+        if !positive(spec.along_spacing_m) || !positive(spec.across_spacing_m) {
+            return Err("grid spacing must be positive and finite".into());
+        }
+        if !positive(length_m) {
+            return Err(format!("length {length_m} must be positive and finite"));
+        }
+        Ok(Self {
             spec: spec.clone(),
             closed,
             length_m,
             cells: vec![0.0; spec.cells() as usize],
-        }
+        })
     }
 
     /// The grid size, columns then rows.
@@ -79,7 +95,7 @@ impl TrackLayer {
         } else if self.closed {
             (0, self.length_m)
         } else {
-            (low, f64::from(low) * spacing + 1.0)
+            (low, f64::from(low) * spacing + spacing)
         };
         let start = f64::from(low) * spacing;
         let weight = ((s - start) / (next_s - start)).clamp(0.0, 1.0) as f32;
@@ -176,7 +192,7 @@ mod tests {
     }
 
     fn closed() -> TrackLayer {
-        TrackLayer::new(&spec(), true, 400.0)
+        TrackLayer::new(&spec(), true, 400.0).unwrap()
     }
 
     #[test]
@@ -226,7 +242,7 @@ mod tests {
 
     #[test]
     fn an_open_track_refuses_past_its_ends() {
-        let mut layer = TrackLayer::new(&spec(), false, 300.0);
+        let mut layer = TrackLayer::new(&spec(), false, 300.0).unwrap();
         layer.deposit(301.0, 0.0, 1.0);
         layer.deposit(-1.0, 0.0, 1.0);
         assert_eq!(layer.sample(301.0, 0.0), 0.0);
@@ -254,5 +270,21 @@ mod tests {
         assert_eq!(bytes.len(), 12);
         assert_eq!(bytes[layer.index(1, 1)], 255);
         assert_eq!(bytes.iter().filter(|b| **b != 0).count(), 1);
+    }
+
+    #[test]
+    fn new_refuses_unusable_grids_and_lengths() {
+        let bad = |edit: &dyn Fn(&mut RoadSurface)| {
+            let mut s = spec();
+            edit(&mut s);
+            TrackLayer::new(&s, true, 400.0).is_err()
+        };
+        assert!(bad(&|s| s.columns = 0));
+        assert!(bad(&|s| s.rows = 0));
+        assert!(bad(&|s| s.along_spacing_m = 0.0));
+        assert!(bad(&|s| s.across_spacing_m = f64::NAN));
+        assert!(TrackLayer::new(&spec(), true, 0.0).is_err());
+        assert!(TrackLayer::new(&spec(), true, f64::INFINITY).is_err());
+        assert!(TrackLayer::new(&spec(), false, -5.0).is_err());
     }
 }
