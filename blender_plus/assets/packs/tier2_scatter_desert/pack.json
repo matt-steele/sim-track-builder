@@ -454,7 +454,7 @@
     {
       "name": "tree_a",
       "file": "tree_a.obj",
-      "sha256": "6ab1a965b52417382c3458338d5559359314c377e046611be4d77b6733fae5bb",
+      "sha256": "25dc2311d091233d6f40e2011b6ef490e77c6fd53ce200c3cf64d023a4d3b146",
       "source": {
         "asset": "quiver_tree_01",
         "author": "Dario Barresi, James Ray Cock, Rico Cilliers",
@@ -466,7 +466,7 @@
     {
       "name": "tree_b",
       "file": "tree_b.obj",
-      "sha256": "1ae72e941568577426fe931a30249d93fa4b6b94a0377e8c057725866d629a35",
+      "sha256": "bf66fcae3a0132938f179f5d5d235151f7eed3b0d0c7db48d9f736dd43ff913e",
       "source": {
         "asset": "quiver_tree_02",
         "author": "Dario Barresi, Rico Cilliers",
@@ -478,7 +478,7 @@
     {
       "name": "tree_c",
       "file": "tree_c.obj",
-      "sha256": "ae79c62894c5c3a6c8341b9ceaf51567a9f3513a6c4e8634f4f9f34b09771588",
+      "sha256": "68a9e38961d0ef1515a26d3ae3cb11a77693a334cb2c3d667656ec5a75ef3377",
       "source": {
         "asset": "searsia_burchellii",
         "author": "James Ray Cock, Jenelle van Heerden",
@@ -490,7 +490,7 @@
     {
       "name": "tree_d",
       "file": "tree_d.obj",
-      "sha256": "8ebfd154d03ce19608d10695e18960fa4f4bc2c0950a4a463105d48f4a409a90",
+      "sha256": "2b48fca3b789c378a7fcc1c622075648438e0b4cdd5f1b9043d68b9334bf2d85",
       "source": {
         "asset": "searsia_burchellii",
         "author": "James Ray Cock, Jenelle van Heerden",
@@ -1065,6 +1065,7 @@
         ],
         "top": true,
         "topLiftShare": 0.75,
+        "levelPlanes": false,
         "alphaRef": 0.5,
         "tint": null,
         "models": [
