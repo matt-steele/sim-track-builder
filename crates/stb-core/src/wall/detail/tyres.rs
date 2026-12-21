@@ -26,6 +26,9 @@ const BOLT_SIZE_M: f64 = 0.05;
 const BOLT_PROUD_M: f64 = 0.012;
 /// Where the tyre texture's sheet band and tyre band are, as v.
 const SHEET_V: f64 = 0.25;
+/// Where a bolt head's texture is: still in the side band, below the sheet's own v, so
+/// Track Polish can tell the bolts from the sheet and make them steel.
+const BOLT_V: f64 = 0.45;
 /// The tyre band's v.
 const RUBBER_V: f64 = 0.75;
 /// Metres of wall per texture repeat.
@@ -36,6 +39,11 @@ const MAX_STACK: usize = 6;
 /// Texture position on the sheet: along the wall and a share of its side band's height.
 fn sheet_uv(along_m: f64, _point: (f64, f64)) -> (f64, f64) {
     (along_m / TILE_M, SHEET_V)
+}
+
+/// Texture position on a bolt head: along the wall, in the bolts' own part of the side band.
+fn bolt_uv(along_m: f64, _point: (f64, f64)) -> (f64, f64) {
+    (along_m / TILE_M, BOLT_V)
 }
 
 /// How many tyres a stack `height_m` tall has.
@@ -80,24 +88,31 @@ fn bolts(frames: &[Frame]) -> Vec<Piece> {
                 &b,
                 (-BOLT_PROUD_M, 0.0),
                 (at - half, at + half),
-                &sheet_uv,
+                &bolt_uv,
             ));
         }
     }
     pieces
 }
 
-/// A stack of `count` tyres standing at `base`, each `tyre_m` tall. Only what shows is
-/// drawn: the sheet hides the sides and the neighbours hide each other, so a stack is
-/// its top tyre and its top; a `full` one (at a row's end, where it shows) is every tyre.
-fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) -> Piece {
-    let mut piece = Piece::default();
+/// How much of a tyre stack shows, so how much is drawn.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Exposure {
+    /// Only the top tyre and its top: the sheet and the neighbours hide the rest.
+    Top,
+    /// Every tyre all round: a row's end, where the sides show.
+    Full,
+    /// Every tyre on the side facing this level unit vector: the wall's back row,
+    /// seen from behind the wall.
+    Facing(Vec3),
+}
+
+/// The rings up a stack's drawn tyres as (height, radius): the first drawn tyre's foot,
+/// then each one's full middle and narrow top (one tyre's top is the next one's foot, so
+/// it is kept once). `first` is the lowest tyre drawn.
+fn rings(first: usize, count: usize, tyre_m: f64) -> Vec<(f64, f64)> {
     let radius = TYRE_DIAMETER_M / 2.0;
-    // Step 1: rings up the drawn tyres: the first tyre's foot, then each one's full
-    // middle and narrow top (one tyre's top is the next one's foot, so it is kept once).
-    let first = if full { 0 } else { count - 1 };
-    let y0 = first as f64 * tyre_m;
-    let mut rings: Vec<(f64, f64)> = vec![(y0, radius * TYRE_ROUNDING)];
+    let mut rings = vec![(first as f64 * tyre_m, radius * TYRE_ROUNDING)];
     for t in first..count {
         let y = t as f64 * tyre_m;
         rings.extend([
@@ -105,6 +120,21 @@ fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) ->
             (y + tyre_m, radius * TYRE_ROUNDING),
         ]);
     }
+    rings
+}
+
+/// A stack of `count` tyres standing at `base`, each `tyre_m` tall. Only what shows is
+/// drawn, as `exposure` says: the sheet hides the sides and the neighbours hide each
+/// other, so most stacks are their top tyre and its top.
+fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, exposure: Exposure) -> Piece {
+    let mut piece = Piece::default();
+    // Step 1: the rings, from the first drawn tyre up.
+    let first = if exposure == Exposure::Top {
+        count - 1
+    } else {
+        0
+    };
+    let rings = rings(first, count, tyre_m);
     // Step 2: a strip of quads between each pair of rings.
     let point = |ring: (f64, f64), side: usize| {
         let angle = side as f64 / STACK_SIDES as f64 * std::f64::consts::TAU;
@@ -118,6 +148,10 @@ fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) ->
         for side in 0..STACK_SIDES {
             let mid = (side as f64 + 0.5) / STACK_SIDES as f64 * std::f64::consts::TAU;
             let normal = Vec3::new(mid.cos(), 0.0, mid.sin());
+            // A facing stack draws only the sides that look the way it faces.
+            if matches!(exposure, Exposure::Facing(toward) if normal.dot(toward) <= 0.0) {
+                continue;
+            }
             piece.quad(
                 [
                     point(pair[0], side),
@@ -131,7 +165,7 @@ fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) ->
         }
     }
     // Step 3: the top, seen from above.
-    let top = *rings.last().unwrap_or(&(0.0, radius));
+    let top = *rings.last().unwrap_or(&(0.0, TYRE_DIAMETER_M / 2.0));
     let centre = Corner {
         at: base + Vec3::new(0.0, top.0, 0.0),
         uv: (along_m / TILE_M, RUBBER_V),
@@ -165,9 +199,16 @@ pub(super) fn pieces(frames: &[Frame], height_m: f64, ground: &dyn Fn(Vec3) -> f
             let (frame, _) = frame_at(frames, s);
             let spot = frame.at(out, 0.0);
             let base = Vec3::new(spot.x, ground(spot), spot.z);
-            // Only a row's two end stacks show their sides.
+            // A row's two end stacks show their sides, and the back row its back.
             let end = k == 0 || s + 1.5 * TYRE_DIAMETER_M > total;
-            pieces.push(stack(base, (count, height_m / count as f64), s, end));
+            let exposure = if end {
+                Exposure::Full
+            } else if row + 1 == rows {
+                Exposure::Facing(frame.across)
+            } else {
+                Exposure::Top
+            };
+            pieces.push(stack(base, (count, height_m / count as f64), s, exposure));
         }
     }
     pieces

@@ -25,7 +25,7 @@ use crate::math::Vec3;
 pub fn has_detail(look: WallLook) -> bool {
     matches!(
         look,
-        WallLook::Armco | WallLook::TyreWall | WallLook::Standoff
+        WallLook::Armco | WallLook::TyreWall | WallLook::Standoff | WallLook::Crash
     )
 }
 
@@ -52,6 +52,7 @@ pub fn detail_meshes(
     let pieces = match look {
         WallLook::Armco => rails::pieces(&frames, height_m),
         WallLook::TyreWall => tyres::pieces(&frames, height_m, ground),
+        WallLook::Crash => blocks::slab(&frames),
         _ => blocks::pieces(&frames),
     };
     Some(builder::pack(pieces, material, limit))
