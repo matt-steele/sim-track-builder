@@ -9,7 +9,7 @@ use stb_core::scene::WallBuild;
 use stb_core::scenery::custom::{CustomAsset, place};
 use stb_core::scenery::library::Lod;
 use stb_core::scenery::{Structure, StructureKind, road_heights, structure_beams_lod};
-use stb_core::wall::{WallLook, split_wall, wall_meshes};
+use stb_core::wall::{WallLook, detail_meshes, split_wall, wall_meshes};
 
 use super::{MeshArrays, TerrainSession};
 
@@ -163,7 +163,9 @@ impl TerrainSession {
                 split_wall(wall.kind, wall.layers, wall.ad, &wall.sections)
                     .into_iter()
                     .flat_map(|part| {
-                        wall_meshes(
+                        // Rails, tyre stacks and standoffs are drawn as their real shape,
+                        // as the export writes them (T-291); the rest are boxes.
+                        detail_meshes(
                             part.look,
                             &part.sections,
                             wall.height_m,
@@ -171,6 +173,16 @@ impl TerrainSession {
                             WALL_MATERIAL,
                             MAX_MESH_VERTICES,
                         )
+                        .unwrap_or_else(|| {
+                            wall_meshes(
+                                part.look,
+                                &part.sections,
+                                wall.height_m,
+                                &ground,
+                                WALL_MATERIAL,
+                                MAX_MESH_VERTICES,
+                            )
+                        })
                         .iter()
                         .map(|mesh| WallArrays {
                             kind: part.look,

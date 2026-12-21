@@ -8,20 +8,24 @@
 
 use super::material::{GRASS_LOOK, MaterialLook, material};
 use crate::kn5::probe::SurfaceProbe;
-use crate::kn5::{Kn5, Material, MaterialProperty, Mesh, Node, Texture};
+use crate::kn5::{Kn5, Material, MaterialProperty, Node, Texture};
 use crate::math::Vec3;
 use crate::texture::{
     DdsFormat, Image, armco, concrete, crash, crash_ad, encode_dds, encode_dds_cutout, fence,
     standoff, tyres,
 };
 use crate::wall::{
-    LAYER_DEPTH_M, WallKind, WallLook, WallPart, WallSection, split_wall, wall_meshes,
+    LAYER_DEPTH_M, WallKind, WallLook, WallPart, WallSection, detail_meshes, split_wall,
+    wall_meshes,
 };
 
 /// Side of the wall textures, pixels (2 m of wall, so about 8 mm a pixel).
 pub const WALL_TEXTURE_SIDE: u32 = 256;
 /// The surface key in wall mesh names, which makes AC treat them as walls.
 pub const WALL_KEY: &str = "WALL";
+/// Start of the name of a wall's drawn detail meshes (`WALLDETAIL01_1`): no leading
+/// number, so AC reads them as visual only.
+pub const DETAIL_KEY: &str = "WALLDETAIL";
 /// Alpha below which the cut-out wall materials draw nothing.
 const ALPHA_CUTOFF: f32 = 0.5;
 /// The texture kind AC writes for ordinary diffuse maps.
@@ -176,26 +180,54 @@ pub(super) fn wall_parts(
     let mut number = 0;
     for (w, wall) in walls.iter().enumerate() {
         // Each part of the wall (a layered barrier has several) has its own material.
-        let meshes: Vec<Mesh> = drawn[w]
-            .iter()
-            .flat_map(|part| {
-                let index = looks.iter().position(|l| *l == part.look).unwrap_or(0);
-                let material = first_material + index as i32;
-                wall_meshes(
+        // A detailed part (rails, tyre stacks, standoffs) is drawn as its real shape
+        // and collides as its box, which is then not drawn (T-291).
+        let (mut solid, mut detail) = (Vec::new(), Vec::new());
+        for part in &drawn[w] {
+            let index = looks.iter().position(|l| *l == part.look).unwrap_or(0);
+            let material = first_material + index as i32;
+            let height = wall.height_m;
+            let boxes = wall_meshes(
+                part.look,
+                &part.sections,
+                height,
+                &on_ground,
+                material,
+                limit,
+            );
+            let shape = if wall.hidden {
+                None
+            } else {
+                detail_meshes(
                     part.look,
                     &part.sections,
-                    wall.height_m,
+                    height,
                     &on_ground,
                     material,
                     limit,
                 )
-            })
-            .collect();
-        for mut mesh in meshes {
+            };
+            match shape {
+                Some(shape) => {
+                    solid.extend(boxes.into_iter().map(|mut m| {
+                        m.visible = false;
+                        m
+                    }));
+                    detail.extend(shape);
+                }
+                None => solid.extend(boxes),
+            }
+        }
+        // Collision first, as `NNWALLn`; the detail follows under a name AC reads as visual only.
+        for mut mesh in solid {
             // A hidden wall still collides (it keeps its `WALL` name) but is not drawn.
-            mesh.visible = !wall.hidden;
+            mesh.visible = mesh.visible && !wall.hidden;
             number += 1;
             let name = format!("{:02}{WALL_KEY}{number}", w + 1);
+            parts.nodes.push(Node::mesh(&name, mesh));
+        }
+        for (n, mesh) in detail.into_iter().enumerate() {
+            let name = format!("{DETAIL_KEY}{:02}_{}", w + 1, n + 1);
             parts.nodes.push(Node::mesh(&name, mesh));
         }
     }
