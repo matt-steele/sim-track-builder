@@ -46,6 +46,8 @@ You only need to do this once per version you download.
    `./sim-track-builder-*.AppImage --appimage-extract-and-run`, or install FUSE 2
    (`sudo apt install libfuse2` on Ubuntu and Debian).
 
+Once it runs, the [user guide](user-guide/README.md) takes you from a new track to an export.
+
 ## Which version am I running?
 
 **Help > About** in the app shows the version, and the version is also in the installer's
