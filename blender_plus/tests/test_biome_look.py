@@ -33,7 +33,9 @@ def test_numbers_and_colours_are_read() -> None:
         {"ground": []},
         {"ground": {"untile": True}},
         {"ground": {"speckle_colour": [0.1, 0.2]}},
-        {"grass": {"blade_colour": "straw"}},
+        {"grass": {"blade_colour": {"r": 1}}},
+        {"ground": {"shader_classes": []}},
+        {"post": []},
     ],
 )
 def test_bad_looks_are_refused(bad: object) -> None:
@@ -58,3 +60,37 @@ def test_the_arid_pack_sets_grass_and_ground_defaults() -> None:
     assert look.grass["density_gain"] > 1.0
     assert look.ground["relief_strength"] > 0.0
     assert look.ground["untile"] == 1.0
+
+
+def test_words_and_word_lists_are_read_for_post_and_ground() -> None:
+    """Tonemap names and shader class lists pass through; word lists come out as JSON lists."""
+    look = biome_look_from(
+        _manifest(
+            {
+                "post": {"tonemap": "agx", "sun_energy": 1.3},
+                "ground": {"shader_classes": ["a", "b"]},
+            }
+        )
+    )
+    assert look.post == {"tonemap": "agx", "sun_energy": 1.3}
+    assert look.ground_entry() == {"shader_classes": ["a", "b"]}
+    assert look.post_entry({"sun_energy": 2.0}) == {"tonemap": "agx", "sun_energy": 2.0}
+
+
+def test_fog_entry_puts_the_tracks_keys_over_the_packs() -> None:
+    """The fog block is the pack's keys with the track's own on top."""
+    look = BiomeLook(fog={"color": (0.9, 0.8, 0.6)})
+    assert look.fog_entry() == {"color": [0.9, 0.8, 0.6]}
+    assert look.fog_entry({"color": [1, 1, 1], "density": 0.1}) == {
+        "color": [1, 1, 1],
+        "density": 0.1,
+    }
+
+
+def test_the_arid_pack_sets_the_sky_grade_and_ground_shader_classes() -> None:
+    """Every Arid track gets the approved sky, tonemap, fog colour and ground shader classes."""
+    look = load_scatter_pack().biome_look
+    assert look.post["tonemap"] == "agx"
+    assert look.post["sky_cloud_cover"] > 0.0
+    assert look.fog["color"]
+    assert "terrain" in look.ground["shader_classes"]

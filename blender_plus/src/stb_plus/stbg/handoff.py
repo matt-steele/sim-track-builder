@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -280,11 +281,30 @@ def build_handoff(
     }
     if scattered.vegetation is not None:
         handoff["vegetation"] = scattered.vegetation
-    # The pack's ground defaults under the track's own `look.ground` keys.
-    ground_look = scattered.biome.ground_entry(handoff["lighting"].get("ground"))
-    if ground_look:
-        handoff["lighting"]["ground"] = ground_look
+    _apply_biome_look(handoff["lighting"], scattered.biome, document)
     files = {**parts.textures.files, **parts.blobs, **scattered.files, **ground.files}
     document_out = {**handoff, **ground.entries}
     report = budget_entry(document_out, files, (models, extras.scatter, extras.preset), reduced)
     return Handoff(document_out, files, report)
+
+
+def _apply_biome_look(lighting: dict[str, Any], biome: Any, document: Mapping[str, Any]) -> None:
+    """Put the pack's ground, `post` and `fog` defaults under the track's own look keys.
+
+    `exposure_ev` is a top-level lighting field, so the pack's value applies when the track's
+    `look.post` does not set one. Edits `lighting` in place; does nothing for a pack without them.
+    """
+    ground = biome.ground_entry(lighting.get("ground"))
+    if ground:
+        lighting["ground"] = ground
+    look = document.get("look", {})
+    own_post = dict(lighting.get("post", {}))
+    post = biome.post_entry(own_post)
+    if "exposure_ev" in post:
+        exposure = post.pop("exposure_ev")
+        if "exposure_ev" not in look.get("post", {}):
+            lighting["exposure_ev"] = exposure
+    if post:
+        lighting["post"] = post
+    # why: the pack's fog beats the haze-derived default but not the track's own `look.fog`.
+    lighting["fog"] = {**lighting["fog"], **biome.fog_entry(), **look.get("fog", {})}
