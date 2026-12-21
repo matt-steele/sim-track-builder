@@ -78,10 +78,13 @@ def test_a_tyre_wall_mesh_splits_into_black_urethane_steel_bolts_and_rubber():
     first, bolts, second = out.root.children
     names = [out.materials[n.mesh.material_id].name for n in (first, bolts, second)]
     assert names == ["polish_urethane_black", "polish_steel", "polish_tyres"]
-    assert first.name == "WALLDETAIL02_1" and second.name == "WALLDETAIL02_1p2"
+    assert first.name == "WALLDETAIL02_1"
+    assert second.name == "WALLDETAIL02_1p2"
     # Two facing quads, one bolt quad and one tyre quad: nothing lost or added.
-    assert len(first.mesh.indices) == 12 and len(second.mesh.indices) == 6
-    assert len(bolts.mesh.indices) == 6 and len(first.mesh.vertices) == 8
+    assert len(first.mesh.indices) == 12
+    assert len(second.mesh.indices) == 6
+    assert len(bolts.mesh.indices) == 6
+    assert len(first.mesh.vertices) == 8
     assert np.all(first.mesh.vertices[:, 7] < SHEET_BAND_MAX_V)
     assert all(m.mesh.indices.max() < len(m.mesh.vertices) for m in (first, bolts, second))
 
@@ -116,16 +119,19 @@ def test_only_models_with_barriers_are_replaced():
     plain = _model(_kn5(["road"], [("ROAD", _mesh([0.5], 0))]))
     walls = _model(_kn5(["wall_crash"], [("WALLDETAIL01_1", _mesh([0.25], 0))]))
     out = with_polished_barriers([plain, walls], LOOK)
-    assert out[0] is plain and out[1] is not walls
+    assert out[0] is plain
+    assert out[1] is not walls
 
 
 def test_the_stage_ships_the_pack_licence_only_when_something_changed():
     plain = _model(_kn5(["road"], [("ROAD", _mesh([0.5], 0))]))
     walls = _model(_kn5(["wall_crash"], [("WALLDETAIL01_1", _mesh([0.25], 0))]))
     models, files = barriers_stage([plain], None)
-    assert models == [plain] and files == {}
+    assert models == [plain]
+    assert files == {}
     models, files = barriers_stage([walls], None)
-    assert models[0] is not walls and files
+    assert models[0] is not walls
+    assert files
 
 
 def test_every_editor_material_has_polished_parts_and_a_known_look():

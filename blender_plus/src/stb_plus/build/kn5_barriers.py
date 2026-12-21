@@ -113,7 +113,7 @@ def _split_barrier(node: Node, editor: dict[str, int], registry: _Registry) -> l
     names = {i: n for n, i in editor.items()}
     if mesh is None or not node.name.startswith(DETAIL_PREFIX) or mesh.material_id not in names:
         return [node]
-    nodes = []
+    nodes: list[Node] = []
     triangles = mesh.indices.reshape(-1, 3).astype(np.int64)
     v = mesh.vertices[triangles][:, :, 7].mean(axis=1)
     for number, part in enumerate(POLISHED_PARTS[names[mesh.material_id]]):
