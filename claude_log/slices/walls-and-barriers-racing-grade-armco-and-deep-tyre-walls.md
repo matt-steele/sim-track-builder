@@ -1,8 +1,8 @@
 # Walls and barriers: racing-grade Armco and deep tyre walls (T-022)
 
-**Done when:** Armco draws as three gap-free rails and a tyre wall as four staggered rows of tyres, in the export and the 3D preview
+**Done when:** A tyre wall looks like sheet-faced tyre stacks and the Armco like three galvanised ribbed rails on posts every 10 ft, in the export and the 3D preview
 
-**Status:** merged (this PR)
+**Status:** merged (PRs #557, #566; cut-out mips in the next PR)
 
 ## What exists now
 
@@ -10,5 +10,5 @@ Round 2 (Matt's feedback from AC): the Armco kind shows as "Metal barrier" (save
 
 ## Follow-ups
 
-- A free-standing tyre wall placed in an older save grows from 0.8 m to 2.1 m thick (centred, so 0.65 m each side), and trees scattered earlier are not cleared again.
+- A free-standing tyre wall placed in an older save grows from 0.8 m to 2.0 m thick (centred, so 0.6 m each side), and trees scattered earlier are not cleared again.
 - Still to check: how it looks in Formula Libre and AC (tile seams, tyre scale).

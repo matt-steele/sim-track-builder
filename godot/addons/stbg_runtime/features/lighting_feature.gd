@@ -19,6 +19,10 @@ const META_SUN_ENERGY := "sun_energy"
 ## Meta key on the rig holding the post block when the physically based sky lights it, so a later
 ## time change recolours the sun through the air.
 const META_ATMOSPHERE := "atmosphere_post"
+## Meta key on the rig holding the hour of day it was last set to, so a control can show it.
+const META_HOUR := "time_of_day_h"
+## Hour reported for a rig that was never set (midday).
+const DEFAULT_HOUR := 12.0
 ## Sun elevations (degrees) between which its light fades from none to full.
 const FADE_START_DEG := -2.0
 const FADE_END_DEG := 8.0
@@ -77,6 +81,7 @@ static func add(manifest: Dictionary, folder: String, root: Node3D, errors: Arra
 
 ## Moves the sun of `rig` to `hour` (hours from midnight) and fades its light below the horizon.
 static func set_time_of_day(rig: Node3D, hour: float) -> void:
+	rig.set_meta(META_HOUR, hour)
 	var sun: DirectionalLight3D = rig.get_node("Sun")
 	var position := SunPosition.at(hour, float(rig.get_meta(META_LATITUDE)))
 	var elevation := deg_to_rad(position["elevation_deg"])
@@ -93,6 +98,11 @@ static func set_time_of_day(rig: Node3D, hour: float) -> void:
 	var fade := smoothstep(FADE_START_DEG, FADE_END_DEG, position["elevation_deg"])
 	sun.light_energy = float(rig.get_meta(META_SUN_ENERGY, SUN_ENERGY)) * fade
 	sun.visible = fade > 0.0
+
+
+## The hour `rig` was last set to (hours from midnight).
+static func hour_of(rig: Node3D) -> float:
+	return float(rig.get_meta(META_HOUR, DEFAULT_HOUR))
 
 
 ## Adds a `VoxelGI` sized to the union of the chunk bounds, under `rig`.

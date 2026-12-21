@@ -137,3 +137,24 @@ func test_overview_points_ring_the_box() -> void:
 	check(points[0].y > box.get_center().y, "above the centre")
 	check(is_equal_approx(points[0].distance_to(box.get_center()), points[2].distance_to(box.get_center())), "same distance")
 	check(ViewerCamera.overview_points(AABB(), 4).is_empty(), "empty box")
+
+
+func test_aim_places_and_looks_and_keeps_yaw_in_step() -> void:
+	var camera: ViewerCamera = add(ViewerCamera.new())
+	camera.aim(Vector3(0, 1, 0), Vector3(0, 1, -10))
+	check(camera.position.is_equal_approx(Vector3(0, 1, 0)), "position")
+	check_near(camera.yaw, 0.0, "facing -Z")
+	camera.aim(Vector3(0, 1, 0), Vector3(-10, 1, 0))
+	check_near(camera.yaw, PI / 2.0, "facing -X")
+	camera.aim(Vector3(5, 1, 5), Vector3(5, 1, 5))
+	check_near(camera.yaw, PI / 2.0, "same point keeps the heading")
+
+
+func test_a_ride_ignores_the_mouse() -> void:
+	var camera: ViewerCamera = add(ViewerCamera.new())
+	camera.free_look = false
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_WHEEL_UP
+	event.pressed = true
+	camera._unhandled_input(event)
+	check_near(camera.speed, ViewerCamera.START_SPEED, "speed unchanged")

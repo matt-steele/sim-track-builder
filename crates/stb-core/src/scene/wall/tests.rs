@@ -2,6 +2,7 @@
 use super::*;
 use crate::kn5::NodeKind;
 use crate::mesh::ground_mesh;
+use crate::texture::decode_dds;
 
 /// A straight wall of `kind` 10 m long along +x at road height `y`.
 fn build(kind: WallKind, y: f64) -> WallBuild {
@@ -199,4 +200,17 @@ fn diffusion_looks_have_names_images_and_cut_outs() {
     for look in [WallLook::Standoff, WallLook::Crash, WallLook::CrashAd] {
         assert_eq!(wall_image(look, 16).width(), 16);
     }
+}
+
+#[test]
+fn cut_out_wall_textures_are_bc3_with_mips_and_the_others_are_plain() {
+    // BC3 files are smaller than the uncompressed one, and carry a mip chain.
+    let plain = wall_dds(WallKind::Concrete);
+    let fence = wall_dds(WallKind::CatchFence);
+    let armco = wall_dds(WallKind::Armco);
+    assert!(fence.len() < plain.len() && armco.len() < plain.len());
+    assert!(decode_dds(&armco).is_ok() && decode_dds(&plain).is_ok());
+    // The standoffs have gaps too, so they are BC3; the crash blocks are plain.
+    assert!(wall_dds(WallLook::Standoff).len() < plain.len());
+    assert_eq!(wall_dds(WallLook::Crash).len(), plain.len());
 }
