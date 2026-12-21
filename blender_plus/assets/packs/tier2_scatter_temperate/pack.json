@@ -1380,6 +1380,16 @@
         }
       }
     ],
+    "biomeLook": {
+      "ground": {
+        "tint": [0.66, 0.8, 0.5], "horizon_colour": [0.68, 0.76, 0.82], "horizon_strength": 0.85, "macro_strength": 0.4,
+        "shader_classes": ["terrain", "grass"]
+      },
+      "post": {
+        "tonemap": "agx", "tonemap_white": 6.0, "ssao_intensity": 1.0, "ssao_radius_m": 1.0, "sky_cloud_cover": 0.45,
+        "glow_intensity": 0.2, "glow_threshold": 1.1, "instance_cull_m": 180.0, "saturation": 1.15
+      }
+    },
     "looks": [
       {
         "texture": "rock",
