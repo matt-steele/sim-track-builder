@@ -9,10 +9,14 @@ from barrier_scene import placed_read, scene_reads, swept_read
 from stb_plus.build import barrier_reads as reads_module
 from stb_plus.build.barrier_frames import part_values
 from stb_plus.build.barrier_parts import (
+    ARMCO_BEAM_HEIGHT_M,
+    ARMCO_BEAMS,
+    ARMCO_POST_SPACING_M,
     CONCRETE,
     FENCE,
     FENCE_GAP_M,
     KINDS,
+    SECTIONS,
     STEEL,
     TYRE_RADIUS_M,
     TYRES,
@@ -185,6 +189,16 @@ def test_every_part_draws_with_what_it_is_made_of():
     assert depths["concrete"] == pytest.approx(0.4)
 
 
+def test_armco_is_three_butted_w_beams_about_three_feet_high():
+    section = SECTIONS["armco"]
+    # Front and back each hold three beams' points, sharing the joints (5 + 2 * 4).
+    assert len(section) == 2 * (ARMCO_BEAMS * 4 + 1)
+    # The lowest point is three beam heights down, and posts stand every 10 ft.
+    assert section[:, 1].max() == pytest.approx(ARMCO_BEAMS * ARMCO_BEAM_HEIGHT_M)
+    assert section[:, 1].min() == 0.0
+    assert pytest.approx(3.0) == ARMCO_POST_SPACING_M
+
+
 def test_each_part_tells_its_group_what_to_build():
     rail, posts = KINDS["armco"]
     assert part_values(rail, "left", 2.0) == {"Section": 1.0, "Flip": 0.0, "Tile": 2.0}
@@ -194,7 +208,7 @@ def test_each_part_tells_its_group_what_to_build():
     assert part_values(back, "left", 1.0)["Flip"] == 1.0
     assert part_values(back, "right", 1.0)["Flip"] == 0.0
     assert part_values(posts, "right", 0.5) == {
-        "Shape": 0.0, "Spacing": 2.0, "Along": 0.1, "Near": 0.06, "Far": 0.21, "Tile": 0.5,
+        "Shape": 0.0, "Spacing": 3.0, "Along": 0.1, "Near": 0.06, "Far": 0.21, "Tile": 0.5,
     }  # fmt: skip
     assert part_values(KINDS["tyreWall"][0], "left", 1.0)["Shape"] == 1.0
 

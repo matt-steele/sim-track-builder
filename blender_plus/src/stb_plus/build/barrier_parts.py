@@ -24,24 +24,44 @@ import numpy as np
 FOOT = 1000.0
 """A section's down value meaning "at the physics wall's foot" (deeper than any wall)."""
 _W_BEAM = [[0.0, 0.0], [0.05, 0.08], [0.0, 0.155], [0.05, 0.23], [0.0, 0.31]]
+ARMCO_BEAM_HEIGHT_M = 0.31
+"""Height of one W-beam section."""
+ARMCO_BEAMS = 3
+"""W-beam sections stacked edge to edge from the top: a racing barrier, about 3 ft high."""
 ARMCO_THICKNESS_M = 0.004
 """Thickness of the armco rail's steel."""
+
+
+def _stacked_beams(count: int) -> np.ndarray:
+    """`count` W-beams butted edge to edge from the top, as one closed section.
+
+    The front runs from the lowest beam's foot up to the top, the back from the top down,
+    so the stack reads as one rail with a joint line where each beam meets the next.
+    """
+    front: list[list[float]] = []
+    for k in reversed(range(count)):
+        offset = k * ARMCO_BEAM_HEIGHT_M
+        beam = [[o, d + offset] for o, d in _W_BEAM[::-1]]
+        # A beam's top is the next beam's foot: keep that point once.
+        front.extend(beam if not front else beam[1:])
+    back = [[o + ARMCO_THICKNESS_M, d] for o, d in front[::-1]]
+    return np.array([*front, *back], dtype=np.float64)
+
+
 FENCE_GAP_M = 0.01
 """Gap between the fence's front panel and its back panel, so they never coincide."""
 SECTIONS: dict[str, np.ndarray] = {
     "concrete": np.array(
         [[0.0, FOOT], [0.0, 0.05], [0.05, 0.0], [0.30, 0.0], [0.35, 0.05], [0.40, FOOT]]
     ),
-    "armco": np.array(
-        [*_W_BEAM[::-1], *[[o + ARMCO_THICKNESS_M, d] for o, d in _W_BEAM]], dtype=np.float64
-    ),
+    "armco": _stacked_beams(ARMCO_BEAMS),
     "fence": np.array([[0.0, FOOT], [0.0, 0.0]]),
     "fence_back": np.array([[FENCE_GAP_M, FOOT], [FENCE_GAP_M, 0.0]]),
 }
 """Sections by name, in the order of the swept group's `Section` input.
 
 Concrete: upright face, chamfered top, a back that leans out to a 0.4 m foot. Armco:
-a W-beam rail at the top of the wall, front from its foot up, then the back down.
+three W-beam rails stacked from the top of the wall, front from the foot up, then the back down.
 Fence: one upright panel from the foot to the top, seen from the road; its back panel
 sits `FENCE_GAP_M` behind, seen from behind (coincident panels render black).
 """
@@ -59,8 +79,8 @@ TYRES = "polish_tyres"
 """Material of tyre stacks."""
 FENCE = "polish_fence"
 """Material of catch fence panels (chain link, alpha tested)."""
-ARMCO_POST_SPACING_M = 2.0
-"""Distance between armco posts."""
+ARMCO_POST_SPACING_M = 3.0
+"""Distance between armco posts (10 ft)."""
 ARMCO_POST = (0.1, 0.06, 0.21)
 """Armco post: length along, and its near and far side outward of the face."""
 FENCE_POST_SPACING_M = 3.0

@@ -157,7 +157,7 @@ def test_a_section_stops_at_the_station_reach() -> None:
 
 
 @pytest.mark.parametrize(("kind", "part", "spacing", "reach"), [
-    ("armco", "posts", 2.0, (0.06, 0.21)),
+    ("armco", "posts", 3.0, (0.06, 0.21)),
     ("catchFence", "posts", 3.0, (0.01, 0.09)),
     ("tyreWall", "", 2.0 * TYRE_RADIUS_M + 0.02, (0.0, 2.0 * TYRE_RADIUS_M)),
 ])  # fmt: skip
