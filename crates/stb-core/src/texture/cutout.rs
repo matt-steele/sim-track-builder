@@ -84,6 +84,10 @@ fn half_weighted(image: &Image) -> Image {
 
 /// Mip chain of `image` (full size first) that holds the share of pixels passing
 /// `cutoff` (0 to 255) the same at every level.
+///
+/// # Panics
+///
+/// Never: every level is rebuilt at its own size, so its data always fits.
 #[must_use]
 pub fn cutout_mips(image: &Image, cutoff: f32) -> Vec<Image> {
     let target = coverage(image, 1.0, cutoff);
