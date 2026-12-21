@@ -10,7 +10,7 @@
 
 ## What changed
 
-<!-- A few sentences on what this PR does and why. Link the slice's decisions file in claude_log/archive/decisions/. -->
+<!-- A few sentences on what this PR does and why. Record each reversible choice here: the choice, the alternatives and why. -->
 
 ## How to check it
 
@@ -23,4 +23,4 @@
 - [ ] No hard-coded values: named constants or config; UI values come from the core (NFR-18).
 - [ ] Bug review done on the diff before handoff; no leaks (freed Godot objects, closed files, cleaned temp files).
 - [ ] Changes the picture: tick this when the editor or an exported track should look different. The visual check then reports the differences (as diffs in the `visual-checks` artifact) and passes; re-run the job after ticking. Leave it unticked otherwise.
-- [ ] The slice's note in `claude_log/archive/slices/` is current, and decisions are in its `claude_log/archive/decisions/<slug>.md`.
+- [ ] Reversible choices are written in this description; the last PR of a slice also states the slice's final state.

@@ -17,7 +17,7 @@ asking. Bring him only blockers, security or secrets, CI permissions or genuine 
    CI has already run fmt, clippy, the size gate, tests and coverage on the head: do not repeat them.
 3. For binary formats (.kn5, .ai), hard mesh or terrain math, threading or untrusted input, read
    the risky part closely, and sweep a fitting function over its input range with a throwaway test.
-4. The slice note's final state must be in the slice's last PR (Status merged, follow-ups): there
+4. The slice's final state and its choices must be in the slice's last PR body (follow-ups too): there
    are no wrap-up PRs any more. Ask for it before merging if it is missing.
 
 ## Before each merge: do the queued PRs still pass together?
@@ -40,5 +40,5 @@ both PRs touch the same module.
 
 Finish the review in progress, then update the handoff note `threads/reviewer.md` in the project
 files with state only, about 4 KB (open queue, waiting items, at most ten open follow-ups; move older
-nits into their slice notes or the tracker). No PR: the note is not in the repository. Post "ready
+nits into the Issues or the tracker). No PR: the note is not in the repository. Post "ready
 to cycle" and resolve.
