@@ -186,7 +186,26 @@ impl Document {
     ) -> Result<(), EditError> {
         self.edit_wall(id, layout, |w| {
             (w.kind, w.height_m) = (kind, kind.default_height_m());
+            // Diffusion layers belong to the metal barrier only.
+            if kind != WallKind::Armco {
+                (w.layers, w.ad) = (0, false);
+            }
         })
+    }
+
+    /// Sets wall `id`'s energy diffusion layers: how many (0 for none) and whether the
+    /// outermost carries the advertising surface.
+    ///
+    /// # Errors
+    /// [`EditError::BadField`] for an unknown id, layers on a wall that is not a metal
+    /// barrier or too many, or a wall the extra thickness would not fit.
+    pub fn set_wall_layers(
+        &mut self,
+        id: &str,
+        (layers, ad): (u8, bool),
+        layout: &Layout,
+    ) -> Result<(), EditError> {
+        self.edit_wall(id, layout, |w| (w.layers, w.ad) = (layers, ad))
     }
 
     /// Moves wall `id` to `side` of the road.

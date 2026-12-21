@@ -43,7 +43,7 @@ pub fn wall_sections(
         let s = on_lap(s, layout);
         let sample = layout.track_at(s);
         let near_m = sample.edge_m(wall.side) + fit.gap_at(s).max(clear_m(s));
-        let far_m = near_m + wall.kind.thickness_m();
+        let far_m = near_m + wall.thickness_m();
         let height = edge_height(s);
         let point = |lateral: f64| {
             let (x, y) = offset_point(&sample.pose, sign * lateral);

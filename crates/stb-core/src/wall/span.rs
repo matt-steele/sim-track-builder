@@ -123,7 +123,7 @@ pub fn wall_fit(wall: &Wall, ids: &[String], layout: &Layout) -> Result<WallFit,
     // Step 2: the far face must stay short of each inside turn's centre.
     let reach = |s: f64| {
         let sample = layout.track_at(on_lap(s, layout));
-        let far_m = sample.edge_m(wall.side) + gap.at(s - span.from_s) + wall.kind.thickness_m();
+        let far_m = sample.edge_m(wall.side) + gap.at(s - span.from_s) + wall.thickness_m();
         far_m * sample.curvature * wall.side.sign()
     };
     if span

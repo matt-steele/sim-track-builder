@@ -145,3 +145,18 @@ fn the_end_of_a_wall_is_where_its_station_is() {
     assert!((s.wall_end_s(&id, WallEnd::End).unwrap() - 150.0).abs() < 1.0);
     assert_eq!(s.wall_end_s("nope", WallEnd::End), None);
 }
+
+#[test]
+fn layers_show_in_the_view_and_refuse_bad_counts() {
+    let mut s = stadium();
+    let (from, to) = (road_point(&s, 50.0, -1.0), road_point(&s, 150.0, -1.0));
+    let id = s.add_wall_between("armco", from, to, false).unwrap();
+    let plain = s.walls()[0].thickness_m;
+    s.set_wall_layers(&id, 2, true).unwrap();
+    let view = s.walls()[0].clone();
+    assert_eq!((view.layers, view.ad), (2, true));
+    assert!(view.thickness_m > plain);
+    assert!(s.set_wall_layers(&id, 4, false).is_err());
+    assert!(s.set_wall_layers(&id, -1, false).is_err());
+    assert!(s.set_wall_layers("w99", 1, false).is_err());
+}

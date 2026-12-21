@@ -9,7 +9,7 @@ use stb_core::scene::WallBuild;
 use stb_core::scenery::custom::{CustomAsset, place};
 use stb_core::scenery::library::Lod;
 use stb_core::scenery::{Structure, StructureKind, road_heights, structure_beams_lod};
-use stb_core::wall::{WallKind, wall_meshes};
+use stb_core::wall::{WallLook, split_wall, wall_meshes};
 
 use super::{MeshArrays, TerrainSession};
 
@@ -17,11 +17,11 @@ use super::{MeshArrays, TerrainSession};
 /// material of its own, so the index only has to be the same on every mesh.
 const WALL_MATERIAL: i32 = 0;
 
-/// One wall kind's mesh arrays, to draw with that kind's wall material.
+/// One wall part's mesh arrays, to draw with that look's wall material.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WallArrays {
-    /// What the wall is made of, which picks its material.
-    pub kind: WallKind,
+    /// How the part looks, which picks its material.
+    pub kind: WallLook,
     /// The mesh to draw.
     pub arrays: MeshArrays,
 }
@@ -84,7 +84,7 @@ impl TerrainSession {
             .chain(&road)
             .flat_map(|beam| beam_meshes(beam, WALL_MATERIAL, MAX_MESH_VERTICES))
             .map(|mesh| WallArrays {
-                kind: WallKind::Concrete,
+                kind: WallLook::Concrete,
                 arrays: MeshArrays::from_mesh(&mesh),
             })
             .collect()
@@ -112,7 +112,7 @@ impl TerrainSession {
     /// (their shape only; the export carries the textures), else its boxes.
     fn item_arrays(&self, s: &Structure, base_m: f64) -> Vec<WallArrays> {
         let wall = |arrays| WallArrays {
-            kind: WallKind::Concrete,
+            kind: WallLook::Concrete,
             arrays,
         };
         if s.kind == StructureKind::Custom {
@@ -159,20 +159,26 @@ impl TerrainSession {
             .flat_map(|wall| {
                 // Stand on the shown ground; fall back to the point's own height.
                 let ground = |p: Vec3| self.shown.as_ref().map_or(p.y, |g| g.sample(p.x, p.z));
-                wall_meshes(
-                    wall.kind,
-                    &wall.sections,
-                    wall.height_m,
-                    &ground,
-                    WALL_MATERIAL,
-                    MAX_MESH_VERTICES,
-                )
-                .iter()
-                .map(|mesh| WallArrays {
-                    kind: wall.kind,
-                    arrays: MeshArrays::from_mesh(mesh),
-                })
-                .collect::<Vec<_>>()
+                // A layered metal barrier is several parts, each with its own look.
+                split_wall(wall.kind, wall.layers, wall.ad, &wall.sections)
+                    .into_iter()
+                    .flat_map(|part| {
+                        wall_meshes(
+                            part.look,
+                            &part.sections,
+                            wall.height_m,
+                            &ground,
+                            WALL_MATERIAL,
+                            MAX_MESH_VERTICES,
+                        )
+                        .iter()
+                        .map(|mesh| WallArrays {
+                            kind: part.look,
+                            arrays: MeshArrays::from_mesh(mesh),
+                        })
+                        .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>()
             })
             .collect()
     }
@@ -180,6 +186,8 @@ impl TerrainSession {
 
 #[cfg(test)]
 mod custom_tests;
+#[cfg(test)]
+mod layer_tests;
 #[cfg(test)]
 mod lod_tests;
 #[cfg(test)]

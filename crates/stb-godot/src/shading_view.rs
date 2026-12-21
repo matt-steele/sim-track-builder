@@ -14,7 +14,7 @@ use stb_core::shading::{TrackShading, photo_land_shading, shading_of, surface_sh
 use stb_core::site_photo::{LandClass, detail_side};
 use stb_core::texture::Image;
 use stb_core::texture::{GroundLook, GroundMaterial};
-use stb_core::wall::WallKind;
+use stb_core::wall::WallLook;
 
 /// The preview part name for the road (the pit lane draws with it).
 pub const ROAD_PART: &str = "road";
@@ -57,17 +57,18 @@ pub fn part_paint(part: &str) -> Option<Paint> {
     Paint::ALL.into_iter().find(|p| paint_part(*p) == part)
 }
 
-/// The preview part name of `kind`'s walls (T-022): `wall_concrete`, `wall_tyrewall`,
-/// `wall_armco`, `wall_catchfence`.
+/// The preview part name of `look`'s walls (T-022): `wall_concrete`, `wall_tyrewall`,
+/// `wall_armco`, `wall_catchfence` and the diffusion layers' `wall_standoff`,
+/// `wall_crash`, `wall_crashad`.
 #[must_use]
-pub fn wall_part(kind: WallKind) -> String {
-    format!("{WALL_PART_PREFIX}{}", kind.name().to_ascii_lowercase())
+pub fn wall_part(look: WallLook) -> String {
+    format!("{WALL_PART_PREFIX}{}", look.name().to_ascii_lowercase())
 }
 
-/// The wall kind a preview part name stands for, if it is a wall part.
+/// The wall look a preview part name stands for, if it is a wall part.
 #[must_use]
-pub fn part_wall(part: &str) -> Option<WallKind> {
-    WallKind::ALL.into_iter().find(|k| wall_part(*k) == part)
+pub fn part_wall(part: &str) -> Option<WallLook> {
+    WallLook::ALL.into_iter().find(|k| wall_part(*k) == part)
 }
 
 /// How our shaders draw preview part `part`, if it names one. Walls use the export's
@@ -77,8 +78,8 @@ pub fn part_shading(part: &str) -> Option<TrackShading> {
     if part == TREE_PART {
         return Some(shading_of(&tree_material()));
     }
-    if let Some(kind) = part_wall(part) {
-        return Some(shading_of(&wall_material(kind)));
+    if let Some(look) = part_wall(part) {
+        return Some(shading_of(&wall_material(look)));
     }
     if let Some(paint) = part_paint(part) {
         return Some(shading_of(&paint_material(paint)));
@@ -120,11 +121,11 @@ pub fn texture_image_on(name: &str, side: u32, ground: GroundLook) -> Option<Ima
         return Some(tree_atlas_image().clone());
     }
     // Wall textures (`wall_armco.dds`) come from the wall kinds, the rest from the surfaces.
-    if let Some(kind) = WallKind::ALL
+    if let Some(look) = WallLook::ALL
         .into_iter()
-        .find(|k| wall_texture_name(*k) == name)
+        .find(|l| wall_texture_name(*l) == name)
     {
-        return Some(wall_image(kind, side));
+        return Some(wall_image(look, side));
     }
     // Paint textures (`paint_white.dds`): yellow is solid, white is grainy.
     if let Some(paint) = Paint::ALL

@@ -40,6 +40,8 @@ fn view(number: usize, wall: &FreeWall) -> WallView {
         offset_m: 0.0,
         height_m: wall.height_m,
         thickness_m: wall.kind.thickness_m(),
+        layers: 0,
+        ad: false,
         length_m: wall.length_m(),
         curve_points,
         points,

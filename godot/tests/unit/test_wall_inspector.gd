@@ -60,3 +60,34 @@ func test_a_map_wall_has_no_side_or_gap() -> void:
 	inspector.wall_panel.select_wall(inspector.session.walls()[0]["id"])
 	inspector.refresh()
 	check(inspector.side_picker.visible and inspector.offset_row.visible, "road rows hidden for a road wall")
+
+
+func test_a_metal_barrier_takes_energy_diffusion_layers_and_an_ad() -> void:
+	var inspector := _inspector()
+	# A concrete wall shows neither control.
+	check(not inspector.layers_picker.visible and not inspector.ad_check.visible, "layers shown on concrete")
+	check(inspector.set_kind(2), "kind")
+	inspector.refresh()
+	check(inspector.layers_picker.visible and not inspector.ad_check.visible, "layers row or ad switch wrong")
+	check(inspector.layers_picker.item_count == TrackSession.wall_max_layers() + 1, "layer choices")
+	check(inspector.set_layers(2), "layers")
+	inspector.refresh()
+	check(inspector.ad_check.visible and inspector.layers_picker.selected == 2, "ad switch hidden with layers")
+	check(inspector.set_ad(true), "ad")
+	inspector.refresh()
+	var wall: Dictionary = inspector.session.walls()[0]
+	check(wall["layers"] == 2 and wall["ad"] and inspector.ad_check.button_pressed, "layers or ad not set")
+	check(wall["thickness"] > 1.0, "layers add no thickness")
+	# Back to another kind drops them.
+	check(inspector.set_kind(0), "kind back")
+	inspector.refresh()
+	check(inspector.session.walls()[0]["layers"] == 0 and not inspector.layers_picker.visible, "layers kept on concrete")
+
+
+func test_a_map_wall_has_no_layers() -> void:
+	var inspector := _inspector()
+	var id: String = inspector.session.add_free_wall("armco", PackedVector2Array([Vector2(500, 500), Vector2(530, 500)]))["id"]
+	inspector.wall_panel.select_wall(id)
+	inspector.refresh()
+	check(not inspector.layers_picker.visible and not inspector.ad_check.visible, "layers shown on a map wall")
+	check(inspector.session.set_wall_layers(id, 1, false) != "", "a map wall took layers")

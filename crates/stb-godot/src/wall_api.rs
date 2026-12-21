@@ -5,7 +5,7 @@
 
 use godot::prelude::*;
 
-use stb_core::wall::{MAX_HEIGHT_M, MAX_OFFSET_M, MIN_HEIGHT_M};
+use stb_core::wall::{MAX_HEIGHT_M, MAX_LAYERS, MAX_OFFSET_M, MIN_HEIGHT_M};
 
 use crate::TrackSession;
 use crate::glue::{made, outcome, points};
@@ -16,7 +16,7 @@ fn map(at: Vector2) -> [f64; 2] {
     [f64::from(at.x), f64::from(at.y)]
 }
 
-/// One wall as `{id, number, kind, label, side, offset, height, thickness, length,
+/// One wall as `{id, number, kind, label, side, offset, height, thickness, layers, ad, length,
 /// curve_points, points, error, free}`; `free` marks a wall drawn by map points.
 fn wall_dict(v: WallView) -> VarDictionary {
     let mut d = VarDictionary::new();
@@ -28,6 +28,8 @@ fn wall_dict(v: WallView) -> VarDictionary {
     d.set("offset", v.offset_m);
     d.set("height", v.height_m);
     d.set("thickness", v.thickness_m);
+    d.set("layers", i64::from(v.layers));
+    d.set("ad", v.ad);
     d.set("length", v.length_m);
     d.set("curve_points", &points(v.curve_points));
     d.set("points", &points(v.points));
@@ -180,6 +182,19 @@ impl TrackSession {
     #[func]
     fn set_wall_height(&mut self, id: GString, height_m: f64) -> GString {
         outcome(self.session.set_wall_height(&id.to_string(), height_m))
+    }
+
+    /// Sets wall `id`'s energy diffusion layers and advertising surface. Returns "" or
+    /// the reason.
+    #[func]
+    fn set_wall_layers(&mut self, id: GString, layers: i64, ad: bool) -> GString {
+        outcome(self.session.set_wall_layers(&id.to_string(), layers, ad))
+    }
+
+    /// The most diffusion layers a metal barrier may have.
+    #[func]
+    fn wall_max_layers() -> i64 {
+        i64::from(MAX_LAYERS)
     }
 
     /// Sets wall `id`'s gap from the road edge, metres. Returns "" or the reason.

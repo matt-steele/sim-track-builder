@@ -199,3 +199,22 @@ fn add_wall_takes_its_gap_and_refuses_a_bad_one() {
     );
     assert_eq!(doc.walls().len(), 1);
 }
+
+#[test]
+fn layers_are_set_on_a_metal_barrier_and_dropped_when_the_kind_changes() {
+    let mut doc = document();
+    let id = add(&mut doc, 0.2, 0.8);
+    // A concrete wall refuses layers.
+    assert!(doc.set_wall_layers(&id, (1, false), &stadium()).is_err());
+    doc.set_wall_kind(&id, WallKind::Armco, &stadium()).unwrap();
+    doc.set_wall_layers(&id, (2, true), &stadium()).unwrap();
+    let w = &doc.walls()[0];
+    assert_eq!((w.layers, w.ad), (2, true));
+    assert!(doc.set_wall_layers(&id, (4, false), &stadium()).is_err());
+    assert!(doc.set_wall_layers("w99", (1, false), &stadium()).is_err());
+    // Another kind has no layers.
+    doc.set_wall_kind(&id, WallKind::Concrete, &stadium())
+        .unwrap();
+    let w = &doc.walls()[0];
+    assert_eq!((w.layers, w.ad), (0, false));
+}
