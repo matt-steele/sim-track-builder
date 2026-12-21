@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from stb_plus.scatter import BiomeLook, RuleError, biome_look_from, load_scatter_pack
@@ -94,3 +96,14 @@ def test_the_arid_pack_sets_the_sky_grade_and_ground_shader_classes() -> None:
     assert look.post["sky_cloud_cover"] > 0.0
     assert look.fog["color"]
     assert "terrain" in look.ground["shader_classes"]
+
+
+def test_the_temperate_pack_sets_the_ground_shader_classes_and_grade() -> None:
+    """The default (temperate) pack gives a plain export the approved ground and post values."""
+    look = load_scatter_pack(
+        Path(__file__).parents[1] / "assets/packs/tier2_scatter_temperate"
+    ).biome_look
+    assert "terrain" in look.ground["shader_classes"]
+    assert "grass" in look.ground["shader_classes"]
+    assert look.post["tonemap"] == "agx"
+    assert look.post["saturation"] > 1.0
