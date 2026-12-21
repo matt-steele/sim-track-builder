@@ -99,7 +99,7 @@ impl Editor {
             .into_iter()
             .filter_map(|(w, span)| {
                 let span: WallSpan = span.ok()?;
-                let far_m = w.widest_offset_m() + w.kind.thickness_m();
+                let far_m = w.widest_offset_m() + w.thickness_m();
                 Some((w.side, BandWall { span, far_m }))
             })
             .collect();

@@ -177,6 +177,23 @@ impl Session {
             .map_err(describe_error)
     }
 
+    /// Sets wall `id`'s energy diffusion `layers` and whether the outermost carries the
+    /// advertising surface. A wall drawn on the map has none.
+    ///
+    /// # Errors
+    /// A refused edit, as text.
+    pub fn set_wall_layers(&mut self, id: &str, layers: i64, ad: bool) -> Result<(), String> {
+        if self.is_free_wall(id) {
+            return Self::refuse_road_setting();
+        }
+        // A count that does not fit a byte is out of range; the core names the limit.
+        let layers = u8::try_from(layers).unwrap_or(u8::MAX);
+        let now = self.now();
+        self.editor
+            .set_wall_layers(id, (layers, ad), now)
+            .map_err(describe_error)
+    }
+
     /// Moves wall `id` to `side` (`left` or `right`) of the road.
     ///
     /// # Errors

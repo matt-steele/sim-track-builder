@@ -83,6 +83,21 @@ impl Editor {
         self.apply_surface(None, now_ms, |d, layout| d.set_wall_kind(id, kind, layout))
     }
 
+    /// Sets wall `id`'s energy diffusion layers and advertising surface.
+    ///
+    /// # Errors
+    /// See [`super::Document::set_wall_layers`].
+    pub fn set_wall_layers(
+        &mut self,
+        id: &str,
+        layers: (u8, bool),
+        now_ms: u64,
+    ) -> Result<(), EditError> {
+        self.apply_surface(None, now_ms, |d, layout| {
+            d.set_wall_layers(id, layers, layout)
+        })
+    }
+
     /// Moves wall `id` to `side` of the road.
     ///
     /// # Errors

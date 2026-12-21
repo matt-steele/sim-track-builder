@@ -93,7 +93,7 @@ const CLEAR: f32 = 0.0;
 
 /// Builds a square image whose pixel at texture position `(u, v)` (0..1, `v` down
 /// from the top) is `colour(u, v)` as RGBA.
-fn pattern(size: u32, colour: impl Fn(f32, f32) -> [f32; 4]) -> Image {
+pub(super) fn pattern(size: u32, colour: impl Fn(f32, f32) -> [f32; 4]) -> Image {
     let size = size.clamp(1, super::MAX_SIDE);
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
@@ -121,7 +121,7 @@ pub fn concrete(size: u32) -> Image {
 }
 
 /// Darkens or lightens `grey` by `noise`'s share of `range` (noise 0..1).
-fn grain(grey: f32, noise: f32, range: f32) -> f32 {
+pub(super) fn grain(grey: f32, noise: f32, range: f32) -> f32 {
     grey + (noise - 0.5) * 2.0 * range
 }
 

@@ -73,6 +73,8 @@ fn side(from: (f64, f64), to: (f64, f64), outward: (f64, f64)) -> WallBuild {
         kind: BOUNDARY_KIND,
         height_m: BOUNDARY_HEIGHT_M,
         sections,
+        layers: 0,
+        ad: false,
         // The land falls away past it, so the player never needs to see it (T-217).
         hidden: true,
     }
