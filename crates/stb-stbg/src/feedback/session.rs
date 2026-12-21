@@ -15,6 +15,8 @@ use crate::manifest::{MaterialClass, RoadSurface};
 pub const RUBBER_DECAY_PER_S: f32 = 0.0;
 /// Wear fades by this share per second (0: it never recovers).
 pub const WEAR_DECAY_PER_S: f32 = 0.0;
+/// A slide this long (metres) raises the class's full dust; shorter slides raise a share of it.
+pub const DUST_FULL_SLIP_M: f32 = 2.0;
 /// Grip of a contact whose surface the runtime named only by class.
 const NEUTRAL_GRIP: f32 = 1.0;
 
@@ -86,6 +88,23 @@ impl FeedbackSession {
             material,
         });
         Ok(())
+    }
+
+    /// How much dust (0 to 1) a tyre sliding `slip_m` on a surface of class `class` raises: the
+    /// class's dust (sand and gravel raise plenty, asphalt little) scaled by the slide, in full
+    /// from [`DUST_FULL_SLIP_M`]. The runtime's particle effect reads this each frame.
+    ///
+    /// # Errors
+    /// Names an unknown class.
+    pub fn dust(&self, class: &str, slip_m: f32) -> Result<f32, String> {
+        let traits = class_traits(parse_class(class)?);
+        // A negative or not-a-number slide raises nothing; a long one is capped at full dust.
+        let share = if slip_m.is_finite() {
+            (slip_m / DUST_FULL_SLIP_M).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Ok(traits.dust * share)
     }
 
     /// The rubber or wear layer as R8 texels, or `None` for another id.
@@ -171,6 +190,21 @@ mod tests {
         assert!(s.coverage(WEAR_ID, 100.0, 0.0) > 0.0);
         assert!(s.texels(RUBBER_ID).unwrap().r8.iter().any(|&b| b > 0));
         assert!(s.contact(0.0, 0.0, 1.0, "lava").is_err());
+    }
+
+    #[test]
+    fn dust_follows_the_class_and_the_length_of_the_slide() {
+        let s = session();
+        // Sand raises its full dust once the slide is long enough, and half of it at half the length.
+        assert_eq!(s.dust("sand", DUST_FULL_SLIP_M * 3.0), Ok(1.0));
+        assert_eq!(s.dust("sand", DUST_FULL_SLIP_M / 2.0), Ok(0.5));
+        // Asphalt raises little, and no slide raises none; bad lengths raise none.
+        let asphalt = s.dust("asphalt", DUST_FULL_SLIP_M).unwrap();
+        assert!(asphalt > 0.0 && asphalt < 0.5);
+        assert_eq!(s.dust("sand", 0.0), Ok(0.0));
+        assert_eq!(s.dust("sand", -1.0), Ok(0.0));
+        assert_eq!(s.dust("sand", f32::NAN), Ok(0.0));
+        assert!(s.dust("lava", 1.0).unwrap_err().contains("lava"));
     }
 
     #[test]
