@@ -110,3 +110,11 @@ func test_the_default_sky_scatters_and_the_air_colours_the_sun() -> void:
 	Feature.set_time_of_day(built["rig"], 0.0)
 	check(not sun.visible, "no sun at midnight")
 	built["root"].free()
+
+
+func test_hour_of_reads_the_last_hour_set_and_defaults_to_midday() -> void:
+	var rig := Node3D.new()
+	check_near(Feature.hour_of(rig), Feature.DEFAULT_HOUR, "never set")
+	rig.set_meta(Feature.META_HOUR, 6.5)
+	check_near(Feature.hour_of(rig), 6.5, "after a set")
+	rig.free()

@@ -5,6 +5,7 @@ extends Node3D
 const Runtime := preload("res://addons/stbg_runtime/stbg_runtime.gd")
 const ViewerCamera := preload("res://addons/stbg_viewer/viewer_camera.gd")
 const ViewerInput := preload("res://addons/stbg_viewer/viewer_input.gd")
+const ViewerControls := preload("res://addons/stbg_viewer/viewer_controls.gd")
 const FrameMonitor := preload("res://addons/stbg_runtime/features/frame_monitor.gd")
 const RenderQuality := preload("res://addons/stbg_runtime/adapter/render_quality.gd")
 
@@ -35,6 +36,8 @@ var _monitor: FrameMonitor
 ## Seconds since the readout was last written.
 var _since_readout := 0.0
 var _dialog: FileDialog
+## Time of day, camera choice and playback.
+var _controls: ViewerControls
 ## The loaded package's root, or null.
 var _track: Node3D = null
 ## The loading cover over the scene while a package warms up.
@@ -131,6 +134,7 @@ func open_package(folder: String) -> bool:
 		add_child(_track)
 		_add_fallback_light(_track)
 		turn_off_sdfgi(_track)
+		_controls.set_package(result["manifest"], _track)
 		# Start at the driving line when the package has one, else frame the whole package.
 		var start := start_pose(result["manifest"])
 		if start.is_empty():
@@ -187,6 +191,9 @@ func _build_ui() -> void:
 	loading_text.set_anchors_preset(Control.PRESET_CENTER)
 	_loading.add_child(loading_text)
 	layer.add_child(_loading)
+	_controls = ViewerControls.new()
+	add_child(_controls)
+	_controls.setup(_camera, layer)
 	var box := VBoxContainer.new()
 	layer.add_child(box)
 	var open := Button.new()

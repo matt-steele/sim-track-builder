@@ -42,6 +42,8 @@ var yaw := 0.0
 var pitch := 0.0
 ## True while the look button is held (mouse is captured).
 var looking := false
+## False while a ride (the driver's-eye camera) places the camera, so keys and mouse leave it alone.
+var free_look := true
 
 
 func _init() -> void:
@@ -116,6 +118,18 @@ func place_at_driver(road_point: Vector3, forward: Vector3) -> void:
 	basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
 
 
+## Puts the camera at `eye` looking at `target` (world space), keeping mouse look in step.
+func aim(eye: Vector3, target: Vector3) -> void:
+	position = eye
+	# A target on top of the eye has no direction: keep the current heading.
+	if eye.is_equal_approx(target):
+		return
+	look_at(target, Vector3.UP)
+	yaw = rotation.y
+	pitch = clamp_pitch(rotation.x)
+	basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
+
+
 ## The headings (radians) of a warm-up turn: `steps` evenly spaced round from `start_yaw`.
 static func warm_up_headings(start_yaw: float, steps: int) -> PackedFloat32Array:
 	var headings := PackedFloat32Array()
@@ -173,12 +187,14 @@ static func read_keys() -> Vector3:
 
 func _process(delta: float) -> void:
 	# Fly only while the look button is held, so typing in a dialog never moves the camera.
-	if looking:
+	if looking and free_look:
 		fly(delta, read_keys(), Input.is_action_pressed(&"viewer_fast"), Input.is_action_pressed(&"viewer_slow"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Right button toggles mouse capture; motion turns the view; wheel changes speed.
+	if not free_look:
+		return
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_RIGHT:
