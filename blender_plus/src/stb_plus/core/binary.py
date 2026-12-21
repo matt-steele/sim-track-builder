@@ -2,7 +2,7 @@
 
 The AC1 formats are little-endian throughout, and strings are an int32 byte length
 followed by the bytes with no terminator (see the format notes upstream,
-`claude_log/AC1_FORMAT_NOTES.md` in sim-track-builder).
+`claude_log/archive/AC1_FORMAT_NOTES.md` in sim-track-builder).
 """
 
 from __future__ import annotations

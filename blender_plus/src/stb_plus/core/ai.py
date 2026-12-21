@@ -1,6 +1,6 @@
 """Reader for AC1 AI line files (`ai/fast_lane.ai`, `ai/pit_lane.ai`), version 7.
 
-Layout (sim-track-builder `claude_log/AC1_FORMAT_NOTES.md`): a 4 x int32 header
+Layout (sim-track-builder `claude_log/archive/AC1_FORMAT_NOTES.md`): a 4 x int32 header
 (version, point count, lap time, sample count); 20 bytes per point (x, y, z,
 distance, index); an int32 count; then 18 floats of detail per point. Detail slots
 5 and 6 are the distances from the line to the left and right road edges, and 13

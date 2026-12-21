@@ -1,7 +1,7 @@
 ## Measures how long the editor takes to react to an edit (T-161): the time from an
 ## edit reaching the session to every card and view being refreshed from it. Used by
 ## tests/perf/edit_timing.gd (run by scripts/time-edit.sh), so the numbers in
-## claude_log/perf/ can be repeated on any track and CI can hold a budget.
+## claude_log/archive/perf/ can be repeated on any track and CI can hold a budget.
 extends RefCounted
 
 const MapArea := preload("res://ui/map_area.gd")

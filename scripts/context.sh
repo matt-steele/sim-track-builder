@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prints the part of the claude_log handoff a task needs, instead of reading all of it:
-# the short rules that apply to every task, then only the status entries, decisions and
-# notes that mention the task's words.
-# Usage: scripts/context.sh                 the rules, then an index of every status entry
-#        scripts/context.sh <word>...       the rules, then what mentions any of the words
-#        scripts/context.sh --no-rules ...  the same without the rules (already read)
-# Example: scripts/context.sh kerb T-020
+# Orients a task without reading whole logs. Start with CLAUDE.md, REQUIREMENTS.md and
+# docs/ARCHITECTURE.md; this prints the requirement lines that mention the task's words,
+# then the older notes in claude_log/archive (frozen history) that mention them.
+# Usage: scripts/context.sh                 the reading list, then an index of the archive
+#        scripts/context.sh <word>...       requirement lines and archive notes with the words
+#        scripts/context.sh --no-rules ...  the same without the reading list (already read)
+# Example: scripts/context.sh kerb TP-FR-45
 set -euo pipefail
 # shellcheck source=scripts/lib/context.sh
 . "$(dirname "$0")/lib/context.sh"
@@ -16,19 +16,26 @@ if [ "${1:-}" = --no-rules ]; then
   rules=0
   shift
 fi
-[ "$rules" -eq 0 ] || context_essentials "$project"
+if [ "$rules" -eq 1 ]; then
+  echo "Read first: CLAUDE.md, REQUIREMENTS.md (the requirement ids), docs/ARCHITECTURE.md."
+  echo "Older history (frozen): claude_log/archive/. Open work: GitHub Issues."
+  echo
+fi
 
 # With no words there is nothing to pick, so list what exists.
 if [ "$#" -eq 0 ]; then
-  echo "## Status entries (ask for one in full: scripts/context.sh --no-rules <word>)"
+  echo "## Archive status entries (ask for one in full: scripts/context.sh --no-rules <word>)"
   context_titles "$project"
   echo
-  echo "## Slice notes (claude_log/slices)"
+  echo "## Slice notes (claude_log/archive/slices)"
   context_note_titles "$CONTEXT_DIR"
   exit 0
 fi
 
-echo "## Status entries mentioning: $*"
+echo "## Requirements mentioning: $*"
+context_requirements "$CONTEXT_REQUIREMENTS_FILE" "$@"
+echo
+echo "## Archive status entries mentioning: $*"
 context_status "$project" "$@"
 context_notes "$CONTEXT_DIR" "$@"
 echo

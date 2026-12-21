@@ -23,7 +23,7 @@ RUST_UNREAD='^(claude_log/.+\.md$|[^/]+\.md$|blender_plus/|\.github/workflows/bl
 # Exceptions to RUST_UNREAD: notes that a script unit test reads, and the preset file the
 # Rust core embeds at build time (`stb-core::performance::reserve`), so they still need the
 # Rust workflow.
-RUST_UNREAD_EXCEPT='^(claude_log/slices/TEMPLATE\.md|blender_plus/presets/presets\.json)$'
+RUST_UNREAD_EXCEPT='^(claude_log/archive/slices/TEMPLATE\.md|blender_plus/presets/presets\.json)$'
 
 # Reads paths on stdin (one per line) and prints the areas they touch, one per line.
 areas_for_paths() {

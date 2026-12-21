@@ -5,7 +5,7 @@
 
 # The handoff folder, and the heading that starts the long per-feature part of
 # PROJECT_CONTEXT.md (everything above it is short and applies to every task).
-CONTEXT_DIR="${CONTEXT_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log}"
+CONTEXT_DIR="${CONTEXT_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../claude_log/archive}"
 CONTEXT_STATUS_HEADING='## Status'
 # How much of a status entry context_titles shows, in characters.
 CONTEXT_TITLE_WIDTH=110
@@ -206,5 +206,31 @@ context_slice_decisions() {
   done < <(context_recent_notes "$dir" "$CONTEXT_DECISIONS_SUBDIR") |
     awk -v keep="$CONTEXT_CHOICES_SHOWN" '
       NR <= keep { print }
-      END { if (NR > keep) printf "[%d more matching choices; grep claude_log/decisions]\n", NR - keep }'
+      END { if (NR > keep) printf "[%d more matching choices; grep claude_log/archive/decisions]\n", NR - keep }'
+}
+
+# The requirements file at the repository root, and how much of a matching line is shown.
+CONTEXT_REQUIREMENTS_FILE="${CONTEXT_REQUIREMENTS_FILE:-$(dirname "${BASH_SOURCE[0]}")/../../REQUIREMENTS.md}"
+CONTEXT_REQUIREMENT_CHARS=240
+# How many matching requirement lines are shown.
+CONTEXT_REQUIREMENTS_SHOWN=30
+
+# Prints the lines of requirements file $1 that mention any of the words after it (for
+# example a requirement id such as TP-FR-45), each cut to a readable width.
+context_requirements() {
+  local file=$1
+  shift
+  # Step 1: a missing file prints nothing, so the caller still shows the archive.
+  [ -f "$file" ] || return 0
+  # Step 2: keep matching lines, cut each, and cap how many are shown.
+  awk -v words="$(printf '%s\n' "$@")" -v width="$CONTEXT_REQUIREMENT_CHARS" '
+    BEGIN { n = split(words, list, "\n") }
+    {
+      for (i = 1; i <= n; i++) {
+        if (list[i] != "" && index(tolower($0), tolower(list[i]))) {
+          print substr($0, 1, width) (length($0) > width ? "..." : "")
+          break
+        }
+      }
+    }' "$file" | head -n "$CONTEXT_REQUIREMENTS_SHOWN"
 }

@@ -11,7 +11,7 @@ only as history: do not follow them or add to them. Slice notes and decisions go
 open with the root `scripts/open-pr.sh`, and `../scripts/context.sh Track Polish` (from the repository
 root: `scripts/context.sh Track Polish`) reads the log on a topic. This file keeps what is specific to
 the Python and Blender code: its layout, code chores, CI rules, hard rules and architecture. Format
-details for AC are in `docs/KN5-GAPS.md` and `claude_log/AC1_FORMAT_NOTES.md`.
+details for AC are in `docs/KN5-GAPS.md` and `claude_log/archive/AC1_FORMAT_NOTES.md`.
 
 ## Layout
 

@@ -3,7 +3,7 @@
 Every record is encoded from the parsed values, never copied from `Node.raw`, so a
 change to a value (a physics mesh's render flags) reaches the file, and the round
 trip test proves the encoding: reading then writing each fixture gives back its
-exact bytes. The layout is in sim-track-builder's `claude_log/AC1_FORMAT_NOTES.md`.
+exact bytes. The layout is in sim-track-builder's `claude_log/archive/AC1_FORMAT_NOTES.md`.
 """
 
 from __future__ import annotations

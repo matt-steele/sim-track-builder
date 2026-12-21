@@ -7,7 +7,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/stb-slice-test.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
-real_log="$here/../../claude_log"
+real_log="$here/../../claude_log/archive"
 
 # A handoff in miniature: two features and the note form.
 mkdir -p "$work/slices"

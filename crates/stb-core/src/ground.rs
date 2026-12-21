@@ -1,4 +1,4 @@
-//! The off-track ground model (approved design `claude_log/designs/ground-model.md`):
+//! The off-track ground model (approved design `claude_log/archive/designs/ground-model.md`):
 //! drivable off-track areas such as asphalt runoff and gravel traps, worked out
 //! after the road so they always meet it.
 //!
