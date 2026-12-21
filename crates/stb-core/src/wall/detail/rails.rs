@@ -64,9 +64,9 @@ pub(super) fn pieces(frames: &[Frame], height_m: f64) -> Vec<Piece> {
 /// The posts along `frames`: every [`ARMCO_POST_SPACING_M`] and at the far end.
 fn posts(frames: &[Frame]) -> Vec<Piece> {
     let total = length_m(frames);
-    let mut at: Vec<f64> = (0..)
+    let count = (total / ARMCO_POST_SPACING_M).ceil() as u32;
+    let mut at: Vec<f64> = (0..count)
         .map(|k| f64::from(k) * ARMCO_POST_SPACING_M)
-        .take_while(|s| *s < total)
         .collect();
     at.push(total);
     let half = POST_SIZE_M.0 / 2.0;

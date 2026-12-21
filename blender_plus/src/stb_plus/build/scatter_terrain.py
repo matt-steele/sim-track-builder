@@ -20,7 +20,6 @@ from dataclasses import replace
 
 import numpy as np
 
-from stb_plus.build.barriers import keepout_points
 from stb_plus.build.dressing import with_keepout
 from stb_plus.build.physics import physics_meshes
 from stb_plus.build.plan import BuildPlan
@@ -58,9 +57,8 @@ def with_terrain_scatter(plan: BuildPlan, package: TrackPackage) -> BuildPlan:
     if plan.terrain is None:
         return plan
     # Step 1: the site with the terrain as further ground and its land cover.
-    edges = keepout_points(plan.edges.barrier_plan) if plan.edges else None
     extras = terrain_extras(plan.terrain.build)
-    site = scatter_site(plan.grid, physics_meshes(package), extras, edges)
+    site = scatter_site(plan.grid, physics_meshes(package), extras)
     if plan.service is not None:
         site = with_keepout(site, plan.service.triangles)
     # Step 2: the props' footprints join the walls, so nothing grows through a prop.

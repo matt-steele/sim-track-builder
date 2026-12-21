@@ -5,7 +5,6 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from barrier_scene import scene_reads, with_scene_barriers
 from builders import DummySpec, MeshSpec, kn5_bytes, package_files, sample_tree, write_folder
 from stb_plus.build import (
     EDGE_GROUP,
@@ -16,7 +15,6 @@ from stb_plus.build import (
     export_package,
     physics_meshes,
     prepare,
-    with_barriers,
     with_edges,
     with_kerbs,
 )
@@ -29,7 +27,7 @@ from stb_plus.build.edge_look import (
     tile_m,
 )
 from stb_plus.build.edge_mesh import EdgeMesh
-from stb_plus.build.edges import covered_kerbs, covered_walls, uncovered_area
+from stb_plus.build.edges import covered_kerbs, uncovered_area
 from stb_plus.build.kn5_export import PolishedModel
 from stb_plus.core import SurfaceIndex, load_package, open_source, read_kn5
 from stb_plus.core.source import FolderSource
@@ -81,34 +79,27 @@ def _edge_document():
 
 
 def with_scene_edges(plan, package):
-    """`plan` with its barriers, then its kerbs, as the scene's node groups build them."""
-    return with_scene_kerbs(with_scene_barriers(plan, package), package)
+    """`plan` with its kerbs, as the scene's node group builds them."""
+    return with_scene_kerbs(plan, package)
 
 
-def test_prepare_plans_kerbs_and_barriers_that_only_the_scene_builds(tmp_path):
+def test_prepare_plans_kerbs_that_only_the_scene_builds(tmp_path):
     edges = prepare(_edge_document(), _package(tmp_path)).edges
-    # Frames for the .blend's groups: no mesh and nothing hidden yet; the walls' fit is known.
+    # Frames for the .blend's group: no mesh and nothing hidden yet. Walls are the
+    # editor's, so nothing is planned for them here (T-291).
     assert edges.meshes == []
     assert [f.element for f in edges.kerb_plan.frames] == ["k1"]
-    assert [f.element for f in edges.barrier_plan.frames] == ["w1"]
-    assert (edges.kerbs, edges.barriers.passed, edges.hidden) == (None, True, ())
+    assert (edges.kerbs, edges.hidden) == (None, ())
     assert with_kerbs(replace(edges, kerb_plan=None), [], []) == replace(edges, kerb_plan=None)
-    bare = replace(edges, barrier_plan=None)
-    assert with_barriers(bare, [], []) == bare
-    # A planned wall the scene did not build fails the edges.
-    unbuilt = with_barriers(edges, [], [])
-    assert unbuilt.barriers.unread == 1
-    assert unbuilt.problems() == [f"barriers do not fit the physics walls: {unbuilt.barriers}"]
 
 
-def test_prepare_builds_kerbs_and_barriers_and_names_what_they_cover(tmp_path):
+def test_prepare_builds_kerbs_and_names_what_they_cover(tmp_path):
     package = _package(tmp_path)
     plan = with_scene_edges(prepare(_edge_document(), package), package)
     edges = plan.edges
-    assert [m.name for m in edges.meshes] == ["polish_barrier_w1_0", "polish_kerb_k1_0"]
+    assert [m.name for m in edges.meshes] == ["polish_kerb_k1_0"]
     assert edges.kerbs.passed
-    assert edges.barriers.passed
-    # The kerb covers only part of its 10 m physics strip, the wall only part of its own.
+    # The kerb covers only part of its 10 m physics strip.
     assert edges.hidden == ()
     assert edges.problems() == []
     assert edges.look is not None
@@ -119,14 +110,15 @@ def test_physics_the_edges_cover_is_hidden(tmp_path):
     short_kerb.positions = [[1, 0, 3.0], [7, 0, 3.0], [7, 0, 1.8], [1, 0, 1.8]]
     package = _package(tmp_path, extra=[short_kerb, _wall_spec("2WALL1", x=(1, 7))])
     plan = with_scene_edges(prepare(_edge_document(), package), package)
-    assert plan.edges.hidden == ("2KERB1", "2WALL1")
+    # Only the kerb: the editor's wall meshes are never hidden by this stage.
+    assert plan.edges.hidden == ("2KERB1",)
 
 
 def test_no_kerbs_or_walls_build_nothing(tmp_path):
     package = _package(tmp_path)
     plan = prepare(_document(), package)
     assert plan.edges.meshes == []
-    assert (plan.edges.kerbs, plan.edges.barriers, plan.edges.hidden) == (None, None, ())
+    assert (plan.edges.kerbs, plan.edges.hidden) == (None, ())
 
 
 def test_kerbs_without_kerb_physics_are_not_built(tmp_path):
@@ -141,10 +133,9 @@ def test_kerbs_without_kerb_physics_are_not_built(tmp_path):
 
 def test_failed_fits_are_problems():
     report_kerbs = type("R", (), {"passed": False, "__repr__": lambda self: "kerbs"})()
-    report_walls = type("R", (), {"passed": False, "__repr__": lambda self: "walls"})()
-    problems = EdgeBuild([], report_kerbs, report_walls, ()).problems()
-    assert len(problems) == 2
-    assert EdgeBuild([], None, None, ()).licence_files() == {}
+    problems = EdgeBuild([], report_kerbs, ()).problems()
+    assert len(problems) == 1
+    assert EdgeBuild([], None, ()).licence_files() == {}
 
 
 def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
@@ -154,7 +145,6 @@ def test_uncovered_area_measures_the_triangles_left_bare(tmp_path):
     kerbs = [m for m in plan.edges.meshes if m.name.startswith("polish_kerb_")]
     assert covered_kerbs(kerbs, [kerb]) == []
     assert covered_kerbs([], [kerb]) == []
-    assert covered_walls([], physics_meshes(package)) == []
     index = SurfaceIndex(np.concatenate([m.positions[m.triangles] for m in kerbs]), 1.0)
     # One physics triangle's centre (x 3.3) is under the kerb; the other's (x 6.7, where
     # the kerb has tapered to 0.2 m) is not: 6 m2 left bare.
@@ -174,51 +164,27 @@ def test_export_adds_the_edge_group_with_the_pack_materials(tmp_path):
     package = _package(tmp_path, extra=[short_kerb, _wall_spec("2WALL1", x=(1, 7))])
     report, after = _written(tmp_path, _edge_document(), package)
     assert report.passed, report.problems
-    assert report.edge_meshes == 2
-    assert report.hidden == ["1ROAD0", "2KERB1", "2WALL1"]
+    assert report.edge_meshes == 1
+    assert report.hidden == ["1ROAD0", "2KERB1"]
     kn5 = after.models[0].kn5
     group = kn5.root.children[-1]
     assert group.name == EDGE_GROUP
-    assert [kn5.materials[c.mesh.material_id].name for c in group.children] == [
-        "polish_concrete",
-        "polish_kerb",
-    ]
+    assert [kn5.materials[c.mesh.material_id].name for c in group.children] == ["polish_kerb"]
     # Appended after the editor's materials and the road's, with their four textures.
     assert [m.name for m in kn5.materials[: len(MATERIALS)]] == list(MATERIALS)
     assert {t.name for t in kn5.textures} >= {
         "polish_kerb_diff.dds",
         "polish_kerb_nm.dds",
-        "polish_concrete_diff.dds",
-        "polish_concrete_nm.dds",
     }
     licence = (report.folder / "LICENSES" / "tier2_edges.txt").read_text(encoding="utf-8")
     assert "CC0" in licence
     # CSP sees the kerb as kerb and the barrier as wall: both take rain as smooth.
     config = (report.folder / "extension" / "ext_config.ini").read_text(encoding="ascii")
     smooth = next(line for line in config.splitlines() if line.startswith("SMOOTH_MATERIALS="))
-    assert {"polish_kerb", "polish_concrete"} <= set(smooth.split("=")[1].split(", "))
+    assert {"polish_kerb"} <= set(smooth.split("=")[1].split(", "))
     hidden = {m.node.name: m.node.mesh for m in physics_meshes(after)}
     assert not hidden["2KERB1"].visible
     assert hidden["1KERB0"].visible
-
-
-def test_a_catch_fence_only_track_exports_with_fence_and_steel(tmp_path):
-    # The export brings its own materials, so no editor wall material is needed (T-36).
-    package = _package(tmp_path, materials=("road", "kerb", "wall_catchfence"))
-    document = _edge_document()
-    document["walls"][0]["kind"] = "catchFence"
-    report, after = _written(tmp_path, document, package)
-    assert report.passed, report.problems
-    kn5 = after.models[0].kn5
-    group = kn5.root.children[-1]
-    assert {kn5.materials[c.mesh.material_id].name for c in group.children} == {
-        "polish_kerb",
-        "polish_fence",
-        "polish_steel",
-    }
-    fence = next(m for m in kn5.materials if m.name == "polish_fence")
-    assert fence.alpha_tested
-    assert fence.properties["ksAlphaRef"] == 0.5
 
 
 def test_edge_check_flags_uncovered_hidden_meshes_and_a_missing_group(tmp_path):
@@ -226,10 +192,8 @@ def test_edge_check_flags_uncovered_hidden_meshes_and_a_missing_group(tmp_path):
     _, after = _written(tmp_path, _edge_document(), package)
     meshes = physics_meshes(after)
     long_kerb = [m for m in meshes if m.node.name == "1KERB0"]
-    wall = [m for m in meshes if m.node.name == "1WALL0"]
-    assert edge_problems(after, long_kerb + wall) == [
-        "physics mesh 1KERB0 is hidden but not covered (kerbs: 0.05 m2 slack, walls: 0.5 m)",
-        "physics mesh 1WALL0 is hidden but not covered (kerbs: 0.05 m2 slack, walls: 0.5 m)",
+    assert edge_problems(after, long_kerb) == [
+        "physics mesh 1KERB0 is hidden but not covered (0.05 m2 slack)",
     ]
     bare = load_package(FolderSource(tmp_path / "demo"))
     assert edge_problems(bare, long_kerb) == [
@@ -296,13 +260,3 @@ def test_edge_textures_load_once_per_role_and_licence_is_named():
     material = edge_material(look, "polish_kerb")
     assert material.shader == "ksPerPixelNM"
     assert material.sampler_slots == {"txDiffuse": 0, "txNormal": 1}
-
-
-def test_build_edges_alone_hides_nothing_until_the_scene_builds(tmp_path):
-    package = _package(tmp_path, extra=[_wall_spec("2WALL1", x=(1, 7))])
-    plan = prepare(_edge_document(), package)
-    meshes = physics_meshes(package)
-    edges = build_edges(_edge_document(), plan.grid, meshes, 0.02)
-    assert edges.hidden == ()
-    built = with_barriers(edges, scene_reads(edges.barrier_plan), meshes)
-    assert built.hidden == ("2WALL1",)

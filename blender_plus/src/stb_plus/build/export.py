@@ -39,7 +39,7 @@ CSP_ALIASES = (
     {
         ROAD_GROUP: "ROAD",
         "polish_kerb_": "KERB",
-        "polish_barrier_": "WALL",
+        "WALLDETAIL": "WALL",
         KEPT_PREFIX: "MARKS",
     }
     | {style.prefix: style.surface for style in STYLES}

@@ -279,9 +279,9 @@ def test_a_kerb_that_cannot_follow_ribbed_physics_is_left_to_the_editors_kerb():
     assert report.passed
     (warning,) = report.warnings()
     assert warning.startswith("kerb k1 keeps the editor's kerb: the polished kerb would sit 0.0")
-    edges = EdgeBuild([], report, None, ())
+    edges = EdgeBuild([], report, ())
     assert edges.warnings() == report.warnings()
-    assert EdgeBuild([], None, None, ()).warnings() == []
+    assert EdgeBuild([], None, ()).warnings() == []
 
 
 def test_a_kerb_gap_at_the_tolerance_passes_despite_float_rounding():

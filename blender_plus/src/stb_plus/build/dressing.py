@@ -19,9 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from stb_plus.build.barriers import keepout_points
 from stb_plus.build.decor_keepout import decor_points
-from stb_plus.build.edges import EdgeBuild
 from stb_plus.build.editor_trees import band_lookup, band_mix_lookup
 from stb_plus.build.physics import PhysicsMesh
 from stb_plus.build.road import RoadGrid
@@ -37,16 +35,15 @@ def road_edges(grid: RoadGrid) -> np.ndarray:
 
 
 def track_dressing(
-    document: dict[str, Any], grid: RoadGrid, meshes: list[PhysicsMesh], edges: EdgeBuild | None
+    document: dict[str, Any], grid: RoadGrid, meshes: list[PhysicsMesh]
 ) -> tuple[PropsBuild, ScatterBuild, ServiceBuild]:
     """The service roads, placed props and scatter for the conformed `grid` and `meshes`.
 
     The scatter's pack is chosen and its site kept, but it is not placed yet (`placed`).
     """
-    # Step 1: one site, with the built kerbs and barriers kept clear like walls; the
+    # Step 1: one site (the editor's walls are physics meshes, so already kept clear); the
     # service roads are laid on it, then kept clear like any other surface.
-    barriers = keepout_points(edges.barrier_plan) if edges else None
-    bare = scatter_site(grid, meshes, None, barriers)
+    bare = scatter_site(grid, meshes)
     service = build_service(
         RouteSite(road_edges(grid), grid.closed, bare.ground, bare.keepout, bare.walls), grid.s
     )

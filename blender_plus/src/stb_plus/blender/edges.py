@@ -1,8 +1,7 @@
-"""The kerbs and barriers in the `.blend`: their collection, objects and materials.
+"""The kerbs in the `.blend`: their collection, objects and materials.
 
-The kerbs are made by the kerb node group (`blender.kerbs`) and the barriers by the
-barrier groups (`blender.barriers`), one object each per kerb and wall part; `edge_step`
-runs both. Each material shows the same pack textures the kn5
+The kerbs are made by the kerb node group (`blender.kerbs`), one object each; `edge_step`
+runs it. Barriers are not made here: the editor builds them (T-291). Each material shows the same pack textures the kn5
 embeds: the diffuse as base colour (and alpha for the chain-link fence), the normal
 map as normals. DDS textures use DirectX conventions, so the material flips v (DDS
 rows run top down) and the normal map's green channel (Blender expects OpenGL).
@@ -19,7 +18,7 @@ from stb_plus.blender.materials import flat
 from stb_plus.build import EDGE_MATERIALS, BuildPlan, EdgeLook
 
 COLLECTION = "STB edges"
-"""Collection holding the kerbs and barriers."""
+"""Collection holding the kerbs."""
 DEFAULT_COLOUR = (0.5, 0.5, 0.5, 1.0)
 """Colour for a material the pack does not know."""
 ROUGHNESS = {"polish_steel": 0.35, "polish_fence": 0.4}
@@ -28,19 +27,12 @@ MATTE = 0.85
 """Roughness of matte materials (concrete, painted kerb, rubber)."""
 KERB_PREFIX = "stb_kerb_"
 """Name prefix of each kerb object (`blender.kerbs`); the rest is the document kerb's id."""
-BARRIER_PREFIX = "stb_barrier_"
-"""Name prefix of each barrier part object (`blender.barriers`): then the wall id and part."""
 IMAGE_PREFIX = "stb_edge_"
 """Prefix of every image and material this module makes."""
 
 
-def barrier_name(element: str, part: str) -> str:
-    """The object name of wall `element`'s `part` (no suffix for a one-part wall)."""
-    return BARRIER_PREFIX + element + (f"_{part}" if part else "")
-
-
 def missing(plan: BuildPlan) -> list[str]:
-    """Kerb and barrier objects the plan's frames call for that the open file does not have.
+    """Kerb objects the plan's frames call for that the open file does not have.
 
     Their meshes are read back from these objects, so a planned one that is missing
     would ship nothing; the read-back reports count it too (`unread`).
@@ -49,12 +41,6 @@ def missing(plan: BuildPlan) -> list[str]:
     wanted: list[str] = []
     if edges is not None and edges.kerb_plan is not None:
         wanted += [KERB_PREFIX + frame.element for frame in edges.kerb_plan.frames]
-    if edges is not None and edges.barrier_plan is not None:
-        wanted += [
-            barrier_name(planned.element, part.part)
-            for planned in edges.barrier_plan.frames
-            for part in planned.parts
-        ]
     return [
         f"edge object {name} missing"
         for name in sorted(wanted)

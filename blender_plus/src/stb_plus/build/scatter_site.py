@@ -57,14 +57,10 @@ def scatter_site(
     grid: RoadGrid,
     meshes: list[PhysicsMesh],
     extras: GroundExtras | None = None,
-    barriers: np.ndarray | None = None,
 ) -> Site:
     """The site for the conformed road `grid` and the package's physics `meshes`.
 
     `extras` adds ground beyond the editor's (the terrain) and its land cover.
-    `barriers` are (k, 2) plan points over the planned barriers (`keepout_points`):
-    tyre stacks and fence posts stand off the physics wall line, so they are kept
-    clear like the walls.
     """
     ground = [_triangles(m) for m in meshes if m.surface in GROUND_SURFACES]
     if extras is not None:
@@ -77,7 +73,7 @@ def scatter_site(
         keepout=GroundProbe(_stack(keepout)),
         edges=edges,
         edge_s=np.concatenate([grid.s, grid.s]),
-        walls=np.concatenate([wall_points(_stack(walls)), barrier_points(barriers)]),
+        walls=wall_points(_stack(walls)),
         classes_at=extras.classes_at if extras else None,
         landforms_at=extras.landforms_at if extras else None,
     )
@@ -86,22 +82,14 @@ def scatter_site(
 def track_scatter(
     grid: RoadGrid,
     meshes: list[PhysicsMesh],
-    barriers: np.ndarray | None = None,
     extras: GroundExtras | None = None,
 ) -> ScatterBuild:
     """The scatter of an untagged track placed on the built track.
 
     The pack is the one its land cover (from `extras`) or the registry's default picks.
     """
-    return regional_scatter((), scatter_site(grid, meshes, extras, barriers))
+    return regional_scatter((), scatter_site(grid, meshes, extras))
 
-
-def barrier_points(points: np.ndarray | None) -> np.ndarray:
-    """(k, 2) of the barriers' plan `points`, one per WALL_SNAP_M cell."""
-    if points is None or not len(points):
-        return np.zeros((0, 2))
-    _, first = np.unique(np.round(points / WALL_SNAP_M), axis=0, return_index=True)
-    return np.asarray(points[np.sort(first)])
 
 
 def wall_points(triangles: np.ndarray) -> np.ndarray:

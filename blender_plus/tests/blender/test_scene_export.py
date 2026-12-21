@@ -25,7 +25,6 @@ from stb_plus.blender.bake_normals import NORMAL_IMAGE
 from stb_plus.blender.bake_slots import filled_bytes, kept_slots
 from stb_plus.blender.bake_stage import HIGH_TAG, MATERIAL_TAG
 from stb_plus.blender.bake_terrain import TERRAIN_SCOPE
-from stb_plus.blender.barriers import read_barriers
 from stb_plus.blender.game import GAME
 from stb_plus.blender.game_read import game_models
 from stb_plus.blender.kerbs import read_kerbs
@@ -41,7 +40,6 @@ from stb_plus.build import (
     planned,
     road_look,
     terrain_sources,
-    with_barriers,
     with_kerbs,
     write_package,
 )
@@ -208,11 +206,10 @@ def test_the_baked_scene_package_is_byte_identical_to_the_plan_package(
 
 
 def _scene_edges(plan: BuildPlan, package: Any) -> BuildPlan:
-    """`plan` with the barriers and kerbs the open file's objects build, as the build takes them."""
+    """`plan` with the kerbs the open file's objects build, as the build takes them."""
     assert plan.edges is not None
     physics = physics_meshes(package)
-    edges = with_barriers(plan.edges, read_barriers(), physics)
-    return replace(plan, edges=with_kerbs(edges, read_kerbs(), physics))
+    return replace(plan, edges=with_kerbs(plan.edges, read_kerbs(), physics))
 
 
 def _baked_normals() -> dict[str, np.ndarray]:

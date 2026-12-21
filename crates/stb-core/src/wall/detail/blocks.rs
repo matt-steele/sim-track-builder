@@ -24,9 +24,9 @@ fn red_uv(_along_m: f64, _point: (f64, f64)) -> (f64, f64) {
 /// One standoff block per pitch along `frames`, the last cut short to the wall's end.
 pub(super) fn pieces(frames: &[Frame]) -> Vec<Piece> {
     let total = length_m(frames);
-    (0..)
+    let count = (total / PITCH_M).ceil() as u32;
+    (0..count)
         .map(|k| f64::from(k) * PITCH_M)
-        .take_while(|s| *s < total)
         .map(|s| {
             let (a, _) = frame_at(frames, s);
             let (b, _) = frame_at(frames, (s + BLOCK_M).min(total));
