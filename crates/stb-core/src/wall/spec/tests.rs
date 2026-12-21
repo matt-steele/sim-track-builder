@@ -148,3 +148,38 @@ fn a_wall_without_points_saves_without_the_field() {
     let back: Wall = serde_json::from_value(json).unwrap();
     assert!(back.points.is_empty());
 }
+
+#[test]
+fn layers_thicken_a_metal_barrier_and_only_that() {
+    let mut w = wall();
+    w.kind = WallKind::Armco;
+    assert_eq!(w.thickness_m(), WallKind::Armco.thickness_m());
+    w.layers = 2;
+    assert!((w.thickness_m() - (0.3 + 2.0 * LAYER_DEPTH_M)).abs() < 1e-9);
+    assert_eq!(w.check(), Ok(()));
+    // At most three, and none on another kind.
+    w.layers = MAX_LAYERS + 1;
+    assert_eq!(w.check(), Err(WallError::BadLayers(MAX_LAYERS + 1)));
+    w.layers = 1;
+    w.kind = WallKind::Concrete;
+    assert_eq!(w.check(), Err(WallError::BadLayers(1)));
+    assert!(
+        WallError::BadLayers(1)
+            .to_string()
+            .contains("metal barrier")
+    );
+}
+
+#[test]
+fn layers_and_ad_save_only_when_set_and_read_back() {
+    let mut w = wall();
+    w.kind = WallKind::Armco;
+    let json = serde_json::to_value(&w).unwrap();
+    assert!(json.get("layers").is_none() && json.get("ad").is_none());
+    w.layers = 3;
+    w.ad = true;
+    let json = serde_json::to_value(&w).unwrap();
+    assert_eq!(json["layers"], 3);
+    let back: Wall = serde_json::from_value(json).unwrap();
+    assert_eq!((back.layers, back.ad), (3, true));
+}

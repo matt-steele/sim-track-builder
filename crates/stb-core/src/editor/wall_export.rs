@@ -68,6 +68,8 @@ impl Editor {
             sections: wall_sections(wall, &fit, layout, &edge_height, &|s| {
                 kerbs.width_at(wall.side, s)
             }),
+            layers: wall.layers,
+            ad: wall.ad,
             hidden: false,
         })
     }
@@ -79,6 +81,8 @@ fn free_wall_build(wall: &FreeWall) -> WallBuild {
         kind: wall.kind,
         height_m: wall.height_m,
         sections: wall.sections(),
+        layers: 0,
+        ad: false,
         hidden: false,
     }
 }

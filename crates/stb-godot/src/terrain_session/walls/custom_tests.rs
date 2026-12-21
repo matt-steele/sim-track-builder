@@ -38,6 +38,6 @@ fn a_custom_item_draws_its_own_triangles_and_nothing_without_its_mesh() {
     s.set_assets(vec![wedge_asset()]);
     let walls = s.wall_arrays();
     assert_eq!(walls.len(), 1);
-    assert_eq!(walls[0].kind, WallKind::Concrete);
+    assert_eq!(walls[0].kind, WallLook::Concrete);
     assert_eq!(walls[0].arrays.indices.len(), 3);
 }

@@ -1,0 +1,4 @@
+# Walls and barriers: diffusion layers
+
+- **2026-12-21: 2026-12-21: Layers stand on the road side of the barrier, each 0.9 m (0.3 m red standoffs with gaps behind a 0.6 m grey crash block); the wall's gap still measures to the outermost face.** Alternatives: layers behind the rails; one textured box per layer. Why: that is where the lining sits on real circuits, and separate parts let the standoffs be cut out with gaps while the crash block stays solid.
+- **2026-12-21: 2026-12-21: Layers apply to road walls only, not walls drawn by map points; the ad surface is placeholder stripes on the outermost crash block.** Alternatives: layer free walls too; draw lettering. Why: a free wall is centred on its line so layers need their own placement rule (follow-up); no real brands or text, per the copyright note.

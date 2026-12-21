@@ -70,7 +70,7 @@ impl Editor {
                 .iter()
                 .filter(|(w, _)| w.side == band.side)
                 .filter_map(|(w, s)| {
-                    let far_m = w.widest_offset_m() + w.kind.thickness_m();
+                    let far_m = w.widest_offset_m() + w.thickness_m();
                     s.as_ref().ok().map(|span| BandWall { span: *span, far_m })
                 })
                 .collect();
@@ -184,7 +184,7 @@ impl Editor {
         }
         // Step 4: the walls, along the middle of their footprint.
         for wall in self.wall_builds()? {
-            let radius = wall.kind.thickness_m() / 2.0 + WALL_CLEAR_M;
+            let radius = wall.thickness_m() / 2.0 + WALL_CLEAR_M;
             let mids: Vec<_> = wall
                 .sections
                 .iter()

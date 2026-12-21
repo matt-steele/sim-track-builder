@@ -48,9 +48,9 @@ fn texture_images_come_from_the_procedural_set() {
 }
 
 #[test]
-fn every_wall_kind_has_a_part_with_its_own_material_and_texture() {
-    // Part names round-trip to their kind and shade with the export's wall material.
-    for kind in WallKind::ALL {
+fn every_wall_look_has_a_part_with_its_own_material_and_texture() {
+    // Part names round-trip to their look and shade with the export's wall material.
+    for kind in WallLook::ALL {
         let part = wall_part(kind);
         assert!(part.starts_with(WALL_PART_PREFIX));
         assert_eq!(part_wall(&part), Some(kind));
@@ -60,12 +60,13 @@ fn every_wall_kind_has_a_part_with_its_own_material_and_texture() {
         let image = texture_image(&wall_texture_name(kind), 16).unwrap();
         assert_eq!(image.width(), 16);
     }
-    assert_eq!(wall_part(WallKind::TyreWall), "wall_tyrewall");
+    assert_eq!(wall_part(WallLook::TyreWall), "wall_tyrewall");
+    assert_eq!(wall_part(WallLook::CrashAd), "wall_crashad");
     assert_eq!(part_wall("road"), None);
     assert_eq!(part_wall("wall_lava"), None);
     // The catch fence is alpha-tested, so it draws with a cut-out shader; concrete does not.
-    let fence = part_shading(&wall_part(WallKind::CatchFence)).unwrap();
-    let concrete = part_shading(&wall_part(WallKind::Concrete)).unwrap();
+    let fence = part_shading(&wall_part(WallLook::CatchFence)).unwrap();
+    let concrete = part_shading(&wall_part(WallLook::Concrete)).unwrap();
     assert_ne!(fence.variant, concrete.variant);
 }
 

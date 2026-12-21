@@ -8,6 +8,8 @@
 //! and its meshes; the editor's edits are in `editor::wall`.
 
 mod free;
+mod layers;
+mod look;
 mod mesh;
 mod path;
 mod point;
@@ -18,6 +20,10 @@ pub use free::{
     FREE_WALL_ID_PREFIX, FreeWall, FreeWallError, MAX_FREE_COORD_M, MAX_FREE_POINTS,
     MAX_FREE_WALLS, MIN_FREE_POINTS, MIN_FREE_SEGMENT_M, MapPoint, check_line,
 };
+pub use layers::{
+    CRASH_DEPTH_M, LAYER_DEPTH_M, MAX_LAYERS, STANDOFF_DEPTH_M, WallPart, split_wall,
+};
+pub use look::{CRASH_TILE_M, WallLook};
 pub use mesh::{WALL_SINK_M, WALL_TILE_M, wall_meshes};
 pub use path::{WALL_STEP_M, WallSection, wall_sections};
 pub use point::{MAX_WALL_POINTS, MIN_POINT_GAP_M, OffsetCurve, WallPoint};

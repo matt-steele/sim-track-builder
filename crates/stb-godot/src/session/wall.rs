@@ -37,6 +37,10 @@ pub struct WallView {
     pub height_m: f64,
     /// Its thickness, metres, for drawing.
     pub thickness_m: f64,
+    /// Energy diffusion layers (0 for none).
+    pub layers: u8,
+    /// Whether the outermost layer carries the advertising surface.
+    pub ad: bool,
     /// Length along its road-facing face, metres (0 when it does not fit).
     pub length_m: f64,
     /// Where its curve points stand on the map, in the order saved.
@@ -131,7 +135,9 @@ impl Session {
                     side: side_name(wall.side),
                     offset_m: wall.offset_m,
                     height_m: wall.height_m,
-                    thickness_m: wall.kind.thickness_m(),
+                    thickness_m: wall.thickness_m(),
+                    layers: wall.layers,
+                    ad: wall.ad,
                     length_m,
                     curve_points: self.wall_point_positions(&wall.id),
                     points,

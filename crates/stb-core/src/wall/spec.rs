@@ -6,6 +6,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::layers::{LAYER_DEPTH_M, MAX_LAYERS};
 use super::point::{MAX_WALL_POINTS, MIN_POINT_GAP_M, WallPoint};
 use crate::layout::Station;
 use crate::pit::Side;
@@ -144,6 +145,9 @@ pub enum WallError {
     TooFarInside,
     /// Curve points off the wall or too close together.
     BadPoint,
+    /// Energy diffusion layers on something but a metal barrier, or more than allowed;
+    /// holds the layer count.
+    BadLayers(u8),
     /// More curve points than a wall may have.
     TooManyPoints,
     /// A wall drawn on the map has a bad line (T-278).
@@ -173,6 +177,10 @@ impl fmt::Display for WallError {
             Self::BadPoint => write!(
                 f,
                 "curve points must be on the wall, at least {MIN_POINT_GAP_M} m apart and from its ends"
+            ),
+            Self::BadLayers(n) => write!(
+                f,
+                "only a metal barrier can have energy diffusion layers, at most {MAX_LAYERS}, not {n}"
             ),
             Self::TooManyPoints => {
                 write!(f, "a wall can have at most {MAX_WALL_POINTS} curve points")
@@ -210,6 +218,24 @@ pub struct Wall {
     /// Curve points that set the gap by hand along the wall; none by default.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<WallPoint>,
+    /// Energy diffusion layers in front of a metal barrier, 0 to [`MAX_LAYERS`].
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub layers: u8,
+    /// Whether the outermost layer carries a generic advertising surface.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ad: bool,
+}
+
+/// Whether `n` is zero, so serde leaves a default layer count out of a save.
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(n: &u8) -> bool {
+    *n == 0
+}
+
+/// Whether `b` is false, so serde leaves a default flag out of a save.
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 impl Wall {
@@ -226,7 +252,15 @@ impl Wall {
             offset_m: DEFAULT_OFFSET_M,
             height_m: kind.default_height_m(),
             points: Vec::new(),
+            layers: 0,
+            ad: false,
         }
+    }
+
+    /// How thick the wall is across, metres: its kind's, and each diffusion layer's.
+    #[must_use]
+    pub fn thickness_m(&self) -> f64 {
+        self.kind.thickness_m() + f64::from(self.layers) * LAYER_DEPTH_M
     }
 
     /// Checks the values that do not depend on the layout: height, gap and fractions.
@@ -240,6 +274,9 @@ impl Wall {
         }
         if !(0.0..=MAX_OFFSET_M).contains(&self.offset_m) {
             return Err(WallError::BadOffset(self.offset_m));
+        }
+        if self.layers > MAX_LAYERS || (self.layers > 0 && self.kind != WallKind::Armco) {
+            return Err(WallError::BadLayers(self.layers));
         }
         if self.points.len() > MAX_WALL_POINTS {
             return Err(WallError::TooManyPoints);
