@@ -77,9 +77,9 @@ void vertex() {
 
 void fragment() {
 	vec4 card = texture(albedo_map, UV);
-	// Mipmapping thins alpha with distance, which turns far trees to dust; keep their weight.
-	vec2 texels = UV * vec2(textureSize(albedo_map, 0));
-	float lod = max(0.0, 0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels)))));
+	// Alpha is used as the mip chain gives it: the atlas mips keep the leaf coverage already. A gain
+	// on far (high mip) alpha lifted the faint stray texels round a card's crown above the cut,
+	// and they drew as dark specks in the sky over far tree lines.
 	// The card plane's own normal from the surface's slope (the mesh normals point up for lighting),
 	// how squarely it faces the eye, and whether it is a top-view plane (1) or a side card (0).
 	vec3 plane = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
@@ -87,7 +87,7 @@ void fragment() {
 	float plane_up = step(0.9, abs((INV_VIEW_MATRIX * vec4(plane, 0.0)).y));
 	float fade_start = mix(edge_fade_start, top_fade_start, plane_up);
 	float fade_end = mix(edge_fade_end, top_fade_end, plane_up);
-	float alpha = card.a * (1.0 + 0.25 * lod) * smoothstep(fade_start, fade_end, facing);
+	float alpha = card.a * smoothstep(fade_start, fade_end, facing);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cutoff;
 	// No alpha-to-coverage edge: it needs MSAA, and with it the cards went to the transparent pass.
