@@ -165,12 +165,19 @@ impl TrackLayer {
         self.cells.fill(0.0);
     }
 
-    /// The layer as R8 texels in grid order, for the runtime to upload.
+    /// The layer as R8 texels for the runtime to upload: row by row, each row one cross-section
+    /// line along the lap (`columns` texels wide, `rows` high), as an image wants them. The cells
+    /// themselves are stored column by column like the road grid.
     #[must_use]
     pub fn to_r8(&self) -> Vec<u8> {
-        self.cells
-            .iter()
-            .map(|v| (v.clamp(0.0, MAX_VALUE) * TEXEL_MAX).round() as u8)
+        let (columns, rows) = self.size();
+        // Step 1: walk the image row by row, reading each cell from its column-major slot.
+        (0..rows)
+            .flat_map(|row| (0..columns).map(move |column| (column, row)))
+            .map(|(column, row)| {
+                let value = self.cells[self.index(column, row)];
+                (value.clamp(0.0, MAX_VALUE) * TEXEL_MAX).round() as u8
+            })
             .collect()
     }
 }
@@ -263,12 +270,13 @@ mod tests {
     }
 
     #[test]
-    fn r8_export_scales_to_bytes_in_grid_order() {
+    fn r8_export_scales_to_bytes_row_by_row() {
         let mut layer = closed();
         layer.deposit(100.0, 0.0, 1.0);
         let bytes = layer.to_r8();
         assert_eq!(bytes.len(), 12);
-        assert_eq!(bytes[layer.index(1, 1)], 255);
+        // Cell (column 1, row 1) of a 4 x 3 grid is byte row * columns + column in an image.
+        assert_eq!(bytes[4 + 1], 255);
         assert_eq!(bytes.iter().filter(|b| **b != 0).count(), 1);
     }
 

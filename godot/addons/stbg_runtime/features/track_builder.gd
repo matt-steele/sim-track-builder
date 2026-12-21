@@ -11,6 +11,7 @@ const GroundLookFeature := preload("res://addons/stbg_runtime/features/ground_lo
 const WaterFeature := preload("res://addons/stbg_runtime/features/water_feature.gd")
 const GrassFeature := preload("res://addons/stbg_runtime/features/grass_feature.gd")
 const TerrainFeature := preload("res://addons/stbg_runtime/features/terrain_feature.gd")
+const RoadUv2 := preload("res://addons/stbg_runtime/features/road_uv2.gd")
 const MeshFeature := preload("res://addons/stbg_runtime/features/mesh_feature.gd")
 
 
@@ -24,7 +25,7 @@ static func build(manifest: Dictionary, folder: String, world_origin: RefCounted
 	var chunks := _make_chunks(manifest, root, world_origin)
 	# Materials first, since meshes refer to them by id.
 	var materials := MaterialLibrary.build(manifest, folder, errors)
-	var counts := MeshFeature.add_all(manifest, folder, chunks, materials, errors)
+	var counts := MeshFeature.add_all(manifest, folder, chunks, materials, errors, RoadUv2.prepare(manifest, world_origin))
 	var ground := TerrainFeature.add(manifest, folder, root, world_origin, errors)
 	# Instances after the terrain, so a Terrain3D instancer can take them.
 	var terrain: Node3D = ground["node"] if ground["mode"] == TerrainFeature.MODE_TERRAIN3D else null
