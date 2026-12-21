@@ -13,7 +13,7 @@ const TYRE_HEIGHT_M: f64 = 0.22;
 /// Share of its radius a tyre narrows to at its top and bottom edge.
 const TYRE_ROUNDING: f64 = 0.9;
 /// Sides of a stack's round.
-const STACK_SIDES: usize = 10;
+const STACK_SIDES: usize = 8;
 /// How thick the urethane sheet is, metres.
 const SHEET_M: f64 = 0.04;
 /// Metres between bolts along the sheet, and how many rows of them.
@@ -30,6 +30,8 @@ const SHEET_V: f64 = 0.25;
 const RUBBER_V: f64 = 0.75;
 /// Metres of wall per texture repeat.
 const TILE_M: f64 = crate::wall::TYRE_TILE_M;
+/// Most vertices a metre of tyre wall may cost: AC draws it all, and a long run must stay light.
+pub(super) const MAX_VERTICES_PER_M: usize = 800;
 /// Most tyres a stack may have.
 const MAX_STACK: usize = 6;
 
@@ -87,16 +89,20 @@ fn bolts(frames: &[Frame]) -> Vec<Piece> {
     pieces
 }
 
-/// A stack of `count` tyres standing at `base`, each `tyre_m` tall.
-fn stack(base: Vec3, count: usize, tyre_m: f64, along_m: f64) -> Piece {
+/// A stack of `count` tyres standing at `base`, each `tyre_m` tall. Only what shows is
+/// drawn: the sheet hides the sides and the neighbours hide each other, so a stack is
+/// its top tyre and its top; a `full` one (at a row's end, where it shows) is every tyre.
+fn stack(base: Vec3, (count, tyre_m): (usize, f64), along_m: f64, full: bool) -> Piece {
     let mut piece = Piece::default();
     let radius = TYRE_DIAMETER_M / 2.0;
-    // Step 1: rings up the stack: each tyre's narrow foot, its full middle, its narrow top.
-    let mut rings: Vec<(f64, f64)> = Vec::new();
-    for t in 0..count {
+    // Step 1: rings up the drawn tyres: the first tyre's foot, then each one's full
+    // middle and narrow top (one tyre's top is the next one's foot, so it is kept once).
+    let first = if full { 0 } else { count - 1 };
+    let y0 = first as f64 * tyre_m;
+    let mut rings: Vec<(f64, f64)> = vec![(y0, radius * TYRE_ROUNDING)];
+    for t in first..count {
         let y = t as f64 * tyre_m;
         rings.extend([
-            (y, radius * TYRE_ROUNDING),
             (y + tyre_m / 2.0, radius),
             (y + tyre_m, radius * TYRE_ROUNDING),
         ]);
@@ -161,7 +167,9 @@ pub(super) fn pieces(frames: &[Frame], height_m: f64, ground: &dyn Fn(Vec3) -> f
             let (frame, _) = frame_at(frames, s);
             let spot = frame.at(out, 0.0);
             let base = Vec3::new(spot.x, ground(spot), spot.z);
-            pieces.push(stack(base, count, height_m / count as f64, s));
+            // Only a row's two end stacks show their sides.
+            let end = k == 0 || s + 1.5 * TYRE_DIAMETER_M > total;
+            pieces.push(stack(base, (count, height_m / count as f64), s, end));
         }
     }
     pieces

@@ -31,4 +31,4 @@ are authored in the editor; Blender polishes and never invents them (TP-FR-45).
 - Polish of the materials (bolt and sheet colour, rubber, galvanised steel) is Blender's next step; today
   the shapes use the editor's textures.
 - `walls[]` in the contract does not list mesh names yet; Blender passes `WALLDETAIL*` through by name.
-- Tyre stacks are about 130 vertices each; long tyre walls cost vertices (watch the track budget).
+- Tyre walls draw only what shows (top tyre of each stack, full stacks at row ends), capped at 800 vertices a metre by a test.
