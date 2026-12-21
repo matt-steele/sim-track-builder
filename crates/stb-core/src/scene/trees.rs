@@ -12,7 +12,7 @@ use crate::kn5::probe::SurfaceProbe;
 use crate::kn5::{Kn5, Material, MaterialProperty, Texture};
 use crate::math::Vec3;
 use crate::scenery::{Tree, tree_meshes};
-use crate::texture::{DdsFormat, Image, encode_dds_as, tree_atlas};
+use crate::texture::{DdsFormat, Image, encode_dds_cutout, tree_atlas};
 
 /// Side of the tree card atlas, pixels: 512 a species. 2,048 waits for the scenery
 /// detail setting (the proposal's slice 2).
@@ -25,6 +25,8 @@ pub const TREE_SHADER: &str = "ksTree";
 pub const TREE_MESH_PREFIX: &str = "TREES_";
 /// Alpha below which a card draws nothing (Mugello's `trees_new`).
 const TREE_ALPHA_REF: f32 = 0.15;
+/// Largest alpha value, to turn the cut-off share into a byte level.
+const ALPHA_MAX: f32 = 255.0;
 /// The light a tree takes, as Mugello's trees: soft, mostly ambient, no shine.
 const TREE_LOOK: MaterialLook = MaterialLook {
     name: "trees",
@@ -44,13 +46,18 @@ pub fn tree_atlas_image() -> &'static Image {
     ATLAS.get_or_init(|| tree_atlas(TREE_ATLAS_SIDE))
 }
 
-/// The atlas as the `.kn5` embeds it: a BC3 (DXT5) DDS with mips, made once and kept.
+/// The atlas as the `.kn5` embeds it: a BC3 (DXT5) DDS whose mips keep the cut-off coverage (no distant speckle), made once and kept.
 #[must_use]
 pub fn tree_atlas_dds() -> &'static [u8] {
     static DDS: OnceLock<Vec<u8>> = OnceLock::new();
     DDS.get_or_init(|| {
         // The atlas side is a whole number of 4-pixel blocks, so BC3 always takes it.
-        encode_dds_as(tree_atlas_image(), DdsFormat::Bc3).unwrap_or_default()
+        encode_dds_cutout(
+            tree_atlas_image(),
+            DdsFormat::Bc3,
+            TREE_ALPHA_REF * ALPHA_MAX,
+        )
+        .unwrap_or_default()
     })
 }
 
