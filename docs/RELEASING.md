@@ -24,6 +24,12 @@ On macOS the menu bar shows the app bundle's name, so `package.sh` renames the b
 Godot app to "Sim Track Builder" (`brand_macos_app` in `scripts/lib/release.sh`). To get
 the same name from a Godot.app you run locally, use `scripts/brand-macos-app.sh <Godot.app>`.
 
+## Builds from main
+
+Every push to `main` runs the same workflow as a dry run: it builds, checks and installs
+each platform's archive and installer, versions them `<version>-dev.<sha>`, and keeps them as
+run artifacts for 14 days. Nothing is published. Grab a tester build from the run's Artifacts.
+
 ## Making a release
 
 1. On `main`, set `[workspace.package] version` in `Cargo.toml` to the new version
