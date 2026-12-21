@@ -2,7 +2,7 @@
 
 **Done when:** an arid track follows the band's species mix
 
-**Status:** in review (PR pending)
+**Status:** in review (PR #578; changes the arid tree picture on purpose)
 
 ## What exists now
 
