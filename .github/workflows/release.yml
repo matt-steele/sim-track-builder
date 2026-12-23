@@ -113,7 +113,7 @@ jobs:
         run: scripts/release/check-installer.sh ${{ matrix.platform }} "$INSTALLER"
       # A relative glob, not the step output: on Windows that is a Git Bash path
       # (/d/a/...) which upload-artifact cannot read.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.platform }}
           path: dist/sim-track-builder-*
@@ -131,7 +131,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: dist

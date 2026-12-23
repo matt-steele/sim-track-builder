@@ -262,7 +262,7 @@ jobs:
             out/cholla_ridge out/preview --size 320x180 --samples 1
       - name: Upload the visual check's pictures and diffs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-check
           path: |
@@ -271,7 +271,7 @@ jobs:
           if-no-files-found: warn
       - name: Upload the .blend and its report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cholla-ridge-blend
           path: |
@@ -282,7 +282,7 @@ jobs:
       # upload rooted at out/, so the download holds the cholla_ridge/ folder AC needs.
       - name: Upload the AC package
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cholla-ridge-ac
           path: |
